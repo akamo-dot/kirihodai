@@ -35,7 +35,7 @@ function streetScene(canvas) {
  void main(){
    pos=position;
    vec3 rel=position-eye;
-   depth=rel.z; if(atlas.z>=44. || (atlas.z<0.&&abs(brightness-.065)<.001)|| (atlas.z<0.&&brightness>.09))rel.x-=position.x*pull*(1.-smoothstep(6.,20.,depth));
+   depth=rel.z; if((atlas.z>=44. && atlas.z!=54.) || (atlas.z<0.&&abs(brightness-.065)<.001)|| (atlas.z<0.&&brightness>.09&&brightness!=.117))rel.x-=position.x*pull*(1.-smoothstep(6.,20.,depth));
    uv=atlas;
    light=brightness;
    if(atlas.z>59.5){gl_Position=vec4(position.xy,.99999,1.);return;}
@@ -122,11 +122,11 @@ function streetScene(canvas) {
      rgb+=times.z*vec3(.33,.158,.055)*sodium*exp(-.42*abs(pos.y-2.));
    }
    if(curse.x>.5){
-     if(id==54. && uv.y<.37){
-        vec2 p=(uv.xy-vec2(.5,.116))*vec2(.468,1.);
-        float lens=length(vec2(mod(p.x+.077,.154)-.077,p.y));
-        rgb=mix(rgb,vec3(.78,.24,1.),1.-smoothstep(.042,.066,lens));
-        rgb+=vec3(.45,.16,.65)*(1.-smoothstep(.01,.092,lens));
+     if(id==54. && uv.y<.19 && uv.x<.40){
+        vec2 p=(uv.xy-vec2(.204,.129))*vec2(.575,1.);
+        float lens=length(vec2(mod(p.x+.036,.072)-.036,p.y));
+        rgb=mix(rgb,vec3(.78,.24,1.),1.-smoothstep(.021,.029,lens));
+        rgb+=vec3(.45,.16,.65)*(1.-smoothstep(.01,.038,lens));
      }
      if(id==51.||id==45.)rgb*=.69+.39*sin(3.7*curse.y+pos.z)+.17*sin(10.*curse.y+pos.z*.7);
      if(id==49.&&uv.x>.13&&uv.x<.82&&uv.y>.15&&uv.y<.72){
@@ -158,7 +158,7 @@ function streetScene(canvas) {
     T = gl.TEXTURE_2D_ARRAY;
   gl.bindTexture(T, tex);
   const size = 512;
-  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 58);
+  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 59);
   gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -219,7 +219,35 @@ function streetScene(canvas) {
   let vertices;
   function prop(x, z, y, w, h, id, light) {
     const start = data.length;
-    shade(x, z - 0.19, w * 0.78, 0.41);
+    if (id === 53) {
+      const s = Math.sign(x);
+      // Cabinet footprint in metres, from door edge to corner to back.
+      const edges = [
+        [s * 3.04, z + 0.9],
+        [s * 3.42, z],
+        [s * 3.95, z + 0.224],
+      ];
+      shade(s * 3.51, z - 0.02, 0.93, 1.12);
+      for (let j = 0; j < 2; j++) {
+        const [u, v] = edges[j],
+          [a, b] = edges[j + 1];
+        quad(
+          [u, y + h, v],
+          [a, y + h, b],
+          [a, y, b],
+          [u, y, v],
+          j ? 58 : 53,
+          light * (j ? 0.69 : 1.1),
+          s < 0 ? [1, 0, 0, 1] : [0, 0, 1, 1],
+        );
+      }
+      props.push({ x, z, y, w, h, id, start, end: data.length, edges });
+      return;
+    }
+    if (id === 54) {
+      x = 3.14 - w * 0.461;
+      ground(3.01, 3.27, z - 0.14, z + 0.14, 0.12, -1, 0.117);
+    } else shade(x, z - 0.19, w * 0.78, 0.41);
     front(x, z, y, w, h, id, light);
     props.push({ x, z, y, w, h, id, start, end: data.length });
   }
@@ -367,7 +395,7 @@ function streetScene(canvas) {
     else if (scene === 3 && j % 3 === (s > 0 ? 1 : 0)) deco = 49;
     else if (scene === 0 && v > 0.76) deco = 51;
     const high = [
-      1.05, 1.72, 1.02, 0.83, 1.08, 1.1, 1.1, 4.2, 8, 1.9, 4.35, 2.4, 1.4, 2.6,
+      1.05, 1.72, 1.02, 0.83, 1.08, 1.1, 1.1, 4.2, 8, 1.9, 5.75, 2.4, 1.4, 2.6,
     ][deco - 44];
     const wide = (high * pictures[deco].width) / pictures[deco].height;
     const nearest =
@@ -582,11 +610,12 @@ function streetScene(canvas) {
       ...Array.from({ length: 4 }, (_, i) => "side" + i),
       ...Array.from({ length: 4 }, (_, i) => "view" + (44 + i)),
       "r001_out",
-      "r004_mid",
-      "r014_mid",
+      "drinks_mid",
+      "overhead_mid",
       "r005_mid",
       "r002_mid",
       "r006_mid",
+      "drinks_side",
     ];
     const c = document.createElement("canvas");
     c.width = c.height = size;

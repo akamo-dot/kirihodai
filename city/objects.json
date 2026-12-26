@@ -536,11 +536,11 @@
     "stick": false
   },
   {
-    "id": "kotatsu",
+    "id": "quilt",
     "key": "kotatsu",
     "mat": "wood",
     "out": "saw",
-    "height_m": 1.22,
+    "height_m": 0.9,
     "big": 0,
     "elec": false,
     "stick": false
@@ -626,11 +626,11 @@
     "stick": false
   },
   {
-    "id": "dispenser",
+    "id": "drinks",
     "key": "dispenser",
     "mat": "metal",
     "out": "can",
-    "height_m": 2.66,
+    "height_m": 2.36,
     "big": 1,
     "elec": true,
     "stick": false
