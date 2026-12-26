@@ -796,7 +796,22 @@
       c: pick(C),
       s: rnd(0.02, 0.06),
     }));
-    if (d.out === "letter")
+    if (d.out === "letter" && d.stick) {
+      // One printed page tears into scraps. Only the mailbox contains envelopes.
+      add("sheet", first ? 10 : 4, (i) => ({
+        print: q.tex,
+        reverse: d.it,
+        u: rnd(0.08, 0.92),
+        v: rnd(0.14, 0.86),
+        l: rnd(0.26, 0.42),
+        s: rnd(0.045, 0.092),
+        p: rnd(0, 6),
+        X: X + rnd(-0.11, 0.11),
+        Y: Y + rnd(-0.065, 0.065),
+        vx: (i % 2 ? -1 : 1) * rnd(0.9, 2.7) + dir * 0.38,
+        vy: -rnd(0.55, 2.65),
+      }));
+    } else if (d.out === "letter")
       add("sheet", first ? 18 : 7, () => ({
         l: rnd(1.4, 2.6),
         s: rnd(0.12, 0.2),
@@ -1714,7 +1729,35 @@
       flower: 7,
       trash: [4, 5, 8, 5][f.v],
     }[f.k];
-    if (id != null) {
+    if (f.print) {
+      const turn = Math.cos(t * 13 + f.p),
+        a = turn > 0 ? f.print : f.reverse;
+      g.scale(size, size * turn);
+      g.beginPath();
+      g.moveTo(-0.56, -0.39);
+      g.lineTo(0.57, -0.24);
+      g.lineTo(0.36, 0.12);
+      g.lineTo(0.42, 0.15);
+      g.lineTo(0.29, 0.28);
+      g.lineTo(-0.32, 0.34);
+      g.lineTo(-0.42, 0.22);
+      g.lineTo(-0.39, 0.14);
+      g.closePath();
+      g.clip();
+      g.drawImage(
+        a,
+        (f.u - 0.075) * a.width,
+        (f.v - 0.13) * a.height,
+        0.15 * a.width,
+        0.26 * a.height,
+        -0.58,
+        -0.4,
+        1.16,
+        0.8,
+      );
+      g.fillStyle = turn < 0 ? "#39304633" : "#fffce419";
+      g.fillRect(-0.6, -0.4, 1.2, 0.8);
+    } else if (id != null) {
       const a = chips[id],
         w = size * (f.k === "sheet" ? 1 : 2);
       if (f.k === "sheet")
