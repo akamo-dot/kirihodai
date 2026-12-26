@@ -61,3 +61,5 @@ body:has(#end:not([hidden])) #progress,body:has(#picker:not([hidden])):has(#prac
 #menu #journey b{white-space:nowrap}
 #menu #journey span{white-space:nowrap}
 #unlock[hidden],#coach[hidden],#honor[hidden]{display:none!important}
+
+#coach img,#honor img{-webkit-user-drag:none} #coach>*{pointer-events:none}

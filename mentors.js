@@ -18,7 +18,7 @@ const mentors=(()=>{
    panel.hidden=false;hideTimer=setTimeout(hide,1500);
    if(i<2)nz("lowpass",580,60,1,.23,.8);else osc("sine",150+i*34,270+i*68,.29,.18)
  }
- panel.onpointerdown=e=>{start=[e.clientX,e.clientY];panel.setPointerCapture(e.pointerId)};
+ panel.onpointerdown=e=>{e.preventDefault();start=[e.clientX,e.clientY];panel.setPointerCapture(e.pointerId)};
  panel.onpointerup=e=>{
    if(!start||hyp(e.clientX-start[0],e.clientY-start[1])<12)return hide();
    clearTimeout(hideTimer);
