@@ -7,7 +7,7 @@ const gear = (() => {
     unlocked = false,
     onUse = null;
   const dev = new URLSearchParams(location.search).has("dev");
-  const available = (o) => o.access === "free" || unlocked;
+  const available = o=>unlocked || (pathA.p?.level||1)>=pathA.gate(o.id) && (o.id!=="wood" || pathA.p?.wood);
   const icons = new Map();
   function icon(id) {
     if (icons.has(id)) return icons.get(id);
@@ -102,14 +102,14 @@ const gear = (() => {
     for (const x of [6, grip - 7]) box(x, -11, 7, 23, gold, 2);
     if (id === "kitchen" || id === "knife")
       for (let x of [26, 52, 78]) box(x, -2, 5, 5, steel, 3);
-    if (id === "kitchen") {
+    if(id==="wood"){fill("M3 -9Q188 -4 336 -26L339 -11Q210 13 3 10Z",grad(0,-17,0,10,"#421e09","#f5bf77","#935224","#562a12"));box(96,-24,7,47,gold,3)}else if (id === "kitchen") {
       fill("M99 -9 L330 -10 Q307 25 243 29 L103 30Z", steel, "#d2deea");
       fill("M103 22 Q292 27 330 -10 Q309 33 103 30Z", "#f9ffff");
       box(91, -10, 16, 21, steel);
     } else if (id === "katana") {
       fill(
         "M104 -6 Q255 -7 339 -25 Q328 -3 107 8Z",
-        grad(0, -14, 1, 8, "#e6f5ff", "#596975", "#eef9ff", "#89949a"),
+        pathA.p?.gold?gold:grad(0, -14, 1, 8, "#e6f5ff", "#596975", "#eef9ff", "#89949a"),
         "#fff",
       );
       box(98, -24, 8, 49, gold, 4);
@@ -168,19 +168,13 @@ const gear = (() => {
     im.src = o.card ? "./public/" + o.card : icon(o.id).toDataURL();
     return im;
   }
-  function buy(o) {
-    $("category").textContent = o.card ? "追加ステージ" : "追加の刃物";
-    $("product").textContent = o.name;
-    $("previewItem").replaceChildren(picture(o));
-    $("description").textContent = o.description;
-    $("purchase").showModal();
-  }
   function row(id, items, action, selected = equipped) {
     const rail = $(id),
       parent = rail.parentElement;
     rail.replaceChildren();
     parent.classList.toggle("allItems", unlocked || id === "cards");
     for (const o of items) {
+      o.level=pathA.gate(o.id);
       const b = document.createElement("button"),
         name = document.createElement("strong"),
         status = document.createElement("small");
@@ -191,8 +185,8 @@ const gear = (() => {
       b.className =
         "tile" + (locked ? " locked" : "") + (o === selected ? " chosen" : "");
       if (locked) {
-        status.innerHTML = lock + " ロック";
-        b.setAttribute("aria-label", o.name + " ロック　購入画面");
+        status.innerHTML=lock+" 腕前 "+o.level;
+        b.setAttribute("aria-label", o.name + "　腕前 "+o.level+"で開く");
       } else
         status.textContent =
           o === selected
@@ -200,11 +194,11 @@ const gear = (() => {
             : o.access === "free"
               ? "無料"
               : "マスター";
-      if (!onUse && o.practice) status.textContent = "試し斬りへ";
+      if (!locked) status.textContent = (o===selected?"✓ ":"")+(o.access==="future"?"販売予定・今は無料":o.practice&&!onUse?"試し斬りへ":o===selected?"選択中":"使用可");
       b.append(picture(o), name, status);
       b.onclick = () => {
         audio();
-        if (!available(o)) buy(o);
+        if (!available(o)) status.textContent="腕前 "+o.level+" で開く";
         else action(o);
       };
       rail.append(b);
@@ -239,7 +233,7 @@ const gear = (() => {
     blades.stop();
     const choices = cb
       ? [...list.filter((o) => o.practice), ...list.filter((o) => !o.practice)]
-      : unlocked ? list : list.filter((o) => !o.practice);
+      : list;
     $("armory").classList.toggle("training", !!cb);
     $("armory").querySelector("h2").textContent = cb
       ? "武器を選ぶ"
@@ -282,7 +276,6 @@ const gear = (() => {
     use(list[0]);
     $("chooseGear").onclick = () => choose(null);
     $("gearClose").onclick = () => $("armory").close();
-    $("buyClose").onclick = () => $("purchase").close();
     if (!dev) $("masterSwitch").remove();
     const switches = dev
       ? [$("homeMaster"), $("masterSwitch")]
@@ -301,6 +294,8 @@ const gear = (() => {
         button.disabled = false;
       }
       if (!available(equipped)) use(list[0]);
+      if(practiceItem&&!available(practiceItem))practiceItem=null;
+      pathA.update();
       $("tune").open = false;
       $("tune").querySelector("summary").textContent = unlocked
         ? "調整・全解除"
@@ -325,6 +320,10 @@ const gear = (() => {
   }
   return {
     init,
+    get all(){return unlocked},
+    master(on){if(unlocked!==on)$("homeMaster").click()},
+    equip(id){const b=list.find(o=>o.id===id);if(!b||!available(b))return;practiceItem=b.practice?b:null;if(!b.practice)use(b)},
+    repaint(){icons.clear();use(equipped)},
     icon,
     choose,
     preview,
@@ -343,7 +342,7 @@ const gear = (() => {
       return equipped?.id || "kitchen";
     },
     get modal() {
-      return $("armory").open || $("purchase").open;
+      return $("armory").open;
     },
   };
 })();

@@ -58,6 +58,7 @@ function offerPlayers() {
   row.scrollLeft = 0;
 }
 function ending(v) {
+  $("progress").hidden=true;
   brand.show();
   resultValue = v;
   $("playHome").hidden = true;

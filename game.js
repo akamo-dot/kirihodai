@@ -115,6 +115,7 @@ function start(m = "normal") {
   clean();
   $("playHome").hidden = false;
   mode = m;
+  pathA.resetRun();
   first = false;
   if (m === "setsuna") {
     state = "setsuna";
@@ -137,6 +138,7 @@ function toMenu() {
   clean();
   state = "menu";
   $("menu").hidden = false;
+  pathA.update();
 }
 
 function say(a, b, ms) {
@@ -242,7 +244,7 @@ function waveOf() {
   onScreen.add("tank");
   if (mode === "hard") onScreen.add("bomb");
   const pool = sequence
-    .slice(0, 5 + lv * 3)
+    .slice(0, Math.min(pathA.allowed(9)?Infinity:16,5+lv*3))
     .filter(
       (id) =>
         id !== "tank" &&
@@ -362,6 +364,7 @@ function sound(o) {
 }
 function tally(n) {
   cnt += n;
+  pathA.record(mode,n);
   holdN += n;
   combo += n;
   maxc = Math.max(maxc, combo);
@@ -589,6 +592,7 @@ function miss(q) {
 }
 /* ---------- 終わり：斬った山と記録 ---------- */
 function finish() {
+  if(mode==="normal")pathA.finishRun();
   const rec = recs[mode];
   for (const q of q0) keepBit(q);
   q0 = [];

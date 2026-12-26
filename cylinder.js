@@ -421,7 +421,7 @@ function cylinder({
       else tiltSkin(b, q.tip, lo, hi);
       b.strokeStyle = "#24180899";
       b.lineWidth = 2.5;
-      b.stroke(side);
+      if(!images.veg)b.stroke(side);
       {
         const g = b;
         for (const p of [...T, ...B]) {
@@ -551,6 +551,7 @@ function cylinder({
         b.restore();
         continue;
       }
+      if(images.veg)continue;
       // 斬り口の細い影と、向きの異なる短い毛羽
       b.lineJoin = "round";
       b.lineWidth = 0.62;

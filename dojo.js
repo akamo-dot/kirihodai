@@ -18,12 +18,12 @@ window.matGame = (() => {
     blade,
     ken = false,
     epoch = 0;
-  const factories = { assembly: makeDesk, cylinder: makeStraw };
+  const factories = { board:(...args)=>makeBoard(...args), assembly: makeDesk, cylinder: makeStraw };
   function settings() {
     $("blade").textContent = blade.name + "  ▾";
     $("blade").setAttribute("aria-label", blade.name + "。武器を持ち替える");
     $("blade").dataset.effect = blade.effect;
-    $("ken").disabled = false;
+    $("ken").disabled = !pathA.allowed(5);
     $("ken").title = "";
     $("ken").textContent =
        "剣豪 " + (ken ? "入" : "切");
@@ -45,6 +45,7 @@ window.matGame = (() => {
     $("tune").open = false;
     $("picker").append($("tune"));
     $("picker").hidden = false;
+    pathA.update();
     $("choiceStatus").textContent = "斬る物を選ぶ";
     blade = gear.practiceItem;
     $("stageBlade").textContent = "武器　" + blade.name + "　›";
@@ -53,7 +54,7 @@ window.matGame = (() => {
       [...targets].sort(
         (a, b) =>
           Number(gear.available(b) && b.id === last) -
-          Number(gear.available(a) && a.id === last),
+          Number(gear.available(a) && a.id === last)||a.level-b.level,
       ),
       open,
     );
@@ -64,6 +65,7 @@ window.matGame = (() => {
     audio();
     blades.loadSnd();
     const id = ++epoch;
+    $("picker").hidden=false;
     $("choiceStatus").textContent = "準備中…";
     try {
       let images = {};
@@ -94,7 +96,9 @@ window.matGame = (() => {
         },
         ken,
       };
-      scene = factories[t.type](t, images, host);
+      const base=factories[t.type](t,images,host);
+      scene=t.type==="board"?base:trainScene(base,host,t.id);
+      pathA.update();
       scene.render();
       arrivalSound(1.2);
       storage.set("target", t.id);
@@ -113,6 +117,7 @@ window.matGame = (() => {
     $("tune").open = false;
     document.body.append($("tune"));
     $("practice").hidden = true;
+    $("unlock").hidden=true;
     toMenu();
     $("snd").hidden = false;
     $("snd").textContent = mute ? "音 なし" : "音 あり";
@@ -123,7 +128,7 @@ window.matGame = (() => {
     scene.render();
   };
   $("ken").onclick = () => {
-    if (scene.locked) return;
+    if (scene.locked||!pathA.allowed(5)) return;
     ken = !ken;
     scene.ken(ken);
     settings();
@@ -188,7 +193,13 @@ window.matGame = (() => {
     get subject() {
       return subject;
     },
+    async direct(id,weapon,useKen=false){
+      if(!this.active)await this.enter();else close();
+      gear.equip(weapon);ken=useKen&&pathA.allowed(5);
+      await open(gear.targets.find(o=>o.id===id))
+    },
     async enter() {
+      ken=ken&&pathA.allowed(5);
       blades.loadSnd();
       targets = gear.targets;
       blade = gear.practiceItem;

@@ -1,0 +1,63 @@
+#menu #journey{
+ display:flex;align-items:center;justify-content:space-between;width:min(92vw,398px);height:clamp(34px,5svh,50px);
+ background:linear-gradient(106deg,#533118,#181415);border:1px solid #ac8451;border-left:4px solid #ffc16a;
+ color:#ffe5ad;letter-spacing:.03em;font:700 14px sans-serif;padding:0 12px;margin:0 auto 6px;border-radius:7px;flex:none
+}
+#journey b{color:white;font-size:13px}
+#menu #modes .sealed{filter:grayscale(1);opacity:.48}
+#menu #modes .sealed small{color:#fff}
+#goldTitle{position:absolute;top:14%;right:6%;color:gold;font:28px "Yuji Boku";writing-mode:vertical-rl}
+#progress{position:fixed;z-index:5;pointer-events:none;top:calc(var(--t) + 9px);left:50%;transform:translateX(-50%);text-align:center;font:700 11px sans-serif;color:#f3ddba;white-space:nowrap;text-shadow:0 2px 3px #000,0 0 6px #000}
+#remain{color:#fff;font:900 18px/1.05 var(--action-face)}
+#remain strong{font:900 36px/1.1 system-ui;font-variant-numeric:tabular-nums}
+#remain.last strong{font-size:43px;color:#ffbb48}
+#read{top:74px;font-size:17px; text-shadow:0 1px 4px #000}
+#arena:not([hidden]) #read{background:#09080890;border-radius:8px;width:auto;left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 8px}
+body:has(#practice[hidden]) #progress{top:calc(var(--t) + 62px);background:#090706ba;padding:4px 12px;border-radius:8px}
+body:has(#practice[hidden]) #progress strong{font-size:23px}
+body:has(#end:not([hidden])) #progress,body:has(#picker:not([hidden])):has(#practice:not([hidden])) #progress{display:none}
+#unlock,#coach,#honor{position:fixed;z-index:15;touch-action:none}
+#unlock{inset:34% 0 auto;width:100%;height:auto;padding:18px 0;background:linear-gradient(90deg,#160d0600,#120c0af7 24% 76%,#160d0600);color:white;border:0;overflow:visible}
+#unlock small{display:block;color:#ffe2a0;font:700 16px sans-serif}
+#unlock b{display:block;font:900 clamp(28px,9vw,65px) "Yuji Boku",serif;text-shadow:0 2px 0 #b23013}
+#coach{left:0;bottom:calc(var(--b) + 145px);width:min(86vw,355px);height:auto;padding:0;background:none;border:none;display:flex;align-items:center;overflow:visible;z-index:18}
+#coach img{width:31%;aspect-ratio:1;object-fit:cover;clip-path:polygon(0 0,100% 5%,91% 100%,0 95%)}
+#coach span{background:#fff3cd;font:900 clamp(11px,3.25vw,15px) sans-serif;color:#18110d;padding:12px 7px;margin-left:-7%;z-index:1;transform:rotate(-3deg);white-space:nowrap;box-shadow:0 3px #0d0907}
+#coach.blocked img{filter:contrast(1.35)}
+#coach.blocked:after{content:'パシィッ！';position:absolute;left:4px;top:-16px;color:#fff;font:bold 23px var(--action-face);text-shadow:2px 2px #c22}
+#coach.sliced img{clip-path:polygon(0 50%,100% 36%,100% 100%,0 100%)}
+#coach.sliced:before{content:"";position:absolute;left:0;top:0;width:31%;height:100%;background:var(--portrait) center/cover;clip-path:polygon(0 0,100% 0,100% 36%,0 50%);transform:translate(14px,-6px)}
+#teachers{display:flex;gap:6px}
+#feelDialog #teachers button{height:auto;padding:4px 3px 8px;background:#100e10;font-size:12px;color:#ffeac2}
+#teachers img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;margin-bottom:4px}
+#teachers button.selected{outline:2px solid #e9b458}
+#honor{inset:0;z-index:24;background:repeating-conic-gradient(#190b06 0deg 5deg,#723519 5.5deg 6deg);display:flex;flex-direction:column;align-items:center;justify-content:center}
+#honor img{width:min(88vw,48vh);clip-path:polygon(0 6%,94% 0,100% 91%,4% 100%)}
+#honor strong{color:#fff;font:900 clamp(24px,6vw,52px) "Yuji Boku";text-shadow:2px 3px #be2910}
+#wetStraw{width:50px;height:18vh;background:url(public/art/maki_skin.webp) center/cover;border-radius:20%;box-shadow:inset 12px 0 14px #150b08b3}
+#wetStraw.wet{filter:brightness(.65) saturate(.55);box-shadow:inset -9px 1px 10px #77d3ff87}
+#wetStraw.split{transform:skewY(-12deg) translateX(18px) rotate(35deg)}
+#levelPick,#lightChoice{font-size:16px;padding:5px;background:#261b17;color:#ffe3bb}
+#tune button{height:34px;font:13px sans-serif}
+#picker #cards.reel .tile{height:min(23svh,183px);padding:4px;gap:0}
+#picker #cards .tile img{height:calc(100% - 54px);object-fit:contain}
+#picker #cards .tile strong{font-size:18px}
+#picker #cards .tile small{font-size:12px}
+@media(max-height:720px){#menu #journey{height:31px;margin:2px auto}#menu #hint{display:none}#menu #replay{max-height:16svh}}
+@media(orientation:landscape) and (max-height:540px){#picker #cards.reel{grid-template-columns:repeat(4,1fr)}#picker #cards.reel .tile{height:30svh}#menu #journey{max-width:42vw}#coach{bottom:65px}#read{top:55px}}
+@media(prefers-reduced-motion:no-preference){
+#unlock:not([hidden]) b{animation:impactA .29s ease-out}
+#coach:not([hidden]){animation:enterA .17s ease-out}
+#honor:not([hidden]) img{animation:impactA .34s}
+@keyframes enterA{from{transform:translateX(-95%)}}
+@keyframes impactA{from{transform:scale(1.75);opacity:.2}to{transform:scale(1);opacity:1}}
+}
+#honor strong{z-index:1;margin:10px 0} #feelDialog #lightChoice{margin:12px 0;width:100%} #stageRack .tile[data-id=root] img,#stageRack .tile[data-id=kyuri] img{transform:rotate(-22deg)}
+
+#honor i{position:absolute;background:center/contain no-repeat url(public/art/rock_out.webp);width:16vw;height:14vw;pointer-events:none;clip-path:polygon(8% 32%,64% 5%,91% 73%,47% 86%)}
+#coach.blocked:before{content:"";position:absolute;left:12%;top:5%;width:56%;height:70%;background:center/contain no-repeat var(--guard);transform:rotate(172deg);z-index:3}
+#coach.blocked span{transform:translateY(22px)}
+#picker #cards .tile img{width:100%}
+#menu #journey b{white-space:nowrap}
+#menu #journey span{white-space:nowrap}
+#unlock[hidden],#coach[hidden],#honor[hidden]{display:none!important}

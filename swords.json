@@ -3,30 +3,40 @@
     "id": "kitchen",
     "name": "包丁",
     "description": "軽い刃で小気味よく斬る",
-    "access": "free",
-    "price": null,
+    "access": "earned",
     "effect": "kitchen",
     "sound": "kitchen",
-    "weight": 1
+    "weight": 1,
+    "level": 1
+  },
+  {
+    "id": "wood",
+    "effect": "wood",
+    "name": "木刀",
+    "access": "earned",
+    "weight": 1,
+    "sound": "wood",
+    "practice": true,
+    "level": 2
   },
   {
     "id": "katana",
     "name": "日本刀",
     "description": "一振りで鋭く薙ぎ払う",
-    "access": "paid",
-    "price": null,
+    "access": "earned",
     "effect": "katana",
     "sound": "katana",
-    "weight": 1
+    "weight": 1,
+    "level": 3
   },
   {
     "id": "beam",
     "name": "ビームサーベル",
     "description": "紫の光で斬り口を焼く",
-    "access": "paid",
-    "price": null,
+    "access": "future",
     "effect": "beam",
     "sound": "beam",
-    "weight": 1
+    "weight": 1,
+    "level": 5
   }
 ]

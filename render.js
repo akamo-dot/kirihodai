@@ -47,14 +47,14 @@ function katana() {
   g.rect(-20, -40, X + 22, 80);
   g.clip();
   const L = X - o;
-  g.fillStyle = "#dfe7ee";
+  g.fillStyle = pathA.p?.gold?gold:"#dfe7ee";
   g.beginPath();
   g.moveTo(L, -7);
   g.lineTo(L + vw, -7);
   g.lineTo(L + vw, 8);
   g.lineTo(L, 8);
   g.fill();
-  g.fillStyle = "#8f9cab";
+  g.fillStyle = pathA.p?.gold?"#aa6e1b":"#8f9cab";
   g.fillRect(L, -7, vw, 5);
   g.fillStyle = "#fff";
   g.beginPath();
@@ -434,6 +434,9 @@ function render() {
       (gear.id === "beam" ? "rgba(210,165,255," : "rgba(255,255,255,") +
       clamp(b.l * 4.5, 0, 1) +
       ")";
+    if(gear.id==="katana" && (pathA.p.mastered||gear.all)){
+      g.strokeStyle=pathA.light+Math.round(255*clamp(b.l*4.5,0,1)).toString(16).padStart(2,"0");
+    }
     if (gear.id === "beam") {
       g.shadowColor = "#953cff";
       g.shadowBlur = 12;

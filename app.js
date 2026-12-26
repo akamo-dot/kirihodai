@@ -281,11 +281,13 @@ async function boot() {
       starting = false;
     }
   };
+  await pathA.init();
   warmCatalog();
   let last = performance.now();
   function loop(n) {
     const dt = clamp((n - last) / 1000, 0, 0.04);
     last = n;
+    if (pathA.freeze){requestAnimationFrame(loop);return}
     if (matGame.active) {
       if (!gear.modal) matGame.frame(dt);
     } else if (!window.dbg?.stop) {

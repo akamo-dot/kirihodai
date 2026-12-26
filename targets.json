@@ -13,7 +13,8 @@
         "object": "maki"
       }
     ],
-    "card": "art/card_maki.webp"
+    "card": "art/card_maki.webp",
+    "level": 3
   },
   {
     "id": "desk",
@@ -193,6 +194,33 @@
     ],
     "card": "art/card_desk.webp",
     "price": null,
-    "description": "机ごと斬って崩せる夜のオフィス"
+    "description": "机ごと斬って崩せる夜のオフィス",
+    "level": 6
+  },
+  {
+    "id": "kyuri",
+    "name": "きゅうり",
+    "level": 1,
+    "type": "board",
+    "background": "art/board.webp",
+    "extra": [
+      "art/kyuri.webp",
+      "art/kyuri-face.webp"
+    ],
+    "parts": [],
+    "card": "art/kyuri.webp"
+  },
+  {
+    "id": "root",
+    "name": "大根",
+    "level": 2,
+    "type": "board",
+    "background": "art/board.webp",
+    "extra": [
+      "art/root.webp",
+      "art/root-face.webp"
+    ],
+    "parts": [],
+    "card": "art/root.webp"
   }
 ]

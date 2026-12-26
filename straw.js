@@ -536,7 +536,7 @@ function makeStraw(target, images, host) {
           ]
         : [
             [15, "#3f8cff", 0.13],
-            [8, "#6db4ff", 0.28],
+            [8, pathA.light, 0.28],
             [3.6, "#cfe8ff", 0.75],
             [1.5, "#ffffff", 1],
           ]) {
@@ -847,7 +847,7 @@ function makeStraw(target, images, host) {
             [3 * q, "#fff"],
           ]
         : [
-            [9 * q, "#ffffff55"],
+            [9 * q, pathA.light+"80"],
             [3 * q, "#fff"],
           ]) {
         g.strokeStyle = c;

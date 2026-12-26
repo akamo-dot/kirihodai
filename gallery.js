@@ -169,7 +169,7 @@ async function warmCatalog() {
 function giantId() {
   for (let offset = 0; offset < giants.length; offset++) {
     const id = giants[(lv + offset) % giants.length];
-    if (photos.has(id)) return id;
+    if (photos.has(id)&&(pathA.allowed(9)||sequence.indexOf(id)<16)) return id;
   }
   return "daruma";
 }

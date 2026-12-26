@@ -57,7 +57,7 @@
     <link rel="stylesheet" href="./dojo.css" />
     <link rel="stylesheet" href="./gear.css" />
     <link rel="stylesheet" href="./brand.css" />
-  </head>
+  <link rel="stylesheet" href="path.css"></head>
   <body>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
     <button class="toHome" id="playHome" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button>
@@ -71,6 +71,9 @@
       <h2 id="feelHeading">手応えの設定</h2>
       <button id="vibration" role="switch" hidden>振動</button>
       <button id="motion" role="switch">画面の揺れ</button>
+      <h3>師匠を選ぶ</h3><div id="teachers"></div>
+      <select id="lightChoice" aria-label="刀の光の色" hidden><option value="#b2faff">氷青</option><option value="#ff6940">朱</option><option value="#ffca36">金</option><option value="#98ffab">若葉</option></select>
+      <button id="certificate" hidden>免許皆伝をもう一度</button>
       <button id="feelClose">閉じる</button>
     </dialog>
     <main id="menu">
@@ -83,7 +86,7 @@
         ><small>もう、ズバるしかない。</small>
       </h1>
       <img id="mark" hidden src="./512.png" alt="" />
-      <div id="modes"></div>
+      <button id="journey"></button><span id="goldTitle" hidden>剣聖</span><div id="modes"></div>
       <div id="loadout">
         <button id="chooseGear">
           <small>刃物を選ぶ</small><strong id="equipped">包丁</strong></button
@@ -174,17 +177,11 @@
       </div>
       <button id="gearMaster" class="unlockMode" aria-pressed="false">マスター 切</button><p id="gearLabel"></p>
     </dialog>
-    <dialog id="purchase">
-      <small id="category"></small>
-      <h2 id="product"></h2>
-      <div id="previewItem"></div>
-      <p id="description"></p>
-      <strong>価格未定</strong><button disabled>購入する</button
-      ><small>販売開始までお待ちください</small
-      ><button id="buyClose">戻る</button>
-    </dialog>
+
     <details id="tune" hidden>
       <summary>調整</summary>
+      <button id="resetPath">最初からやり直す</button><button id="openAll">全部開ける</button>
+      <label>腕前を選ぶ<select id="levelPick"></select></label>
       <button id="masterSwitch" aria-pressed="false">マスター 切</button>
     </details>
     <script src="./core.js"></script>
@@ -209,6 +206,11 @@
     <script src="./trials.js"></script>
     <script src="./rank.js"></script>
     <script src="./brand.js"></script>
+    <section id="progress" hidden><div id="progressText"></div><div id="remain"></div></section>
+    <button id="unlock" hidden></button>
+    <button id="coach" hidden><img alt=""><span></span></button>
+    <section id="honor" hidden><img alt=""><strong></strong><button id="wetStraw" aria-label="巻藁を斬る"></button></section>
+    <script src="./path.js"></script><script src="./mentors.js"></script><script src="./board.js"></script><script src="./training.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

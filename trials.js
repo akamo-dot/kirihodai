@@ -336,7 +336,7 @@ function duelStep(dt) {
     if (q.t > 1.5 && !q.done) {
       q.done = true;
       q.best = !ranks.setsuna.length || q.ms < ranks.setsuna[0].v;
-      brand.hit("maki");
+      brand.hit("maki");pathA.record("practice");
       ending(q.ms);
     }
   }
@@ -585,7 +585,7 @@ function clangT() {
 function hitTrial(best) {
   const q = X;
   brand.hit(q.o.t);
-  q.n++;
+  q.n++;pathA.record("practice");
   q.phase = "cut";
   q.t = 0;
   stroke = null;
@@ -636,7 +636,7 @@ function senCut(a, b) {
     }
   }
   brand.hit("cabbage");
-  q.lines.push(n);
+  q.lines.push(n);pathA.record("practice");
   edgeSound(gear.id);
   kind = 0;
   if (!recording("chop")) {
@@ -910,6 +910,7 @@ function trialUp() {
     missTrial("途切れた");
 }
 function closeTrial(v) {
+  if(["sen","spot"].includes(mode))pathA.record("trials",1,0);
   say("", "");
   X.done = true;
   X.score = v;
