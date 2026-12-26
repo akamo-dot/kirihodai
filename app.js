@@ -128,7 +128,12 @@ async function share(result) {
 $("share").onclick = () => share(false);
 $("send").onclick = () => share(true);
 async function boot() {
-  Object.assign(F, await (await fetch("./feel.json")).json());
+  const [feel] = await Promise.all([
+    fetch("./feel.json").then((r) => r.json()),
+    loadPhotos(),
+  ]);
+  Object.assign(F, feel);
+  queueGiant();
   size();
   toMenu();
   if (new URLSearchParams(location.search).has("dev")) {
@@ -188,7 +193,7 @@ async function boot() {
   $("m0").disabled = false;
   let last = performance.now();
   function loop(n) {
-    const dt = Math.min(0.04, (n - last) / 1000);
+    const dt = clamp((n - last) / 1000, 0, 0.04);
     last = n;
     if (!window.dbg?.stop) {
       step(dt);

@@ -231,3 +231,83 @@ body:has(#menu:not([hidden])) #bg {
     display: none;
   }
 }
+#snd,
+#bg {
+  border-radius: 24px;
+  background: #121016df;
+  border: 1px solid #ffe4ad42;
+  color: #fff4dc;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+#menu {
+  background: radial-gradient(
+    ellipse at 50% 41%,
+    #c34a1818 0%,
+    #0b090c22 46%,
+    #09080a80 85%
+  );
+}
+#menu h1 {
+  color: #fff8e8;
+  text-shadow:
+    0 4px 1px #080605,
+    0 0 28px #e0933f30;
+  transform: rotate(-4deg);
+  letter-spacing: 0.025em;
+}
+#menu img {
+  filter: drop-shadow(0 12px 9px #0009);
+}
+#menu p {
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+  color: #fcf1de;
+}
+#m0,
+#end #again {
+  border: 1px solid #ffd88c;
+  border-radius: 6px;
+  background: linear-gradient(120deg, #ae110e, #e2311d 48%, #ac110f);
+  box-shadow:
+    inset 0 0 0 3px #ae1b13,
+    inset 0 0 0 4px #ffd28f88,
+    0 6px 15px #0006;
+  text-shadow: 0 2px 4px #7008;
+}
+#m0 {
+  position: relative;
+  letter-spacing: 0.18em;
+}
+#m0::before,
+#m0::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 9%;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%) rotate(45deg);
+  background: #ffdf9a;
+}
+#m0::after {
+  right: 9%;
+  left: auto;
+}
+#menu nav button {
+  color: #fff6ea;
+}
+#menu nav svg {
+  color: #edcd8e;
+}
+#hint {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+body:has(#menu:not([hidden])) #bg {
+  top: calc(var(--t) + 26px);
+}
+@media (max-height: 750px) {
+  body:has(#menu:not([hidden])) #bg {
+    top: calc(var(--t) + 18px);
+  }
+}

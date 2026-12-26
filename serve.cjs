@@ -6,7 +6,9 @@ http
     const file =
       new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
     if (
-      !/^[\w-]+\.(html|css|js|json|webmanifest|ttf|png)$/.test(file) ||
+      !/^(?:public\/art\/)?[\w-]+\.(html|css|js|json|webmanifest|ttf|png|webp)$/.test(
+        file,
+      ) ||
       !fs.existsSync(path.join(__dirname, file))
     ) {
       res.writeHead(404);
@@ -22,6 +24,7 @@ http
         webmanifest: "application/manifest+json",
         ttf: "font/ttf",
         png: "image/png",
+        webp: "image/webp",
       }[file.split(".")[1]],
     );
     fs.createReadStream(path.join(__dirname, file)).pipe(res);

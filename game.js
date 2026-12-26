@@ -55,6 +55,8 @@ try {
   recs.normal.n = Math.max(recs.normal.n, best);
 } catch {}
 function clean() {
+  spark = flash = shake = ring = blade = dark = moved = 0;
+  ts = 1;
   for (const q of [...q0, ...wreck, ...(R?.pieces || [])]) recycle(q);
   st = 0;
   q0 = [];
@@ -66,6 +68,8 @@ function clean() {
   need = F.first;
   got = 0;
   lv = 0;
+  sent = 0;
+  queueGiant();
   nextS = 0.35;
   R = null;
   cracks = [];
@@ -87,7 +91,7 @@ function start() {
   clean();
   first = false;
   state = "play";
-  say("斬りまくれ", "光が消えるまで斬る", 1.5);
+  say("斬りまくれ", "光が消えるまで斬る", 0.95);
 }
 function toMenu() {
   clean();
@@ -148,7 +152,15 @@ function toss(k, x, y, vx, vy, z = 1) {
     w = w0 * z,
     h = h0 * z,
     p = k === "bldg" ? (Math.random() * 4) | 0 : 0,
-    o = { t: k, w, h, juice, hull: HULL[k](w, h), tex: texOf(k, w, h, p) };
+    o = {
+      photo: photos.get(k),
+      t: k,
+      w,
+      h,
+      juice,
+      hull: HULL[k](w, h),
+      tex: texOf(k, w, h, p),
+    };
   o.a = area(o.hull);
   const c = cen(o.hull);
   return make(o, o.hull, x, y, rnd(-0.3, 0.3), vx, vy, rnd(-1, 1), 0, false);
@@ -158,31 +170,29 @@ function toss(k, x, y, vx, vy, z = 1) {
 function wave() {
   const m = W / 2,
     top = -90,
-    big = ["melon", "tv", "bldg", "rock", "alien"].slice(
-      0,
-      2 + Math.min(3, lv + (cnt > 14 ? 1 : 0)),
-    ),
+    big = sequence,
     r = Math.random(),
     v = 60 + lv * 16;
-  if (cnt < 3) {
-    toss("melon", m, top, 0, v);
-    return 1.1;
+  if (sent < 3) {
+    const id = sequence[sent++];
+    toss(id, m, id === "liberty" ? -135 : top, 0, v * 0.75, 1.08);
+    return 1.18;
   }
   if (r < 0.2) {
     for (let i = 0; i < 5; i++)
       toss(
-        "apple",
+        "daruma",
         m + (i - 2) * 66,
         top - Math.abs(i - 2) * 14,
         0,
         v + 30,
-        0.8,
+        0.48,
       );
     return 1.5;
   }
   if (r < 0.34) {
     for (let i = 0; i < 4; i++)
-      toss("apple", m + (i - 1.5) * 74, top - i * 56, 0, v + 30, 0.85);
+      toss("daruma", m + (i - 1.5) * 74, top - i * 56, 0, v + 30, 0.51);
     return 1.5;
   }
   if (r < 0.48) {
@@ -197,15 +207,15 @@ function wave() {
     return 1.4;
   }
   if (r < 0.6) {
-    toss("tank", m + rnd(-50, 50), top, 0, v);
-    for (const s of [-1, 1]) toss("apple", m + s * 115, top - 10, 0, v);
+    toss("daruma", m + rnd(-22, 22), top, 0, v, 0.62).o.explosive = true;
+    for (const s of [-1, 1]) toss("daruma", m + s * 115, top - 10, 0, v, 0.6);
     return 1.5;
   }
   if (r < 0.72) {
     toss(any(big), m, top - 40, 0, v, 1.55);
     return 1.6;
   }
-  toss(any(big), m + rnd(-110, 110), top, rnd(-20, 20), v);
+  toss(any(big), m + rnd(-90, 90), top, rnd(-20, 20), v);
   return 0.85;
 }
 
@@ -228,16 +238,26 @@ const inP = (p, x, y) => {
   return r;
 };
 const inside = (q, x, y) => {
-  if (q.giant) return inP(q.hull, x - q.x, y - q.y);
+  if (q.giant)
+    return opaque(q.o, x - q.x, y - q.y) && inP(q.hull, x - q.x, y - q.y);
   if (hyp(x - q.x, y - q.y) > q.rad) return false;
-  return inP(q.p, ...loc(q, x, y));
+  const [u, v] = loc(q, x, y);
+  return opaque(q.o, u, v) && inP(q.p, u, v);
 };
 function sound(o) {
   const n = performance.now();
   if (n - lastCut < 34) return;
   lastCut = n;
-  kind = o.t === "apple" || o.t === "melon" || o.t === "alien" ? 0 : 1;
+  kind =
+    o.photo?.sound === "wet" ||
+    o.t === "apple" ||
+    o.t === "melon" ||
+    o.t === "alien"
+      ? 0
+      : 1;
   slash(Math.min(12, holdN));
+  if (o.photo?.sound === "hollow")
+    nz("bandpass", 390, 145, 2, 0.115, 0.75, 0, false, 0.002, true);
 }
 function tally(n) {
   cnt += n;
@@ -289,7 +309,7 @@ function cutPiece(q, A, B) {
   sound(q.o);
   shake = Math.min(8, shake + 2.2);
   buzz(7);
-  if (q.o.t === "tank") {
+  if (q.o.explosive) {
     blast(q);
     return true;
   }
@@ -312,6 +332,7 @@ function cutPiece(q, A, B) {
     [P, 1],
     [Q, -1],
   ]) {
+    if (!visiblePart(q.o, p)) continue;
     const c = cen(p),
       lx = c[0] - q.c[0],
       ly = c[1] - q.c[1],
@@ -361,7 +382,7 @@ function blast(q) {
   for (const o of [...q0]) {
     const d = hyp(o.x - q.x, o.y - q.y);
     if (d < 230 && q0.includes(o)) {
-      if (o.o.t === "tank") {
+      if (o.o.explosive) {
         later.push([t + F.chain, () => q0.includes(o) && (tally(1), blast(o))]);
         continue;
       }
@@ -383,7 +404,7 @@ function blast(q) {
             [p.x - Math.cos(a) * 9, p.y - Math.sin(a) * 9],
             [p.x + Math.cos(a) * 9, p.y + Math.sin(a) * 9],
           );
-          nx.push(...q0.slice(b - 1));
+          if (!q0.includes(p)) nx.push(...q0.slice(b - 1));
         }
         l = nx;
       }

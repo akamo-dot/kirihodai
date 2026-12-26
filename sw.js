@@ -1,7 +1,7 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "2";
+  version = prefix + "3";
 const files =
-  "./ index.html core.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest fruit.png 180.png 192.png 512.png mask.png launch.png".split(
+  "./ index.html core.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest hero.webp gallery.js objects.json public/art/daruma_big_in.webp public/art/daruma_big_out.webp public/art/daruma_in.webp public/art/daruma_out.webp public/art/liberty_big_in.webp public/art/liberty_big_out.webp public/art/liberty_in.webp public/art/liberty_out.webp public/art/tai_big_in.webp public/art/tai_big_out.webp public/art/tai_in.webp public/art/tai_out.webp 180.png 192.png 512.png mask.png launch.png".split(
     " ",
   );
 self.addEventListener("install", (e) =>

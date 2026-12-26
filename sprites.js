@@ -116,8 +116,12 @@ function sprite(o, p, inn, edge) {
   b.save();
   b.clip();
   b.drawImage(o.tex[inn && o.tex[1] ? 1 : 0], 0, 0, o.w, o.h);
-  if (edge === true && !inn && o.tex[1]) {
-    const w = clamp(Math.sqrt(area(p)) * 0.1, 1.6, 6.5),
+  if ((edge === true || (edge === 2 && o.photo)) && !inn && o.tex[1]) {
+    const w = clamp(
+        Math.sqrt(area(p)) * (edge === 2 ? 0.18 : 0.1),
+        2,
+        edge === 2 ? 9 : 6,
+      ),
       C = cen(p),
       l = [];
     for (let i = 0; i < p.length; i++) {
@@ -142,10 +146,12 @@ function sprite(o, p, inn, edge) {
       b.lineTo(d[0] + nx * w, d[1] + ny * w);
       b.lineTo(a[0] + nx * w, a[1] + ny * w);
       b.clip();
+      if (o.photo) b.globalCompositeOperation = "source-atop";
       b.drawImage(o.tex[1], 0, 0, o.w, o.h);
       b.fillStyle = "#ffffff38";
       b.fillRect(x0, y0, x1 - x0 + 2, y1 - y0 + 2);
       b.restore();
+      if (o.photo) b.globalCompositeOperation = "source-atop";
       b.strokeStyle = "#16121f40";
       b.lineWidth = 1.2;
       b.beginPath();
@@ -169,6 +175,7 @@ function sprite(o, p, inn, edge) {
 /* 絵は種類ごとに一度だけ描いて使い回す */
 const cache = {};
 function texOf(t, w, h, p) {
+  if (photos.has(t)) return photos.get(t).tex;
   const k = [t, w | 0, h | 0, p].join();
   return (cache[k] ||= [0, 1].map((n) => {
     const c = mk(w * S * dpr, h * S * dpr),

@@ -1,0 +1,55 @@
+{
+  "objects": [
+    {
+      "id": "tai",
+      "name": "鯛",
+      "group": "食べ物",
+      "w": 190,
+      "h": 104,
+      "sound": "wet",
+      "giant": true,
+      "juice": [
+        "#ffd9cf",
+        "#e8505a"
+      ],
+      "out": "art/tai_out.webp",
+      "in": "art/tai_in.webp",
+      "bigOut": "art/tai_big_out.webp",
+      "bigIn": "art/tai_big_in.webp"
+    },
+    {
+      "id": "daruma",
+      "name": "だるま",
+      "group": "縁起物と和の物",
+      "w": 140,
+      "h": 150,
+      "sound": "hollow",
+      "giant": true,
+      "juice": [
+        "#e0202a",
+        "#f4e3c0"
+      ],
+      "out": "art/daruma_out.webp",
+      "in": "art/daruma_in.webp",
+      "bigOut": "art/daruma_big_out.webp",
+      "bigIn": "art/daruma_big_in.webp"
+    },
+    {
+      "id": "liberty",
+      "name": "自由の女神",
+      "group": "名所と大きな物",
+      "w": 130,
+      "h": 250,
+      "sound": "metal",
+      "giant": true,
+      "juice": [
+        "#8fd0b8",
+        "#c47a3c"
+      ],
+      "out": "art/liberty_out.webp",
+      "in": "art/liberty_in.webp",
+      "bigOut": "art/liberty_big_out.webp",
+      "bigIn": "art/liberty_big_in.webp"
+    }
+  ]
+}

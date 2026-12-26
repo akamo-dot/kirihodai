@@ -1,7 +1,7 @@
 "use strict";
 /* ---------- 斬り放題：時間が止まり、巨大な物が現れる ---------- */
 function giant() {
-  const k = ["bldg", "apple", "rock", "alien", "melon", "tv"][lv % 6],
+  const k = sequence[lv % sequence.length],
     [w0, h0] = KIND[k],
     z = Math.min((W * F.width) / w0, (H - 250) / h0),
     w = w0 * z,
@@ -15,14 +15,15 @@ function giant() {
     h,
     juice: KIND[k][3],
     hull: HULL[k](w, h),
-    tex: texOf(k, w, h, p),
+    photo: photos.get(k),
+    tex: (nextPhoto?.id === k && nextPhoto.tex) || texOf(k, w, h, p),
   };
   R = {
     giant: true,
     o,
     hull: o.hull,
     x: (W - w) / 2,
-    y: GY - h - 18,
+    y: Math.min(GY - h - 18, (GY + 126 - h) / 2),
     w,
     h,
     cuts: [],
@@ -68,6 +69,8 @@ function giantCut(a, b) {
       hi = Math.max(hi, u);
     }
   }
+  while (lo < hi && !opaque(R.o, x + dx * lo, y + dy * lo)) lo += 1;
+  while (hi > lo && !opaque(R.o, x + dx * hi, y + dy * hi)) hi -= 1;
   if (hi - lo < 30) return;
   const mn = (R.w * R.h) / 560,
     np = [];
@@ -85,8 +88,11 @@ function giantCut(a, b) {
       area(B) > mn * 0.35
     ) {
       recycle(q);
-      np.push({ p: A }, { p: B });
-      c++;
+      const left = visiblePart(R.o, A),
+        right = visiblePart(R.o, B);
+      if (left) np.push({ p: A });
+      if (right) np.push({ p: B });
+      if (left && right) c++;
     } else np.push(q);
   }
   R.pieces = np;
@@ -211,6 +217,8 @@ function giantStep(dt) {
       state = "play";
       st = 0;
       lv++;
+      nextPhoto = null;
+      queueGiant();
       got = 0;
       need = Math.min(F.ceiling, F.first + lv * F.increment);
       if (life < 3) {
