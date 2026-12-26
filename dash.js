@@ -128,40 +128,6 @@
     nz("bandpass", 1800, 5200, 1.1, 0.2, 0.3, 0, false, 0.05);
     nz("highpass", 4200, 7600, 0.8, 0.13, 0.14, 0.05, false, 0.03);
   }
-  function slash(n) {
-    const j = rnd(0.88, 1.14),
-      big = 1 + Math.min(0.35, n * 0.02);
-    /* ザ：細かい粒の連なり */
-    const m = kind ? 5 : 7;
-    for (let i = 0; i < m; i++)
-      nz(
-        "bandpass",
-        (kind ? rnd(1300, 3000) : rnd(650, 2000)) * j,
-        kind ? 900 : 420,
-        0.9,
-        rnd(0.022, 0.045),
-        rnd(0.55, 0.85) * big,
-        i * rnd(0.009, 0.014),
-        false,
-        0.0015,
-        true,
-      );
-    /* シュ：刃が抜ける */
-    nz(
-      "bandpass",
-      4800 * j,
-      1300 * j,
-      0.8,
-      0.2,
-      0.7 * big,
-      0.045,
-      false,
-      0.018,
-    );
-    nz("bandpass", 6500, 3800, 0.9, 0.09, 0.14, 0.05, false, 0.012);
-    /* 手応え */
-    nz("lowpass", 620 * j, 110, 0.8, 0.085, 0.85 * big, 0, false, 0.002, true);
-  }
   function click() {
     /* チャッ、カチン。響かせず、硬く短く */
     nz("bandpass", 2600, 2100, 2, 0.035, 0.4, 0, false, 0.001);
@@ -275,7 +241,7 @@
   const SMP = {},
     vbuf = {};
   let sword = "katana",
-    vat = 0,
+    vat = -1,
     vidx = -1,
     vlast = null;
   function loadSnd() {
@@ -296,11 +262,86 @@
       });
     }
   }
-  function cutSnd() {
+
+  // The blade stays audible under the impact. Limit roadside layers separately
+  // so a flowerbed in the same swipe never silences the central object.
+  let lastCurb = -1,
+    lastCentre = -1;
+  function cutSnd(q) {
+    if (!ac || mute) return;
+    const n = ac.currentTime;
+    const side = q.side;
+    if (
+      side
+        ? n - lastCurb < 0.068 || n - lastCentre < 0.045
+        : n - lastCentre < 0.032
+    )
+      return;
+    if (side) lastCurb = n;
+    else lastCentre = n;
+    const id = q.n,
+      m = DEF[id]?.mat,
+      j = rnd(0.965, 1.035);
+    const body = (f, end, d, gain, at = 0) =>
+      osc("sine", f * j, end * j, d, gain, at);
+    const grit = (f, end, d, v, at = 0, bw = 1) =>
+      nz("bandpass", f * j, end * j, bw, d, v, at, false, 0.0015);
+    const hit = (f, d, v) =>
+      nz("lowpass", f, 85, 1, d, v, 0, false, 0.001, true);
+    let blade = 0.43;
+    if (m === "paper") {
+      blade = 0.23;
+      nz("highpass", 4700, 2200, 0.7, 0.082, 0.55, 0, false, 0.001);
+      for (let i = 0; i < 3; i++)
+        grit(6200 - i * 990, 1800, 0.045, 0.54, i * 0.019, 1.6);
+    } else if (m === "cloth") {
+      blade = 0.24;
+      grit(1150, 480, 0.22, 0.86);
+      for (let i = 0; i < 5; i++)
+        grit(1600 + i * 390, 670, 0.064, 0.48, 0.018 * i, 1.4);
+    } else if (id === "car" || id === "truck" || id === "bike") {
+      const f = id === "truck" ? 132 : id === "bike" ? 252 : 177;
+      blade = 0.66;
+      hit(1050, 0.225, 1.16);
+      body(f, f * 0.46, 0.26, 0.47);
+      grit(2850, 590, 0.22, 0.94, 0.013, 1.65);
+      for (let i = 0; i < 3; i++)
+        grit(4650 - i * 870, 1750, 0.105, 0.71, 0.045 + i * 0.041, 4);
+    } else if (m === "ceramic") {
+      body(1645, 1520, 0.094, 0.22);
+      for (const [i, f] of [3910, 2630, 5340, 3280].entries())
+        grit(f, f * 0.97, 0.146, 0.94, 0.009 + i * 0.024, 12);
+      grit(5500, 2100, 0.11, 0.46);
+    } else if (m === "soft") {
+      body(492, 141, 0.137, 0.45);
+      body(275, 160, 0.16, 0.26, 0.044);
+      grit(1150, 500, 0.08, 0.52);
+    } else if (m === "wood" || m === "bamboo") {
+      hit(1300, 0.074, 0.95);
+      body(375, 147, 0.115, 0.32);
+      for (let i = 0; i < 3; i++)
+        grit(2400 - i * 470, 660, 0.042, 0.75, i * 0.015, 2);
+    } else if (m === "stone") {
+      hit(850, 0.24, 1.15);
+      grit(1350, 215, 0.28, 1.05);
+      body(148, 62, 0.17, 0.35);
+    } else if (id === "wire") {
+      body(2200, 460, 0.097, 0.13);
+      grit(5900, 3100, 0.07, 0.65);
+    } else {
+      const f = id === "pot" || id === "lid" ? 886 : id === "soda" ? 1450 : 490;
+      grit(4200, 1380, 0.125, 0.82);
+      body(f, f * 0.92, 0.24, 0.19, 0.003);
+      body(f * 2.76, f * 2.68, 0.166, 0.12, 0.009);
+      hit(740, 0.088, 0.75);
+    }
+    playBlade(blade * (side ? 0.74 : 1));
+  }
+  function playBlade(gain) {
     const L = (vbuf[sword] || []).filter(Boolean);
     if (!ac) return;
     if (!L.length) {
-      slash(5);
+      nz("bandpass", 4300, 900, 0.85, 0.105, gain);
       return;
     }
     const n = ac.currentTime;
@@ -314,13 +355,13 @@
       vlast
     ) {
       vlast.gain.cancelScheduledValues(n);
-      vlast.gain.setTargetAtTime(0.25, n, 0.03);
+      vlast.gain.setTargetAtTime(0, n, 0.038);
     }
     const s = ac.createBufferSource(),
       q = ac.createGain();
     s.buffer = L[i];
     s.playbackRate.value = rnd(0.94, 1.07);
-    q.gain.value = sword === "beam" ? 0.85 : 1.15;
+    q.gain.value = gain * (sword === "beam" ? 0.85 : 1);
     s.connect(q);
     q.connect(master);
     s.start(n);
@@ -492,7 +533,10 @@
     // favour large foreground silhouettes; small things never exceed 480px.
     const names = new Set();
     let pixels = 0;
-    for (const wave of waves.slice(index, index + 2)) {
+    const active = items
+      .filter((q) => !q.cut && !q.side && !q.bullet && q.z > 0)
+      .map((q) => q.n);
+    for (const wave of [[null, active], ...waves.slice(index, index + 2)]) {
       const order = wave[1].slice().sort((a, b) => DEF[b].h - DEF[a].h);
       for (const name of order) {
         const d = DEF[name];
@@ -865,7 +909,6 @@
       Y = m[1] - q.c[1];
     return [q.X + q.c[0] + q.x + X * c - Y * s, q.c[1] + q.y + X * s + Y * c];
   };
-  let sT = 0;
   function burst(q, m, first, dir) {
     const d = DEF[q.n],
       [X, Y] = at3(q, m),
@@ -1049,46 +1092,7 @@
       }));
     if (q.n === "boxes") add("box", 5, () => ({ s: rnd(0.1, 0.18) }));
 
-    cutSnd();
-    if (t - sT > 0.035) {
-      sT = t;
-      const mt = d.mat;
-      if (mt === "bamboo") {
-        const f = rnd(760, 1250);
-        nz("bandpass", f, f * 0.86, 13, 0.085, 0.95, 0.012, false, 0.001, true);
-      } else if (mt === "stone") {
-        nz("lowpass", 620, 90, 1.2, 0.18, 1, 0.01, true, 0.001, true);
-      } else if (mt === "metal") {
-        nz(
-          "bandpass",
-          rnd(1700, 2600),
-          1200,
-          8,
-          0.12,
-          0.6,
-          0.01,
-          true,
-          0.001,
-          true,
-        );
-      } else if (mt === "wood")
-        nz("bandpass", 420, 250, 3, 0.09, 0.9, 0.01, false, 0.001, true);
-      else if (mt === "ceramic")
-        for (let i = 0; i < 5; i++)
-          nz(
-            "bandpass",
-            rnd(2600, 6200),
-            rnd(2200, 5200),
-            15,
-            0.09,
-            0.4,
-            i * 0.013,
-            true,
-            0.001,
-          );
-      else if (mt === "paper" || mt === "cloth")
-        nz("highpass", 1800, 900, 0.7, 0.1, 0.35);
-    }
+    cutSnd(q);
   }
   let mode = -1,
     left = 0,
@@ -1234,7 +1238,11 @@
   // entry is [activation, encounter station, targets with x and depth offsets].
   const rules = {
     end: 500,
-    speeds: [10, 11, 12, 13, 14],
+    speeds: [7, 7.5, 10, 12, 14],
+    ramp: 24,
+    airArc: 0.42,
+    airDrift: 0.48,
+    airTurn: 0.28,
     section: 100,
     lives: 3,
     immunity: 1.6,
@@ -1274,16 +1282,19 @@
       [149.5, 165.5, "vase"],
       [166, 182, "bucket"],
       [182.5, 198.5, "pot"],
-      [200, 209, "bike:.65 cone:-1.26"],
-      [208, 215, "kotatsu"],
+      [200, 229, "car:.94"],
+      [200, 215, "kotatsu"],
       [270, 285, "fridge"],
-      [285, 299, "truck:-.3 drum:1.22:1"],
+      [271, 299, "truck:-.72"],
+      [285, 299, "drum:1.22:1"],
       [300, 315, "bath"],
-      [312, 328, "car:-.76 bike:.77:2"],
-      [325, 345, "desk:-.27 chair:1.04:1 car:-.55:4"],
-      [345, 363, "bike:.62 drum:-1.3:1 cone:-1.68:3"],
+      [301, 328, "car:-.76 bike:.77:2"],
+      [321, 349, "car:-.55"],
+      [329, 345, "desk:-.27 chair:1.04:1"],
+      [345, 363, "bike:.62 drum:-1.3:1"],
+      [349, 366, "cone:-1.68"],
       [360, 380, "piano"],
-      [379, 395, "bike:-.46 car:.66:3"],
+      [370, 395, "bike:-.68 car:.86:3"],
       [415, 427, "fallpole"],
       [430, 444, "mailbeast"],
       [450, 464, "mailbeast:-1.04 mailbeast:1.04"],
@@ -1601,11 +1612,16 @@
     const u = clamp((dist - q.start) / (q.station - q.start), 0, 1);
     q.age0 += dt;
     if (q.air) {
-      q.X = q.direction * (1 - u) * (0.75 + 0.56 * Math.sin(Math.PI * u));
-      q.y = -1.38 + d.h * 0.5 - 0.92 * Math.sin(Math.PI * u);
+      // Ease into the centre before the close approach so perspective
+      // magnification does not send the target sideways at the last moment.
+      const drift = 1 - easeIn(u / 0.83);
+      q.X = q.direction * rules.airDrift * drift;
+      q.y = -1.38 + d.h * 0.5 - rules.airArc * Math.sin(Math.PI * u) ** 2;
       q.r =
-        Math.sin(t * 5) * 0.18 +
-        (d.stick ? 0.38 : 1) * u * Math.PI * 2 * q.direction;
+        q.direction *
+        (d.stick
+          ? 0.26 * Math.sin(u * TAU)
+          : rules.airTurn * TAU * (easeIn(u) - 0.5));
     }
     if (q.n === "fridge") q.X = 1.43 * (1 - u) - 0.12;
     if (q.n === "piano") q.y = -7.8 * (1 - clamp((u - 0.29) / 0.46, 0, 1) ** 2);
@@ -1643,7 +1659,7 @@
       q.health--;
       q.scars ??= [];
       q.scars.push([a, b]);
-      cutSnd();
+      cutSnd(q);
       nz("bandpass", 720, 120, 0.6, 0.18, 0.61);
       return false;
     }
@@ -1706,7 +1722,7 @@
             world.snip(p);
             course.wires.add(p);
             onCut({ n: "sign", side: p, X: p.x, z });
-            cutSnd();
+            cutSnd({ n: "wire", side: p });
             return;
           }
           l = r;
@@ -2048,10 +2064,15 @@
       if (comboT <= 0) combo = 0;
     }
     hitT += dt0;
+    const section = Math.min(
+      rules.speeds.length - 1,
+      Math.floor(dist / rules.section),
+    );
+    const from = rules.speeds[Math.max(0, section - 1)];
     speed =
-      rules.speeds[
-        Math.min(rules.speeds.length - 1, Math.floor(dist / rules.section))
-      ];
+      from +
+      (rules.speeds[section] - from) *
+        easeIn((dist - section * rules.section) / rules.ramp);
     const adv = advance(dt);
     for (const q of items) {
       if (q.life) {
@@ -2432,7 +2453,6 @@
     gate();
     for (const q of items) {
       if (q.side && !q.cut) continue;
-      if (course.rest > 0 && !q.cut) continue;
       if (!q.cut) {
         const [x, y] = toS(q.X, 0, q.z),
           k = sc(q.z),
