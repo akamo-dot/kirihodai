@@ -382,3 +382,30 @@
     padding: 0 8px;
   }
 }
+
+#senActions:not([hidden]) {
+  position: fixed;
+  bottom: calc(var(--b) + clamp(8px, 2.6svh, 27px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  gap: 12px;
+}
+#senActions button {
+  color: #fff1d1;
+  background: #201a20f7;
+  border: 1px solid #b69a69;
+  border-radius: 9px;
+  min-width: 88px;
+  height: 46px;
+  box-shadow: 0 3px 10px #0008;
+}
+#senActions #senAgain {
+  width: 136px;
+  background: #852318;
+  border-color: #eac88c;
+}
+#senActions button:active {
+  filter: brightness(1.35);
+}

@@ -254,6 +254,7 @@ function chop(o, x, y, lines, inn) {
       };
     });
 }
+const SEN_SECONDS = 7.5;
 function trial() {
   life = 1;
   if (mode === "sen") {
@@ -268,13 +269,14 @@ function trial() {
       x: (W - d) / 2,
       y: H * 0.5 - o.h / 2,
       lines: [],
-      left: 15,
+      left: SEN_SECONDS,
       fouls: 0,
       phase: "cut",
       t: 0,
       go: false,
       bad: null,
     };
+    $("senActions").hidden = false;
     say("千切り", "端から薄く。同じ所を二度切るな", 1.6);
   } else {
     X = { n: 0, phase: "next", t: 0.3, good: 0 };
@@ -471,6 +473,7 @@ function senCut(a, b) {
   }
 }
 function senEnd() {
+  $("senActions").hidden = true;
   const q = X,
     l = q.lines,
     n = l.length,
@@ -700,7 +703,7 @@ function trialStep(dt) {
     for (const c of q.lines) c.t += dt;
     if (q.phase === "cut") {
       if (q.go || q.t > 5) q.left -= dt;
-      if (q.left <= 0) senEnd();
+      if (q.left < 1e-8) senEnd();
     } else if (q.phase === "beat" && q.t > 0.5) {
       q.phase = "spread";
       q.t = 0;
@@ -780,7 +783,13 @@ function drawTrial() {
           );
       }
       if (q.phase === "cut") {
-        bar(q.left / 15);
+        bar(q.left / SEN_SECONDS);
+        lab(
+          (Math.ceil(q.left * 10) / 10).toFixed(1) + "秒",
+          66,
+          102,
+          "20" + F1,
+        );
         lab(q.lines.length + "枚", W / 2, 104, "44" + F1);
       }
     } else {

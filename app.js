@@ -89,6 +89,16 @@ async function launch(k) {
     localStorage.setItem("kirihodai-hint", "1");
   } catch {}
 }
+$("senAgain").onclick = () => {
+  if (state === "trial" && mode === "sen" && X?.phase === "cut") launch("sen");
+};
+$("senFinish").onclick = () => {
+  if (state === "trial" && mode === "sen" && X?.phase === "cut") {
+    audio();
+    say("", "");
+    senEnd();
+  }
+};
 $("again").onclick = () => launch(mode);
 let installEvent;
 const installed = () => {
@@ -254,7 +264,8 @@ async function boot() {
     const hint = $("hint");
     const prev = hint.textContent;
     try {
-      await matGame.enter();hint.textContent=prev;
+      await matGame.enter();
+      hint.textContent = prev;
     } catch (e) {
       console.error(e);
       hint.textContent = "札を読み込めません。再度お試しください";

@@ -63,6 +63,7 @@ try {
   if (Number.isFinite(hard?.n)) recs.hard = hard;
 } catch {}
 function clean() {
+  $("senActions").hidden = true;
   for (const q of [...(X?.bits || []), ...(Z?.bits || [])]) recycle(q);
   X = Z = null;
   grace = 0;
