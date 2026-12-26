@@ -597,6 +597,7 @@ function finish() {
   for (const q of q0) keepBit(q);
   q0 = [];
   state = "over";
+  if(mode==="normal"||mode==="hard")setTimeout(()=>{if(state==="over"&&!matGame.active&&$("coach").hidden&&!$("feelDialog").open)mentors.after(cnt)},480);
   blades.stop();
   st = 0;
   stroke = null;

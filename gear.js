@@ -102,7 +102,19 @@ const gear = (() => {
     for (const x of [6, grip - 7]) box(x, -11, 7, 23, gold, 2);
     if (id === "kitchen" || id === "knife")
       for (let x of [26, 52, 78]) box(x, -2, 5, 5, steel, 3);
-    if(id==="wood"){fill("M3 -9Q188 -4 336 -26L339 -11Q210 13 3 10Z",grad(0,-17,0,10,"#421e09","#f5bf77","#935224","#562a12"));box(96,-24,7,47,gold,3)}else if (id === "kitchen") {
+    if(id==="claw"){
+      for(let i=0;i<3;i++){
+        b.save();b.translate(0,(i-1)*32);b.rotate((i-1)*.028);
+        const blade=grad(0,-12,0,14,"#20364b","#95b3c8","#f0faff","#57768c","#172431");
+        fill("M92 -10 Q242 -26 332 15 Q254 -3 92 13Z",blade,"#bce3ff");
+        fill("M100 8 Q253 -9 332 15 Q268 -2 100 13Z","#efffff");
+        fill("M133 -5 Q230 -15 292 3 Q227 -10 133 0Z","#26374a");
+        b.restore()
+      }
+      box(76,-50,36,100,metal,9);box(102,-48,6,96,gold,2);
+      for(const y of [-32,0,32])box(84,y-5,10,10,gold,5);
+      for(let x=12;x<69;x+=10)box(x,-11,6,22,"#773421",2);
+    }else if(id==="wood"){fill("M3 -9Q188 -4 336 -26L339 -11Q210 13 3 10Z",grad(0,-17,0,10,"#421e09","#f5bf77","#935224","#562a12"));box(96,-24,7,47,gold,3)}else if (id === "kitchen") {
       fill("M99 -9 L330 -10 Q307 25 243 29 L103 30Z", steel, "#d2deea");
       fill("M103 22 Q292 27 330 -10 Q309 33 103 30Z", "#f9ffff");
       box(91, -10, 16, 21, steel);
@@ -232,7 +244,7 @@ const gear = (() => {
     onUse = cb;
     blades.stop();
     const choices = cb
-      ? [...list.filter((o) => o.practice), ...list.filter((o) => !o.practice)]
+      ? [...list.filter((o) => !o.practice || available(o)), ...list.filter((o) => o.practice && !available(o))]
       : list;
     $("armory").classList.toggle("training", !!cb);
     $("armory").querySelector("h2").textContent = cb
@@ -360,6 +372,13 @@ function edgeSound(id) {
   if (now - edgeWhen < 0.042) return;
   edgeWhen = lastCutAccent = now;
   const k = rnd(0.92, 1.09);
+  if(id==="claw"){
+    for(let i=0;i<3;i++){
+      nz("bandpass",6600-i*670,780,2.7,.087,.37,.024*i);
+      osc("triangle",1620-i*210,390,.068,.072,.024*i)
+    }
+    osc("sine",210,68,.102,.23);return
+  }
   if (id === "kitchen") {
     // A short dry scrape, then a light tap on the board.
     nz("highpass",3500*k,1350,.8,.079,.34,0,false,.0015);
@@ -484,4 +503,39 @@ function stabPlay(x, y, dx, dy) {
     q.o.hit = true;
     tally(1);
   }
+}
+
+// Offset each blade normal to the stroke, keeping the middle blade under the finger.
+function clawLines(a,b,gap=16){
+  const x=b[0]-a[0],y=b[1]-a[1],f=gap/(Math.hypot(x,y)||1);
+  return [0,-1,1].map(i=>[a,b].map(([u,v])=>[u-i*y*f,v+i*x*f]));
+}
+function clawStrike(piece,a,b,queued,cut,parts){
+  let group=[piece];
+  for(const [u,v] of clawLines(a,b)){
+    if(queued){queued(piece,u,v);continue}
+    const next=[];
+    for(const p of group){
+      if(!parts.includes(p))continue;
+      const halves=cut(p,u,v);
+      if(halves)next.push(...halves);else next.push(p);
+    }
+    group=next;
+  }
+}
+function clawTrail(g,points,gap=16){
+  if(points.length<2)return;
+  g.save();g.lineCap="round";
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];
+    if(a.x===b.x&&a.y===b.y)continue;
+    g.globalAlpha=Math.min(1,(b.l??.18)*5)*(.3+.7*i/points.length);
+    g.beginPath();
+    for(const [u,v] of clawLines([a.x,a.y],[b.x,b.y],gap)){
+      g.moveTo(...u);g.lineTo(...v)
+    }
+    g.lineWidth=5;g.strokeStyle="#14beed66";g.stroke();
+    g.lineWidth=1.8;g.strokeStyle="#f2ffff";g.stroke();
+  }
+  g.restore();
 }

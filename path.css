@@ -105,3 +105,10 @@ body:has(#end:not([hidden])) #progress,body:has(#picker:not([hidden])):has(#prac
 @media(prefers-reduced-motion:reduce){#coach *,#honor *{animation:none!important}}
 
 #coach{pointer-events:none}#coach img{pointer-events:auto;touch-action:none}
+
+#callCoach{position:absolute;right:10px;top:calc(var(--t,0px) + 65px);height:38px;min-width:76px;border:1px solid #b49a65;border-radius:20px;background:#1b1412 2px bottom/36px 36px no-repeat;padding:0 9px 0 40px;color:#ffecc8;font:bold 13px sans-serif;z-index:5}
+#callCoach:disabled,#callCoach[hidden]{visibility:hidden;pointer-events:none}
+@media(max-height:500px){#callCoach{top:50px;height:32px;background-size:30px 30px}}
+
+#coach[data-upper=true]{bottom:auto;top:calc(var(--t,0px) + 100px)}
+@media(max-height:540px){#coach[data-upper=true]{top:66px}}

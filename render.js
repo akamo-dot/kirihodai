@@ -427,7 +427,7 @@ function render() {
     g.stroke();
   }
   g.lineCap = "round";
-  for (let i = 1; i < trail.length; i++) {
+  if(gear.id==="claw")clawTrail(g,trail);else for (let i = 1; i < trail.length; i++) {
     const a = trail[i - 1],
       b = trail[i];
     g.strokeStyle =

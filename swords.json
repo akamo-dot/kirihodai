@@ -10,6 +10,16 @@
     "level": 1
   },
   {
+    "id": "claw",
+    "name": "三本かぎ爪",
+    "description": "ひとなぞりで三筋に斬り裂く",
+    "access": "free",
+    "effect": "claw",
+    "sound": "claw",
+    "weight": 1,
+    "level": 1
+  },
+  {
     "id": "wood",
     "effect": "wood",
     "name": "木刀",

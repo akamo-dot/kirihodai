@@ -1,5 +1,5 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "34";
+  version = prefix + "35";
 const files =
   "./ path.css path.js training.js mentors.js board.js levels.json masters.json public/art/kyuri.webp public/art/root.webp public/art/kyuri-face.webp public/art/root-face.webp public/art/board.webp public/art/masters/oni-stern.webp public/art/masters/oni-shout.webp public/art/masters/oni-bored.webp feedback.js index.html brand.js brand.css gear.js gear.css impact.js public/art/plume.webp core.js dojo.css matter.js cylinder.js practice.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
     " ",

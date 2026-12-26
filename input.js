@@ -6,7 +6,27 @@ const toW = (e) => canvasPoint(cv, e, S * dpr),
   targets = () => (state === "giant" ? (R.phase === "cut" ? [R] : []) : q0);
 const newS = (x, y) => ({ pts: [[x, y]], dir: null, a: [x, y], on: new Map() });
 function hitSeg(q, a, b) {
-  if (q.giant) giantCut(a, b);
+  if(q.giant){
+    if(gear.id==="claw"){for(const [u,v] of clawLines(a,b))giantCut(u,v)}
+    else giantCut(a,b);
+  }else if(gear.id==="claw"&&!q.bomb&&!q.o.explosive&&q0.includes(q)&&t-q.born>.03){
+    let group=[q];
+    for(const [u,v] of clawLines(a,b,12)){
+      const next=[];
+      for(const p of group){
+        if(!q0.includes(p))continue;
+        const x=loc(p,...u),y=loc(p,...v);
+        const [lo,hi]=split(p.p,...x,x[1]-y[1],y[0]-x[0]);
+        if(lo.length<3||hi.length<3||area(lo)<40||area(hi)<40){next.push(p);continue}
+        const offset=q0.length-1;
+        if(cutPiece(p,u,v)){
+          brand.hit(p.o.t,stroke);
+          if(!q0.includes(p))next.push(...q0.slice(offset))
+        }
+      }
+      group=next
+    }
+  }
   else if (q0.includes(q) && t - q.born > 0.03 && cutPiece(q, a, b) && !q.bomb)
     brand.hit(q.o.t, stroke);
 }

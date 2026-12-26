@@ -23,6 +23,7 @@ function makeBoard(target,images,host){
    ctx=cylinder({R,TOP:0,GY:L,H:500,S:s,dpr:d,images:art});reset()
  }
  function sound(){
+   if(sword==="claw")return edgeSound(sword);
    nz("bandpass",root?1580:4100,root?415:1290,1.25,.093,.81,0,false,.001);
    nz("highpass",root?1450:3400,820,.8,.075,.27,.003);
    nz("bandpass",870,335,3,.085,.8,.025,false,.001);
@@ -84,6 +85,14 @@ function makeBoard(target,images,host){
  }
  function strike(a,z){
    if(hyp(z.x-a.x,z.y-a.y)<9)return;
+   if(sword==="claw"){
+     for(const [[x,y],[u,v]] of clawLines([a.x,a.y],[z.x,z.y],12)){
+       if(!ken)cut({x,y},{x:u,y:v});
+       else if(marks.length<40)marks.push([{x,y},{x:u,y:v}])
+     }
+     if(ken)edgeSound(sword);
+     return
+   }
    if(ken){if(marks.length<40)marks.push([a,z]);edgeSound(sword)}
    else cut(a,z)
  }
@@ -142,6 +151,7 @@ function makeBoard(target,images,host){
    }
    g.strokeStyle=pathA.light;g.lineWidth=2;g.beginPath();
    for(const [a,z] of marks){g.moveTo(a.x,a.y);g.lineTo(z.x,z.y)}
+   if(sword==="claw"){g.stroke();clawTrail(g,trail,12);return}
    trail.forEach((a,i)=>i?g.lineTo(a.x,a.y):g.moveTo(a.x,a.y));g.stroke()
  }
  resize();

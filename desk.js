@@ -666,6 +666,7 @@ function makeDesk(target, images, host) {
     react(q.o, A, Z);
     feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
     $("read").textContent = count + "つ斬った";
+    return h;
   }
   function trim() {
     while (parts.length > 130) {
@@ -705,6 +706,10 @@ function makeDesk(target, images, host) {
     $("read").textContent = "";
   }
   function kCut(q, A, Z) {
+    if(sword==="claw")return clawStrike(q,A,Z,queueSingle,null,parts);
+    queueSingle(q,A,Z);
+  }
+  function queueSingle(q,A,Z){
     if (K.over || K.cuts.length >= 70) return;
     const l = lineOf(q, A, Z);
     if (!l || !halves(q, l, 28, 0)) return;
@@ -868,7 +873,7 @@ function makeDesk(target, images, host) {
       else if (!h && q.in) {
         const a = toG(q, q.in);
         q.in = null;
-        K ? kCut(q, a, n) : cutNow(q, a, n);
+        if(K)kCut(q,a,n);else if(sword==="claw")clawStrike(q,a,n,null,cutNow,parts);else cutNow(q,a,n);
       }
     }
     inp.l = n;
@@ -1283,7 +1288,7 @@ function makeDesk(target, images, host) {
       }
     }
     g.restore();
-    if (mark) {
+    if (mark && sword!=="claw") {
       const q = 1 - mark.t / 0.28;
       g.lineCap = "round";
       for (const [w, c] of sword === "beam"
@@ -1304,7 +1309,7 @@ function makeDesk(target, images, host) {
         g.stroke();
       }
     }
-    if (trail.length > 1) {
+    if(sword==="claw")clawTrail(g,trail);else if (trail.length > 1) {
       g.save();
       const bm = sword === "beam";
       if (bm) g.globalCompositeOperation = "lighter";

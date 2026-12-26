@@ -285,7 +285,7 @@ function makeStraw(target, images, host) {
       parts.splice(parts.indexOf(k), 1);
     }
     $("read").textContent = count + " 太刀";
-    return true;
+    return h;
   }
   let scrapeAt = 0;
   const chip = (k) =>
@@ -377,6 +377,10 @@ function makeStraw(target, images, host) {
     $("read").textContent = "";
   }
   function kCut(q, A, Z) {
+    if(sword==="claw")return clawStrike(q,A,Z,queueSingle,null,parts);
+    queueSingle(q,A,Z);
+  }
+  function queueSingle(q,A,Z){
     if (K.over || K.cuts.length >= MAXCUT) return;
     const p = planeOf(q, A, Z);
     if (!p || !halves(q, p, 60)) return;
@@ -618,7 +622,7 @@ function makeStraw(target, images, host) {
         q.in = null;
         q.sweep = null;
         if (sameEdge) continue;
-        K ? kCut(q, a, n) : slash2(q, a, n);
+        if(K)kCut(q,a,n);else if(sword==="claw")clawStrike(q,a,n,null,slash2,parts);else slash2(q,a,n);
       }
     }
     inp.l = n;
@@ -837,7 +841,7 @@ function makeStraw(target, images, host) {
       else g.drawImage(images.bits, -f.r, -2, f.r * 2, 4);
       g.restore();
     }
-    if (mark) {
+    if (mark && sword!=="claw") {
       const q = 1 - mark.t / 0.28;
       g.lineCap = "round";
       for (const [w, c] of sword === "beam"
@@ -858,7 +862,7 @@ function makeStraw(target, images, host) {
         g.stroke();
       }
     }
-    if (sword === "beam" && trail.length > 1) {
+    if(sword==="claw")clawTrail(g,trail);else if (sword === "beam" && trail.length > 1) {
       g.save();
       g.globalCompositeOperation = "lighter";
       g.lineCap = g.lineJoin = "round";

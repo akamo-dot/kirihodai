@@ -3,7 +3,7 @@ const mentors=(()=>{
  const panel=$("coach"),scene=$("honor"),pic=panel.querySelector("img"),line=panel.querySelector("span");
  const root="./public/art/masters/";
  let data=[],hideTimer,switchTimer,serial=0,start,prev="",current,visits=0,rank,late=0;
- const teacher=()=>data.find(o=>o.id===pathA.p.teacher);
+ const teacher=()=>pathA.p.teacher==="none"?null:data.find(o=>o.id===pathA.p.teacher)||data[0];
  const stage=()=>pathA.p.gold?7:pathA.p.mastered?6:Math.min(4,Math.ceil(pathA.p.level/2));
  const src=(m,f,body=false)=>root+m.art[f]+(body?"-body":"")+".webp";
  const en=()=>document.documentElement.lang==="en";
@@ -28,8 +28,13 @@ const mentors=(()=>{
    }
    if(!calm)img.animate([{transform:"scale(1.18)"},{transform:"scale(1)"}],{duration:120,easing:"ease-out"})
  }
+ function syncButton(){
+   const m=teacher(),button=$("callCoach");
+   button.hidden=!m;
+   if(m)button.style.backgroundImage="url("+src(m,m.stages[stage()-1].portrait)+")"
+ }
  function show(event,n=0,r=stage()){
-   hide();const m=teacher();if(!m||!scene.hidden)return;
+   hide();const m=teacher();if(!m||!scene.hidden||gear.modal)return;
    if(busy()){
      if(["sword","ken","up","stop"].includes(event))
        switchTimer=setTimeout(()=>show(event,n,r),90);
@@ -41,13 +46,17 @@ const mentors=(()=>{
    if(event==="preview")o=list.find(a=>a.face===m.stages[r-1].portrait);
    if(r>=6&&event!=="preview"&&event!=="one"&&++late%10===0)o=m.events.serious;
    if(!o||words(o)===prev&&event!=="preview"&&event!=="one"&&event!=="serious")o=any(list.filter(a=>words(a)!==prev))||list[0];
-   current=m;rank=r;panel.className="";
-   const enter=()=>{if(busy())return hide();paint(panel,m,o,true);panel.hidden=false};
+   current=m;rank=r;panel.className="";panel.dataset.upper=String(matGame.active&&!!matGame.scene?.state?.objs);
+   const enter=()=>{
+     if(busy()||gear.modal)return hide();
+     paint(panel,m,o,true);panel.hidden=false;
+   };
    if(n>=20){
      warm(src(m,o.face,m.body.includes(o.face)));
      paint(panel,m,m.events.many);panel.hidden=false;switchTimer=setTimeout(enter,400)
    }else enter();
-   hideTimer=setTimeout(hide,1500);
+   hideTimer=setTimeout(hide,event==="welcome"||event==="call"?2400:1500);
+   if(m.reaction==="catch")warm(src(m,r>=6?"catch_dreamy":"catch",true));
    if(r===1)nz("lowpass",580,60,1,.23,.8);else osc("sine",150+r*34,270+r*68,.29,.18)
  }
  panel.onpointerdown=e=>{e.preventDefault();start=[e.clientX,e.clientY];panel.setPointerCapture(e.pointerId)};
@@ -124,20 +133,29 @@ const mentors=(()=>{
        const b=document.createElement("button");
        if(m.id===pathA.p.teacher)b.className="selected";
        if(m.art){const i=new Image();i.src=src(m,m.stages[stage()-1].portrait);b.append(i)}
-       b.append(m.name);b.onclick=()=>{pathA.p.teacher=m.id;pathA.save();cards();$("feelDialog").close();show("choose")};
+       b.append(m.name);b.onclick=()=>{pathA.p.teacher=m.id;pathA.save();syncButton();cards();$("feelDialog").close();show("choose")};
        $("teachers").append(b)
      }
    }
    $("feelSettings").addEventListener("click",cards);
+   syncButton();
+   document.addEventListener("visibilitychange",()=>{if(document.hidden)hide();else if((matGame.active&&!$("arena").hidden)||(!matGame.active&&state==="menu"))show("welcome")});
+   $("callCoach").onclick=()=>show("call");
    $("certificate").onclick=()=>ceremony();
    for(let i=1;i<=7;i++)$("mentorStage").add(new Option(i+"段",i));
    $("mentorPreview").onclick=()=>{const r=+$("mentorStage").value;$("tune").open=false;if(r===5)ceremony();else show("preview",0,r)};
  }
- return {init,hide,show,ceremony,daily(){
+ return {init,hide,show,ceremony,
+ welcome(){
+   syncButton();
+   if(!document.hidden&&scene.hidden)show("welcome")
+ },
+ daily(){
    const date=new Date().toDateString();
-   if(pathA.p.day!==date){pathA.p.day=date;pathA.save();show("daily")}
+   if(pathA.p.day!==date){pathA.p.day=date;pathA.save()}
+   if(panel.hidden&&!location.search.includes("dev"))show("daily")
  },after(n,lines){
-   if(++visits%3&&n<20&&n!==1)return;
+   if(visits++%3&&n<20&&n!==1)return;
    const a=lines?.map(l=>l.p?.a).filter(Number.isFinite);
    const uniform=a?.length>2&&Math.max(...a)-Math.min(...a)<.08;
    show(n===1?"one":uniform&&n<20?"even":"end",n)

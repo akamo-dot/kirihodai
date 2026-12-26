@@ -604,7 +604,8 @@ function hitTrial(best) {
   click();
 }
 /* 千切り：一度でも交わる、または重なる線は「二度切り」 */
-function senCut(a, b) {
+function senCut(a,b){if(gear.id==="claw")for(const [x,y] of clawLines(a,b,8))singleSenCut(x,y);else singleSenCut(a,b)}
+function singleSenCut(a, b) {
   const q = X,
     L = hyp(b[0] - a[0], b[1] - a[1]);
   if (L < 20 || q.lines.length >= 140) return;

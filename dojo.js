@@ -102,6 +102,7 @@ window.matGame = (() => {
       scene.render();
       arrivalSound(1.2);
       storage.set("target", t.id);
+      if($("unlock").hidden)mentors.welcome();
     } catch (e) {
       if (id === epoch) {
         close();
@@ -131,6 +132,7 @@ window.matGame = (() => {
     if (scene.locked||!pathA.allowed(5)) return;
     ken = !ken;
     scene.ken(ken);
+    if(ken)mentors.welcome();
     settings();
   };
   $("stageBlade").onclick = () =>
@@ -215,6 +217,8 @@ window.matGame = (() => {
     },
     frame(dt) {
       if (scene && !this.stop) {
+        const busy=!!scene.locked;
+        if($("callCoach").disabled!==busy)$("callCoach").disabled=busy;
         scene.step(dt);
         scene.render();
       }
