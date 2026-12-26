@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>斬り放題</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#0c0b10" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta property="og:title" content="斬り放題" />
+    <meta
+      property="og:description"
+      content="光が消えるまで、指でなぞって斬りまくれ。"
+    />
+    <meta
+      property="og:image"
+      content="https://akamo-dot.github.io/kirihodai/preview.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="apple-touch-icon" href="./180.png" />
+    <link rel="icon" href="./192.png" />
+    <link rel="apple-touch-startup-image" href="./launch.png" />
+    <link rel="stylesheet" href="./base.css" />
+    <link rel="stylesheet" href="./ui.css" />
+    <link rel="preload" href="./brush.ttf" as="font" crossorigin />
+  </head>
+  <body>
+    <canvas id="c" aria-label="指でなぞって斬る"></canvas>
+    <button id="bg">背景</button><button id="snd">音 あり</button>
+    <div id="msg" role="status"></div>
+    <main id="menu">
+      <h1>斬り放題</h1>
+      <img src="./fruit.png" alt="" />
+      <p>光が消えるまで、指で斬れ。</p>
+      <button id="m0" disabled>はじめる</button>
+      <small id="hint">音を出して遊ぶ</small>
+      <nav>
+        <button id="share">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 15V2m-5 5 5-5 5 5M6 10H3v12h18V10h-3" /></svg
+          >共有</button
+        ><button id="install">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="2" width="20" height="20" rx="4" />
+            <path d="M12 6v12M6 12h12" /></svg
+          >ホーム画面に置く
+        </button>
+      </nav>
+    </main>
+    <div id="end" hidden>
+      <button id="again">もう一度</button><button id="send">共有</button
+      ><button id="em">題字へ</button>
+    </div>
+    <dialog id="help">
+      <h2>ホーム画面に置く</h2>
+      <p id="safari">Safariで開いてください。</p>
+      <div id="steps"></div>
+      <p>
+        記録を残したい人は、先にホーム画面に置いてください。Safariと記録が別になることがあります。
+      </p>
+      <form method="dialog"><button>閉じる</button></form>
+    </dialog>
+    <output id="toast" hidden></output>
+    <details id="tune" hidden><summary>調整</summary></details>
+    <script src="./core.js"></script>
+    <script src="./art.js"></script>
+    <script src="./sprites.js"></script>
+    <script src="./sound.js"></script>
+    <script src="./game.js"></script>
+    <script src="./input.js"></script>
+    <script src="./giant.js"></script>
+    <script src="./render.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

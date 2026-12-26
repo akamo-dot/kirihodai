@@ -1,0 +1,151 @@
+"use strict";
+let stroke = null,
+  trail = [];
+const inp = { id: null, on: false };
+const toW = (e) => [(e.clientX - left) / S, (e.clientY - topInset) / S],
+  targets = () => (state === "giant" ? (R.phase === "cut" ? [R] : []) : q0);
+const newS = (x, y) => ({ pts: [[x, y]], dir: null, a: [x, y], on: new Map() });
+function hitSeg(q, a, b) {
+  if (q.giant) giantCut(a, b);
+  else if (q0.includes(q) && t - q.born > 0.03) cutPiece(q, a, b);
+}
+function pt(x, y) {
+  const s = stroke;
+  s.pts.push([x, y]);
+  if (s.pts.length > 60) s.pts.splice(0, 30);
+  if (!s.dir && hyp(x - s.a[0], y - s.a[1]) > 14)
+    s.dir = [x - s.a[0], y - s.a[1]];
+  for (const q of [...targets()]) {
+    const now = inside(q, x, y),
+      was = s.on.get(q);
+    if (now && !was) s.on.set(q, [x, y]);
+    else if (!now && was) {
+      s.on.delete(q);
+      hitSeg(q, was, [x, y]);
+    }
+  }
+  if (stroke !== s) return;
+  for (const q of s.on.keys()) if (!q.giant && !q0.includes(q)) s.on.delete(q);
+  if (s.dir && s.pts.length > 4) {
+    let i = s.pts.length - 1,
+      q = s.pts[i];
+    while (i > 0 && hyp(x - q[0], y - q[1]) < 14) q = s.pts[--i];
+    const d = [x - q[0], y - q[1]],
+      dot =
+        (d[0] * s.dir[0] + d[1] * s.dir[1]) / (hyp(...d) * hyp(...s.dir) || 1);
+    if (dot < F.turnCos && hyp(...d) >= 12) {
+      flush(q);
+      if (!stroke) return;
+      stroke = newS(...q);
+      stroke.pts.push([x, y]);
+      stroke.dir = d;
+      for (const o of targets()) if (inside(o, ...q)) stroke.on.set(o, q);
+    }
+  }
+}
+function flush(e) {
+  const s = stroke;
+  if (!s) return;
+  for (const [q, a] of s.on) {
+    if (stroke !== s) return;
+    if (hyp(e[0] - a[0], e[1] - a[1]) > 18) hitSeg(q, a, e);
+  }
+  s.on.clear();
+}
+function move(e) {
+  const [x, y] = toW(e);
+  if (state === "over") {
+    poke(x, y);
+    return;
+  }
+  if (state === "menu") return;
+  trail.push({ x, y, l: 0.22 });
+  if (trail.length > 44) trail.shift();
+  if (!stroke) {
+    stroke = newS(x, y);
+    for (const o of targets()) if (inside(o, x, y)) stroke.on.set(o, [x, y]);
+    return;
+  }
+  const l = stroke.pts[stroke.pts.length - 1],
+    d = hyp(x - l[0], y - l[1]);
+  if (d < 3) return;
+  moved = 0.16;
+  const n = Math.min(80, Math.ceil(d / 5));
+  for (let i = 1; i <= n && stroke; i++)
+    pt(l[0] + ((x - l[0]) * i) / n, l[1] + ((y - l[1]) * i) / n);
+}
+cv.addEventListener("pointerdown", (e) => {
+  if (inp.on) return;
+  audio();
+  inp.on = true;
+  [inp.x, inp.y] = toW(e);
+  inp.id = e.pointerId;
+  try {
+    cv.setPointerCapture(e.pointerId);
+  } catch {}
+  trail = [];
+  stroke = null;
+  hold++;
+  holdN = 0;
+  if (state !== "menu" && state !== "over") drawSnd();
+  move(e);
+});
+cv.addEventListener("pointermove", (e) => {
+  if (!inp.on || e.pointerId !== inp.id) return;
+  const l = e.getCoalescedEvents?.() || [];
+  for (const q of l.length ? l : [e]) move(q);
+});
+const up = (e) => {
+  if (e.pointerId !== inp.id) return;
+  inp.on = false;
+  inp.id = null;
+  if (state === "over") return;
+  if (stroke) flush(stroke.pts[stroke.pts.length - 1]);
+  stroke = null;
+  if (state === "play" && holdN > 0) sheathe(hold, holdN);
+};
+cv.addEventListener("pointerup", up);
+cv.addEventListener("pointercancel", up);
+cv.addEventListener("contextmenu", (e) => e.preventDefault());
+/* 離すと納刀。その間に斬った破片がまとめてはじける。ゲームは止めない */
+function sheathe(h, n) {
+  later.push(
+    [
+      t + F.clickDelay,
+      () => {
+        spark = 1;
+        blade = 0;
+        click();
+        buzz(18);
+      },
+    ],
+    [
+      t + F.burstDelay,
+      () => {
+        const l = q0.filter((q) => q.hold === h);
+        if (!l.length) return;
+        let k = 0;
+        for (const q of l)
+          if (q.a < F.burstArea) {
+            pop(q, l.length > 40 ? 2 : 4);
+            k++;
+          } else {
+            q.vy -= 170;
+            q.vx *= 1.4;
+          }
+        const p = clamp(n / 24, 0.12, 0.9);
+        if (n >= F.blastCount) {
+          boomSnd(p * 0.7);
+          flash = calm ? 0 : p * 0.5;
+          const x = l.reduce((a, q) => a + q.x, 0) / l.length,
+            y = l.reduce((a, q) => a + q.y, 0) / l.length;
+          ring = 0.001;
+          rx = x;
+          ry = y;
+          fire(x, y, p * 0.6);
+        } else rubble(0.22, 0.5);
+        shake = Math.max(shake, 5 + p * 16);
+      },
+    ],
+  );
+}

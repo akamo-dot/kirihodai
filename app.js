@@ -1,0 +1,203 @@
+"use strict";
+function size() {
+  const box = cv.getBoundingClientRect();
+  left = box.left;
+  topInset = box.top;
+  vw = box.width;
+  vh = box.height;
+  dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = vw * dpr;
+  cv.height = vh * dpr;
+  S = Math.min(1.6, vw / 390, vh / 700);
+  W = vw / S;
+  H = vh / S;
+  GY = H - Math.min(100, vh * 0.18) / S;
+  for (const k in cache) delete cache[k];
+  paintBg();
+}
+addEventListener("resize", size);
+cv.addEventListener("touchstart", (e) => e.preventDefault(), {
+  passive: false,
+});
+$("snd").onclick = () => {
+  audio();
+  mute = !mute;
+  $("snd").textContent = mute ? "音 なし" : "音 あり";
+  if (master) master.gain.value = mute ? 0 : 0.9;
+};
+$("bg").onclick = () => {
+  audio();
+  bgi = (bgi + 1) % BGS.length;
+  try {
+    localStorage.setItem("kirihodai-v1-bg", bgi);
+  } catch {}
+  paintBg();
+};
+$("em").onclick = toMenu;
+try {
+  if (localStorage.getItem("kirihodai-hint")) $("hint").textContent = "";
+} catch {}
+$("m0").onclick = $("again").onclick = () => {
+  audio();
+  drawSnd();
+  start();
+  $("hint").textContent = "";
+  try {
+    localStorage.setItem("kirihodai-hint", "1");
+  } catch {}
+};
+let installEvent;
+const installed = () => {
+  $("install").hidden =
+    navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+};
+installed();
+addEventListener("appinstalled", () => {
+  $("install").hidden = true;
+});
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installEvent = e;
+});
+$("install").onclick = () => {
+  if (installEvent) {
+    installEvent.prompt();
+    installEvent = null;
+    return;
+  }
+  const android = /Android/i.test(navigator.userAgent);
+  $("safari").textContent = android
+    ? "Chromeで開いてください。"
+    : "アプリ内で見ている場合は、先にSafariで開いてください。";
+  $("steps").replaceChildren();
+  [
+    android ? "メニューを開く" : "「共有」をタップ",
+    "「ホーム画面に追加」→「追加」",
+  ].forEach((v, i) => {
+    const p = document.createElement("p");
+    p.append($(i ? "install" : "share").firstElementChild.cloneNode(true), v);
+    $("steps").append(p);
+  });
+  $("help").showModal();
+};
+let toastTimer;
+async function share(result) {
+  const url = new URL("./", location.href).href,
+    data = { url, title: "斬り放題" };
+  if (result) {
+    data.text =
+      "斬り放題 " +
+      cnt +
+      "斬・最大" +
+      maxc +
+      "コンボ・巨体" +
+      felled.length +
+      "体";
+    if (navigator.canShare)
+      try {
+        const bytes = atob(cv.toDataURL().split(",")[1]);
+        const files = [
+          new File(
+            [Uint8Array.from(bytes, (x) => x.charCodeAt(0))],
+            "kirihodai.png",
+            { type: "image/png" },
+          ),
+        ];
+        if (navigator.canShare({ ...data, files })) data.files = files;
+      } catch {}
+  }
+  if (navigator.share)
+    try {
+      await navigator.share(data);
+      return;
+    } catch (e) {
+      if (e.name === "AbortError") return;
+    }
+  try {
+    await navigator.clipboard.writeText(url);
+    $("toast").hidden = false;
+    $("toast").textContent = "URLをコピーしました";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => ($("toast").hidden = true), 1800);
+  } catch {
+    prompt("URLをコピー", url);
+  }
+}
+$("share").onclick = () => share(false);
+$("send").onclick = () => share(true);
+async function boot() {
+  Object.assign(F, await (await fetch("./feel.json")).json());
+  size();
+  toMenu();
+  if (new URLSearchParams(location.search).has("dev")) {
+    const panel = $("tune");
+    panel.hidden = false;
+    for (const key of Object.keys(F)) {
+      const label = document.createElement("label"),
+        input = document.createElement("input");
+      input.type = "number";
+      input.value = F[key];
+      input.step = "any";
+      input.min = 0;
+      input.onchange = () => {
+        if (input.valueAsNumber > 0) F[key] = input.valueAsNumber;
+        input.value = F[key];
+      };
+      label.append(key, input);
+      panel.append(label);
+    }
+    window.dbg = {
+      step,
+      render,
+      toss,
+      giant,
+      start,
+      toMenu,
+      finish,
+      get s() {
+        return {
+          state,
+          wreck,
+          felled,
+          combo,
+          maxc,
+          recs,
+          mode,
+          cracks,
+          shards,
+          cnt,
+          life,
+          got,
+          need,
+          lv,
+          n: q0.length,
+          q0,
+          R,
+          S,
+          GY,
+          W,
+          H,
+          fx: fx.length,
+          t,
+        };
+      },
+    };
+  }
+  $("m0").disabled = false;
+  let last = performance.now();
+  function loop(n) {
+    const dt = Math.min(0.04, (n - last) / 1000);
+    last = n;
+    if (!window.dbg?.stop) {
+      step(dt);
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+boot().catch((e) => {
+  $("hint").textContent = "読み込めません。再度開いてください";
+  console.error(e);
+});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");

@@ -1,0 +1,204 @@
+@font-face {
+  font-family: "Yuji Boku";
+  src: url(./brush.ttf);
+  font-display: swap;
+}
+:root {
+  --t: env(safe-area-inset-top, 0px);
+  --b: env(safe-area-inset-bottom, 0px);
+  --r: env(safe-area-inset-right, 0px);
+  --l: env(safe-area-inset-left, 0px);
+}
+[hidden] {
+  display: none !important;
+}
+#c,
+#menu {
+  inset: var(--t) var(--r) var(--b) var(--l);
+  width: calc(100% - var(--l) - var(--r));
+  height: calc(100% - var(--t) - var(--b));
+}
+#snd,
+#bg {
+  right: calc(var(--r) + 12px);
+  top: calc(var(--t) + 26px);
+  z-index: 2;
+}
+#bg {
+  top: calc(var(--t) + 76px);
+}
+#end {
+  bottom: calc(var(--b) + 18px);
+}
+button {
+  touch-action: manipulation;
+  background: transparent;
+  color: white;
+}
+button:active {
+  transform: scale(0.96);
+}
+#menu {
+  position: fixed;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5vh 0 8vh;
+  pointer-events: none;
+}
+#menu button {
+  pointer-events: auto;
+}
+h1 {
+  font:
+    400 min(20vw, 10vh, 100px) / 1.13 "Yuji Boku",
+    serif;
+  margin: 0;
+  text-shadow: 0 4px 0 #08070a;
+}
+#menu img {
+  height: min(34vh, 75vw);
+  width: min(99vw, 52vh);
+  object-fit: contain;
+}
+#menu p {
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 0.14em;
+  margin: 0 0 2.5vh;
+  text-shadow: 0 2px 4px black;
+}
+#m0,
+dialog button {
+  width: min(68vw, 288px);
+  height: clamp(52px, 8vh, 76px);
+  border-radius: 14px;
+  background: linear-gradient(#fc3636, #d81725);
+  box-shadow:
+    0 4px #800e1b,
+    inset 0 1px #ff8370;
+  font:
+    400 30px "Yuji Boku",
+    serif;
+  letter-spacing: 0.12em;
+}
+#hint {
+  color: #ffe4a0;
+  margin-top: 12px;
+  height: 20px;
+}
+nav,
+nav button,
+#steps p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+nav button {
+  font-size: 14px;
+  padding: 0 10px;
+}
+svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+dialog,
+#toast,
+#tune {
+  background: #211e2c;
+  color: white;
+  border: 1px solid #514760;
+  border-radius: 18px;
+  padding: 20px;
+}
+dialog {
+  width: min(90vw, 360px);
+  text-align: center;
+  font-size: 14px;
+}
+dialog::backdrop {
+  background: #000b;
+}
+dialog button {
+  font: 700 16px sans-serif;
+  height: 46px;
+}
+#steps p {
+  text-align: left;
+  font-weight: bold;
+  font-size: 16px;
+}
+#steps svg {
+  color: #ffd84d;
+  width: 28px;
+  height: 28px;
+}
+#toast,
+#tune {
+  position: fixed;
+  left: 10px;
+  top: calc(var(--t) + 12px);
+  z-index: 4;
+}
+#tune {
+  max-height: 75vh;
+  overflow: auto;
+  padding: 8px;
+}
+#tune label {
+  display: flex;
+  justify-content: space-between;
+}
+input {
+  width: 78px;
+  font-size: 16px;
+}
+@keyframes hit {
+  from {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+@media (max-height: 750px) {
+  #menu {
+    padding: 90px 0 80px;
+  }
+  #menu img {
+    height: 27vh;
+  }
+  #menu h1 {
+    font-size: min(17vw, 9vh);
+  }
+  body:has(#menu:not([hidden])) #bg {
+    top: calc(var(--t) + 18px);
+    left: calc(var(--l) + 12px);
+    right: auto;
+  }
+  body:has(#menu:not([hidden])) #snd {
+    top: calc(var(--t) + 18px);
+  }
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  #menu img {
+    display: none;
+  }
+  #menu {
+    padding: 58px 0 35px;
+    background: #0c0b1099;
+  }
+  #menu p,
+  #hint {
+    margin: 5px;
+  }
+  #end button {
+    height: 42px;
+  }
+  #end {
+    bottom: calc(var(--b) + 4px);
+  }
+}
