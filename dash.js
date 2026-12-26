@@ -970,7 +970,18 @@
     const first = !q.cut,
       i = items.indexOf(q),
       dir = dx >= 0 ? 1 : -1;
-    if (q.side?.edges) q.cabinet = q.P;
+    // All pieces of one obstacle share a cut budget and debounce.
+    const follow = q.follow ?? {
+      left:
+        course.firing || q.n === "dispenser" || q.bullet
+          ? 0
+          : DEF[q.n].big
+            ? 2
+            : 1,
+    };
+    if (!first) follow.left--;
+    follow.at = t + 0.075;
+    if (first && q.side?.edges) q.cabinet = q.P;
     const mk = (P, isUp) => {
       const c = cen(P),
         cs = Math.cos(q.r),
@@ -995,7 +1006,9 @@
         force = (heavy ? 0.82 : 1.44) * rnd(0.82, 1.16);
       Object.assign(k, {
         free: true,
-        life: heavy ? 0.86 : 0.64,
+        follow,
+        grounded: false,
+        life: first ? (heavy ? 1.02 : 0.79) : 0.56,
         age: 0,
         vx:
           nx * normal * force +
@@ -1045,8 +1058,14 @@
           o.vy = 0.4;
           o.cut = true;
         }
-    if (first) {
-      onCut(q);
+    if (first) onCut(q);
+    else {
+      combo++;
+      comboT = rules.comboTime;
+      best1 = Math.max(best1, combo);
+      cuts++;
+      strokeN++;
+      hud();
     }
     return true;
   }
@@ -1442,13 +1461,34 @@
       [470, 498, "dispenser"],
     ],
   };
-  const waves = rules.schedule.map(([start, at, names]) => {
-    const entries = names.split(" ").map((s) => {
-      const [n, x = 0, z = 0] = s.split(":");
-      return { n, x: +x, z: +z };
-    });
-    return [start, entries.map((e) => e.n), entries, at];
-  });
+  const waves = rules.schedule
+    .map(([start, at, names]) => {
+      const entries = names.split(" ").map((s) => {
+        const [n, x = 0, z = 0] = s.split(":");
+        return { n, x: +x, z: +z };
+      });
+      // Preview stationary obstacles at their actual world coordinates.
+      const staticRow = entries.every(({ n }) =>
+        [
+          "kotatsu",
+          "drum",
+          "bath",
+          "desk",
+          "chair",
+          "cone",
+          "piano",
+          "truck",
+          "fridge",
+        ].includes(n),
+      );
+      return [
+        staticRow ? at - 39 : start,
+        entries.map((e) => e.n),
+        entries,
+        at,
+      ];
+    })
+    .sort((a, b) => a[0] - b[0]);
   const airborne = new Set(["pants", "test", "flyer", "pot", "vase", "bucket"]);
   const enemies = new Set(["fallpole", "mailbeast", "dispenser"]);
   const course = {};
@@ -1694,8 +1734,8 @@
           ? 0.26 * Math.sin(u * TAU)
           : rules.airTurn * TAU * (easeIn(u) - 0.5));
     }
-    if (q.n === "fridge") q.X = 1.43 * (1 - u) - 0.12;
-    if (q.n === "piano") q.y = -7.8 * (1 - clamp((u - 0.29) / 0.46, 0, 1) ** 2);
+    if (q.n === "fridge") q.X = 1.43 * (1 - easeIn((dist - 270) / 15)) - 0.12;
+    if (q.n === "piano") q.y = -7.8 * (1 - clamp((dist - 365) / 10, 0, 1) ** 2);
     if (q.n === "piano" && !q.landed && q.y === 0) {
       q.landed = true;
       rubble(0.31, 0.36);
@@ -1760,8 +1800,15 @@
     }
     return split(q, a, b);
   }
+  const recut = (q) =>
+    q.life &&
+    q.follow?.left > 0 &&
+    t >= q.follow.at &&
+    q.age < q.life * 0.76 &&
+    items.length < 100;
   function sweep(q, a, b) {
-    if (q.cut || q.life || (q.n === "piano" && q.y < -4)) return;
+    if (q.cut) return recut(q) && split(q, a, b);
+    if (q.life || (q.n === "piano" && q.y < -4)) return;
     strike(q, a, b);
   }
   function wireHit(a, b) {
@@ -1948,7 +1995,7 @@
   function pt(p) {
     const R = reach();
     for (const q of items.slice()) {
-      if (q.cut || (q.n === "piano" && q.y < -4)) continue;
+      if ((q.cut && !recut(q)) || (q.n === "piano" && q.y < -4)) continue;
       if (q.z > R || q.z < 0.8) {
         q.in = null;
         continue;
@@ -2721,7 +2768,13 @@
       zone = 0;
       newRun();
       DEF.fallpole = DEF.pole;
-      TEX.fallpole = TEX.pole;try{if(sessionStorage.getItem("dashGo")==="yes"){sessionStorage.removeItem("dashGo");start()}}catch{}
+      TEX.fallpole = TEX.pole;
+      try {
+        if (sessionStorage.getItem("dashGo") === "yes") {
+          sessionStorage.removeItem("dashGo");
+          start();
+        }
+      } catch {}
       render();
       requestAnimationFrame(loop);
     })
