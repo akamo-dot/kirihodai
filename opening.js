@@ -25,7 +25,10 @@ function setupHome(){
  prime.onclick=()=>go(()=>{try{sessionStorage.setItem("dashGo","yes")}catch{}location.href="./dash.html"});
  const style=$("styleToggle");
  function label(){const on=read("zubaban-style","normal")==="extra";style.innerHTML="演出 <span class='"+(!on?"chosen":"")+"'>ふつう</span><span class='"+(on?"chosen":"")+"'>過剰</span>"}
- style.onclick=()=>{try{localStorage.setItem("zubaban-style",read("zubaban-style","normal")==="extra"?"normal":"extra")}catch{}label()};label();
+ style.onclick=()=>{flair.toggle();label()};label();flair.label();
+ $("compare").onclick=()=>{flair.toggle();label();launch(mode)};
+ $("matCompare").onclick=()=>{flair.toggle();label();$("new").click()};
+
  const load=src=>{let im=new Image();im.src=src;return im};
  const bg=load("night.webp"),sheet=load("pile.webp"),sheetPaper=load("city/r019_mid.webp");
  const date=new Date(),day=Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000);

@@ -63,10 +63,10 @@
       tone = ac.createBiquadFilter();
       tone.type = "lowpass";
       tone.frequency.value = 21000;
-      c.connect(tone).connect(ac.destination);
+      c.connect(tone);flair.ceil(ac,tone);
       master = ac.createGain();
       master.gain.value = mute ? 0 : 0.9;
-      master.connect(c);
+      master.connect(c);flair.audio(ac,master,c);
       tracks.forEach(async (track, i) => {
         try {
           const data = await track;
@@ -1049,7 +1049,7 @@
       cleared.add(q.side);
     }
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    burst(q, m, first, dir);
+    burst(q, m, first, dir);if(!over){let [x,y]=toG(q,q.c);flair.hit(combo+1,x/W,y/H,q.tex,first&&!q.side&&!!DEF[q.n].big)}
     if (q.grp && first)
       for (const o of items)
         if (o.grp === q.grp && !o.cut && o.n === "beam") {
@@ -1330,7 +1330,7 @@
     big = { s, l: 1 };
   };
   let cur = { w: 0 };
-  function start() {
+  function start() {flair.reset(cv);$("dashCompare").hidden=$("dashName").hidden=$("dashShare").hidden=true;
     newRun();
     $("bar").value = 0;
 
@@ -1584,7 +1584,7 @@
     $("go").hidden = !button;
     $("quit2").hidden = state !== "pause";
   }
-  function result() {
+  function result() {flair.finale();$("dashCompare").hidden=$("dashName").hidden=$("dashShare").hidden=false;
     newRun();
     if (tone) tone.frequency.setTargetAtTime(21000, ac.currentTime, 0.06);
     let best = 0;
@@ -1615,6 +1615,9 @@
     if (phase === "run" && !over)
       panel("pause", "一時停止", Math.floor(dist) + " m", ZONE[zone], "再開");
   }
+  $("dashCompare").onclick=()=>{flair.toggle();start()};
+  $("dashShare").onclick=async()=>{let title="ズバババーン",text=title+"　疾走 "+Math.floor(dist)+"m　"+mine+"個を斬った！",url=new URL("./dash.html",location.href).href;
+    try{if(navigator.share)await navigator.share({title,text,url});else{await navigator.clipboard.writeText(text+" "+url);$("dashShare").textContent="コピーしました"}}catch(e){if(e.name!=="AbortError")prompt("共有",text+" "+url)}};
   $("pause").onclick = pause;
   $("quit").onclick = $("quit2").onclick = () => {
     mine = cuts;
@@ -1775,7 +1778,7 @@
     if (q.health > 1) {
       if (t - q.lastStrike < rules.repeatHit) return false;
       q.lastStrike = t;
-      q.health--;
+      q.health--;flair.hit(combo+1,.5,.5,q.tex);
       q.scars ??= [];
       q.scars.push([a, b]);
       cutSnd(q);
@@ -1840,7 +1843,7 @@
             cross(a, b, l) * cross(a, b, r) < 0 &&
             cross(l, r, a) * cross(l, r, b) < 0
           ) {
-            world.snip(p);
+            world.snip(p);flair.hit(combo+1,b[0]/W,b[1]/H,world.pictures[52]);
             course.wires.add(p);
             onCut({ n: "sign", side: p, X: p.x, z });
             cutSnd({ n: "wire", side: p });
@@ -2688,7 +2691,7 @@
       g.restore();
     }
     if (!calm && flash > 0) {
-      g.fillStyle = "rgba(255,255,255," + flash + ")";
+      g.fillStyle = "rgba(255,214,163," + flair.glow(flash) + ")";
       g.fillRect(-40, -40, W + 80, H + 80);
     }
     g.restore();

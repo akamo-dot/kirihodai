@@ -113,7 +113,7 @@ function katana() {
   g.fill();
   g.fillStyle = "#8a6210";
   g.fillRect(E - 4, -22, 3, 44);
-  if (!calm && spark > 0) {
+  if (!calm && !flair.reduce && spark > 0) {
     g.translate(X, 0);
     g.fillStyle = "rgba(255,255,255," + spark + ")";
     for (let i = 0; i < 8; i++) {
@@ -263,7 +263,7 @@ function render() {
     g.fillStyle = "rgba(0,0,0,.55)";
     g.fillRect(-60, -60, W + 120, H + 120);
   }
-  drawCracks();
+  if(!flair.reduce)drawCracks();
   g.fillStyle = "#241f2e";
   g.fillRect(-60, GY, W + 120, H);
   g.fillStyle = "#ffffff";
@@ -470,7 +470,7 @@ function render() {
   if (state !== "over" && !X?.done && !Z?.done && Z?.phase !== "foul") katana();
   if (state !== "play" && state !== "giant") {
     if (!calm && flash > 0 && state !== "over") {
-      g.fillStyle = "rgba(255,255,255," + Math.min(0.9, flash * 0.75) + ")";
+      g.fillStyle = "rgba(255,216,164," + flair.glow(flash * .75) + ")";
       g.fillRect(0, 0, vw, vh);
     }
     $("msg").style.color = "#fff";
@@ -504,7 +504,7 @@ function render() {
     g.restore();
   }
   if (!calm && flash > 0) {
-    g.fillStyle = "rgba(255,255,255," + Math.min(0.9, flash * 0.75) + ")";
+    g.fillStyle = "rgba(255,216,164," + flair.glow(flash * .75) + ")";
     g.fillRect(0, 0, vw, vh);
   }
   $("msg").style.color = state === "giant" ? "#ffd84d" : "#fff";

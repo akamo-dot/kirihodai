@@ -264,7 +264,7 @@ const actions = (() => {
     if ((phase<=1||phase===3||phase===4) && q0.some(q=>!q.gen&&!q.inner))
       return 0.09;
     order++;
-    sent = (phase + 5) % 13;
+    sent=[2,4,6,7,9,12][phase];
     if (group === "G") {
       sent = 0;
       giantKey = choose("G");

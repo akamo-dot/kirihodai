@@ -98,7 +98,7 @@ function giantCut(a, b) {
   R.go = true;
   R.cuts.push({ x, y, dx, dy, lo, hi, t: 0 });
   brand.hit(R.o.t, stroke);
-  tally(Math.max(1, c));
+  tally(Math.max(1,c));flair.hit(combo,.5,.48,R.o.tex[0],R.phase==="cut"&&R.pieces.length<4);
   sound(R.o);
 
   feedback.emit("cut", gear.id, dx, dy);

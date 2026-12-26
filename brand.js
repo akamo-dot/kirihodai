@@ -99,7 +99,7 @@ const brand = (() => {
   finish();
   let item = "",
     n = 0;
-  function hit(id, swing) {
+  function hit(id, swing) {if(["sen","setsuna","spot"].includes(mode))flair.hit(0,.5,.52,photos.get(id)?.tex?.[0]);
     item = catalog.get(id)?.name || item;
     if (swing) {
       if (swing.scored) return;
@@ -120,7 +120,7 @@ const brand = (() => {
       ? r.what + "を、ズバった。"
       : "もう、ズバるしかない。";
   }
-  function show() {
+  function show() {flair.finale();
     const r = result();
     $("outcome").textContent = caption(r);
     $("resultBrand").hidden = false;

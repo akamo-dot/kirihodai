@@ -40,3 +40,25 @@ body #menu #homeMaster{position:fixed;inset:auto 10px calc(4px + env(safe-area-i
 @media(orientation:landscape) and (max-height:560px){body #menu:not([hidden]){display:grid;grid-template-columns:38% 55%;grid-template-rows:auto auto auto auto;align-content:center;padding:0 3%;gap:5px 5%}body #menu #modes{width:100%;grid-column:2;grid-row:1/5}body #menu #replay,body #menu #journey,body #menu nav{width:100%}body #menu #styleToggle{justify-self:center}body #menu #homeMaster{position:fixed}}
 
 body #menu #modes #maki{gap:0}#readyMode #chooseGear :is(small,strong){align-self:center;margin:0;font-size:16px}#readyMode #chooseGear img{object-fit:contain}
+body #end:not([hidden]){position:fixed;display:grid;left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 9px);width:min(96%,500px);grid-template-columns:1.65fr .85fr .85fr .85fr;grid-template-rows:44px 48px;gap:7px;padding:0 6px;z-index:15}
+body #end button{color:white;font:800 clamp(12px,3.35vw,15px) sans-serif;border-radius:10px;box-shadow:none;background:#162639;border:1px solid #8ebadc55;height:100%;padding:0 4px;width:100%}
+body #end #again{background:#c52d18;border-color:#f49b70;font:800 clamp(13px,3.5vw,16px) sans-serif}
+body #end #compare{grid-row:1;grid-column:1/-1;background:linear-gradient(100deg,#15283c,#19344a);color:#dff6ff;font-size:15px}
+body #entry{bottom:calc(var(--b) + 122px);border-radius:14px;background:#101d2af5;border-color:#91badc55;z-index:14}
+body #rank,body #resultBrand{z-index:18}
+body #end:has(#send[hidden]){grid-template-columns:2fr 1fr 1fr}
+#matCompare{position:absolute;top:85px;left:50%;transform:translateX(-50%);font:700 13px sans-serif;color:white;background:#122434cf;border:1px solid #90cdea66;border-radius:24px;padding:0 14px;white-space:nowrap;height:36px;z-index:3}
+#menu #modes #m0{box-shadow:0 4px 8px #0006}
+@media (orientation:landscape) and (max-height:560px){body #end:not([hidden]){left:auto;right:5px;transform:none;width:47%;grid-template-columns:1fr 1fr;grid-template-rows:40px 40px 40px}body #entry{bottom:calc(var(--b) + 12px);left:5px;transform:none;width:47%}#matCompare{top:60px;left:auto;right:10px;transform:none}}
+body:has(#rank:not([hidden])) :is(#snd,#bg,#playHome){display:none}
+body #rank{background:#07111fee}body #tabs button,body #players button{background:#203349;border:1px solid #7fa4c655;border-radius:9px;color:white}
+body #tabs button[aria-pressed=true]{background:#ffe19c;color:#14202c}
+#feelDialog button:not(#feelClose){background:#1b3047;box-shadow:none;border:1px solid #b3d5ee66}
+body #feelDialog,body #help{background:#0a1727;border:1px solid #7291a9;border-radius:19px}
+body #menu #modes #maki small{white-space:nowrap}body #menu #modes #maki{gap:0}
+body #resultBrand small{font-size:15px}body #resultBrand{z-index:11}
+body #snd,body #bg,body #playHome,body #senActions{z-index:7}
+body #matCompare{top:calc(100% - 196px);font-size:12px}
+body:has(#end:not([hidden])) #msg{display:none}
+body #entry #players button{height:35px}
+

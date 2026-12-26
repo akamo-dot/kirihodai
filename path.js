@@ -36,7 +36,7 @@ const pathA=(()=>{
     $("ken").disabled=!allowed(5);
     $("ken").title=allowed(5)?"":"腕前5で開く";
     $("levelPick").value=p.level;
-    $("progress").hidden=p.gold||(!matGame.active&&["menu","over"].includes(state))||(matGame.active&&$("arena").hidden)||state==="end";
+    $("progress").hidden=p.gold||(!matGame.active&&mode==="normal"&&p.level!==6)||(!matGame.active&&["menu","over"].includes(state))||(matGame.active&&$("arena").hidden)||state==="end";
   }
   function popup(name,line,callback){
     clearTimeout(noticeTimer);clearTimeout(advanceTimer);

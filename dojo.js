@@ -170,7 +170,7 @@ window.matGame = (() => {
   let subject = "",
     swings = 0,
     direction;
-  function startSwings() {
+  function startSwings() {flair.reset($("mat"));$("matCompare").hidden=true;
     swings = 0;
     direction = null;
     $("read").removeAttribute("data-result");
@@ -184,7 +184,7 @@ window.matGame = (() => {
     ) {
       if (!swings++) $("read").dataset.result = subject + "を、ズバった。";
     }
-    direction = delta;
+    if(!ken)flair.hit(swings,.5,.48,$("mat"));direction = delta;
   }
   return {
     get swings() {
@@ -216,7 +216,7 @@ window.matGame = (() => {
     frame(dt) {
       if (scene && !this.stop) {
         scene.step(dt);
-        scene.render();
+        scene.render();if(swings&&!scene.locked&&$("matCompare").hidden){$("matCompare").hidden=false;if(ken)flair.hit(swings,.5,.5,$("mat"),true)}
       }
     },
     get count() {

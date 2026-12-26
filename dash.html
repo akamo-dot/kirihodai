@@ -166,7 +166,8 @@
 #guide img,#hp img{width:32px;height:32px;filter:drop-shadow(0 2px 3px #07132199)}
 #hp img{width:23px;height:23px}#hp img.empty{filter:grayscale(1);opacity:.35}
 @media(max-height:550px){section{padding:8px}h1{font-size:28px;margin:3px}p{margin:4px}#guide{display:flex;gap:13px;font-size:13px;margin:6px auto}#guide img{width:21px;height:21px}}
-     #shred{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));color:#20180c;background:linear-gradient(90deg,#ffc754,#fff4ba);box-shadow:0 0 18px #ffbd4299;font-weight:900;min-height:48px;padding:0 16px;border-radius:24px;font-size:16px}#shred:disabled{pointer-events:none;color:white;background:linear-gradient(90deg,#935008 var(--ready),#111a28dd var(--ready));box-shadow:none;font-size:13px;min-height:33px}</style>
+     #shred{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));color:#20180c;background:linear-gradient(90deg,#ffc754,#fff4ba);box-shadow:0 0 18px #ffbd4299;font-weight:900;min-height:48px;padding:0 16px;border-radius:24px;font-size:16px}#shred:disabled{pointer-events:none;color:white;background:linear-gradient(90deg,#935008 var(--ready),#111a28dd var(--ready));box-shadow:none;font-size:13px;min-height:33px}#dashName{color:#ffcf99;letter-spacing:.15em;font-weight:800}#dashCompare,#dashShare{display:block;width:100%;margin-top:8px;background:#183145;border:1px solid #7792ab66;border-radius:10px;font-size:15px;height:42px}#dashShare{background:#122336}section{border-radius:18px!important}#go{background:linear-gradient(110deg,#e04324,#af2114);border:1px solid #ff996e;border-radius:11px}#dashCompare[hidden],#dashShare[hidden]{display:none}@media(max-height:520px){#menu{overflow:auto;align-items:safe center}section{padding:8px!important}#ttl{font-size:30px!important;margin:4px}#dashShare,#dashCompare{height:33px;margin:3px auto}}
+#menu,#hud{z-index:8}#tag{margin-top:6px}#dashName{font-size:15px;color:#fff1d0}#dashShare{height:39px}#sub{font-size:15px;line-height:1.6}#dashCompare{font-weight:800}#menu:has(#dashCompare:not([hidden])) section{background:#071421f5}</style>
   </head>
   <body>
     <canvas id="street" aria-hidden="true" style="pointer-events:none"></canvas>
@@ -178,22 +179,22 @@
     <button id="shred" disabled>千切り</button></header>
     <main id="menu">
       <section>
-        <div id="tag">街　0 — 500 m</div>
+        <small id="dashName" hidden>ズバババーン</small><div id="tag">街　0 — 500 m</div>
         <h1 id="ttl">疾走</h1>
         <p id="sub">破片も斬って連斬を伸ばそう。<br>ライフは3つ。25個斬ると千切りが使える。</p>
         <div id="guide"><span><img src="./city/heart.svg" alt="ハート">斬ってライフを1つ回復</span><span><img src="./city/guard.svg" alt="盾">斬って次の衝突を1回防ぐ</span></div>
         <button id="go" disabled>準備中…</button>
-        <nav>
+<button id="dashCompare" data-compare hidden></button><button id="dashShare" hidden>共有</button><nav>
           <a href="./?home=1">ホーム</a><button id="snd">音 あり</button
           ><button id="quit2" hidden>やめる</button>
         </nav>
       </section>
     </main>
-    <script>
+<script src="flair.js"></script><script>
       function loadScript(file, attempts = 0) {
         return new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = file + "?rev=follow3" + (attempts ? "&retry=" + attempts : "");
+          script.src = file + "?rev=effect4" + (attempts ? "&retry=" + attempts : "");
           script.onload = resolve;
           script.onerror = () => {
             if (attempts === 2) return reject(new Error(file));

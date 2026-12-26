@@ -61,7 +61,7 @@ function offerPlayers() {
 }
 function ending(v) {
   $("progress").hidden=true;
-  brand.show();
+  say("","");brand.show();
   resultValue = v;
   $("playHome").hidden = true;
   $("end").hidden = false;

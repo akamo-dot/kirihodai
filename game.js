@@ -62,7 +62,7 @@ try {
   const hard = JSON.parse(localStorage.getItem("kirihodai-v1-hard"));
   if (Number.isFinite(hard?.n)) recs.hard = hard;
 } catch {}
-function clean() {
+function clean() {flair.reset(cv);
   actions.reset();
   feedback.emit("reset");
   brand.reset();
@@ -129,8 +129,8 @@ function start(m = "normal") {
     return;
   }
   state = "play";
-  say(
-    m === "hard" ? "ハード" : "斬りまくれ",
+  if(m==="hard")say(
+    "ハード",
     m === "hard" ? "白い光は斬れ。ドクロは斬るな" : "光が消えるまで斬る",
     0.95,
   );
@@ -417,7 +417,7 @@ function cutPiece(q, A, B) {
     l: Math.max(L * 0.5, q.rad) + 26,
     t: 0,
   });
-  tally(1);
+  tally(1);flair.hit(combo,q.x/W,q.y/H,q.o.tex[0],!q.gen&&q.wave==="L");
   sound(q.o);
 
   if (q.o.explosive) {
@@ -572,7 +572,7 @@ function crack(x, y0) {
       0.001,
     );
 }
-function drawCracks() {
+function drawCracks() {if(flair.reduce)return;
   impact.glass();
 }
 function miss(q) {
@@ -731,33 +731,33 @@ function drawEnd() {
     g.fillStyle = c;
     g.fillText(a, x, y);
   };
-  txt(v + "斬", W / 2, 122, "78px " + F, isNew.n ? "#ffd84d" : "#16121f", 8);
+  txt(v + "斬", W / 2, 122, "italic 1000 70px "+N, isNew.n ? "#ffd84d" : "#16121f", 8);
   txt(
     isNew.n ? "新記録" : "最高 " + rec.n + "斬",
     W / 2,
     150,
-    "700 16px " + N,
+    "800 16px " + N,
     "#16121f",
     5,
   );
   const c = [
-    ["最大コンボ", maxc + "", isNew.c, rec.c + ""],
-    ["倒した巨体", felled.length + "体", isNew.g, rec.g + "体"],
+    ["最大連斬", maxc + "", isNew.c, rec.c + ""],
+    ["斬った大物", felled.length + "体", isNew.g, rec.g + "体"],
   ];
   c.forEach(([a, b, n, m], i) => {
     const x = W / 2 + (i ? 1 : -1) * 82;
-    g.fillStyle = "#fff";
+    g.fillStyle = "#132539f5";
     g.beginPath();
     g.roundRect(x - 76, 164, 152, 66, 12);
     g.fill();
-    txt(a, x, 183, "700 13px " + N);
-    txt(b, x, 209, "26px " + F, n ? "#c80018" : "#16121f");
+    txt(a, x, 183, "700 13px " + N,"#b8d5e9");
+    txt(b, x, 209, "900 24px " + N, n ? "#ffcc66" : "white");
     txt(
       n ? "新記録" : "最高 " + m,
       x,
       224,
       "700 13px " + N,
-      n ? "#c80018" : "#5b5360",
+      n ? "#ffcf77" : "#c6e4ff",
     );
   });
   const f = felled.slice(-4),
