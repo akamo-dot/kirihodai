@@ -570,14 +570,51 @@ function makeStraw(target, images, host) {
     for (const k of q.B) if (y > k.y + k.a * x) return false;
     return true;
   };
+  // 剣豪中は物が静止している。画面上の左右の折り返しを、破片ごとに追う。
+  // 折り返しの丸い部分は行きの終点と帰りの始点に分け、縦の一太刀にしない。
+  const turnDistance = 14;
+  function followSweep(q, n) {
+    if (!q.sweep) {
+      const start = toG(q, q.in);
+      const dx = n[0] - start[0];
+      if (
+        Math.abs(dx) < turnDistance ||
+        Math.abs(n[1] - start[1]) > Math.abs(dx) * 1.5
+      )
+        return;
+      q.sweep = { sign: Math.sign(dx), start, tip: n, back: n, extreme: n[0] };
+      return;
+    }
+    const s = q.sweep;
+    const retreat = (s.extreme - n[0]) * s.sign;
+    if (retreat < 0) {
+      s.extreme = n[0];
+      // 横の移動が止まった後の縦方向のずれを、行きの傾きに加えない。
+      const advance = Math.abs(n[0] - s.tip[0]);
+      if (advance > 4 || Math.abs(n[1] - s.tip[1]) <= advance * 1.5) s.tip = n;
+    }
+    if (retreat <= 4) s.back = n;
+    if (retreat < turnDistance) return;
+    kCut(q, s.start, s.tip);
+    q.in = toL(q, s.back);
+    q.sweep = { sign: -s.sign, start: s.back, tip: n, back: n, extreme: n[0] };
+  }
   function pt(x, y) {
     const n = [x, y];
     for (const q of parts.slice()) {
       const h = inside(q, n);
-      if (h && !q.in) q.in = toL(q, inp.l);
-      else if (!h && q.in) {
+      if (h && !q.in) {
+        q.in = toL(q, inp.l);
+        q.sweep = null;
+      }
+      if (q.in && K?.ph === "cut" && !K.over) followSweep(q, n);
+      if (!h && q.in) {
         const a = toG(q, q.in);
+        const sameEdge =
+          K && Math.abs(q.in[0]) >= R && Math.sign(q.in[0]) * toL(q, n)[0] >= R;
         q.in = null;
+        q.sweep = null;
+        if (sameEdge) continue;
         K ? kCut(q, a, n) : slash2(q, a, n);
       }
     }
