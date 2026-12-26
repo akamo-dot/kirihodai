@@ -32,6 +32,25 @@
     noise,
     lastHit = 0;
   let tone;
+
+  const impacts = [],
+    tracks = [0, 1, 2, 3].map((i) =>
+      fetch("./city/impact" + i + ".wav")
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .catch(() => null),
+    );
+  function impactLayer(index, rate, volume, delay = 0) {
+    const buffer = impacts[index];
+    if (!buffer) return false;
+    const node = ac.createBufferSource(),
+      g = ac.createGain();
+    node.buffer = buffer;
+    node.playbackRate.value = rate;
+    g.gain.value = volume;
+    node.connect(g).connect(master);
+    node.start(ac.currentTime + delay);
+    return true;
+  }
   function audio() {
     if (ac) {
       if (ac.state !== "running") ac.resume();
@@ -48,6 +67,14 @@
       master = ac.createGain();
       master.gain.value = mute ? 0 : 0.9;
       master.connect(c);
+      tracks.forEach(async (track, i) => {
+        try {
+          const data = await track;
+          if (data) impacts[i] = await ac.decodeAudioData(data);
+        } catch {
+          /* use procedural fallback */
+        }
+      });
       noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = noise.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -257,6 +284,83 @@
     const id = q.n,
       m = DEF[id]?.mat,
       j = rnd(0.965, 1.035);
+
+    const v = side
+      ? 0.51
+      : m === "ceramic"
+        ? 1.13
+        : m === "metal"
+          ? 0.68
+          : 0.85;
+    const type =
+      id === "wire"
+        ? 3
+        : m === "metal"
+          ? 0
+          : m === "ceramic"
+            ? 2
+            : m === "paper" || m === "cloth"
+              ? 3
+              : 1;
+    const rate =
+      {
+        car: 0.84,
+        truck: 0.72,
+        bike: 1.13,
+        soda: 1.58,
+        pot: 1.28,
+        pants: 0.7,
+        vase: 1.1,
+        bucket: 1.38,
+        desk: 0.9,
+        fridge: 0.81,
+        bath: 0.69,
+        piano: 0.68,
+        dispenser: 0.79,
+        wire: 1.4,
+      }[id] || (m === "stone" ? 0.73 : m === "paper" ? 1.19 : 1);
+    if (impactLayer(type, rate * j, v)) {
+      if (m === "ceramic") {
+        for (const [i, f] of [3710, 2510, 5090, 3150].entries()) {
+          const at = 0.012 + i * 0.033;
+          osc(
+            "sine",
+            f * j,
+            f * j * 0.974,
+            0.19,
+            (v * 0.069) / (1 + i * 0.4),
+            at,
+          );
+          if (i < 3) impactLayer(2, 0.86 + i * 0.27, (v * 0.38) / (1 + i), at);
+        }
+      }
+      if (id === "pot" || id === "soda" || id === "bucket") {
+        const f = id === "pot" ? 729 : id === "bucket" ? 331 : 1280;
+        for (const r of [1, 1.57, 2.82])
+          osc(
+            "sine",
+            r * j * f,
+            r * j * f * 0.97,
+            0.44,
+            (v * 0.105) / r,
+            0.008,
+          );
+      }
+      if (type !== 3) impactLayer(3, rnd(1.12, 1.34), v * 0.36);
+      if (m === "metal" || m === "stone")
+        impactLayer(
+          2,
+          m === "stone" ? 0.62 : 0.89,
+          v * (id === "car" ? 0.58 : 0.27),
+          0.024,
+        );
+      if (m === "wood" || m === "soft")
+        impactLayer(1, rate * 0.66, v * 0.37, 0.035);
+      if (id === "dispenser" || side?.id === 53)
+        for (let i = 0; i < 3; i++)
+          impactLayer(0, 1.3 + i * 0.17, v * 0.25, 0.07 + i * 0.07);
+      return;
+    }
     const body = (f, end, d, gain, at = 0) =>
       osc("sine", f * j, end * j, d, gain, at);
     const grit = (f, end, d, v, at = 0, bw = 1) =>
@@ -469,9 +573,6 @@
     phase = "load",
     limit = 260,
     shock = false,
-    shield = 0,
-    skills = [],
-    chosen = 0,
     stagePool = [];
   // Keep a small, immediately playable tier. Only decode the largest sprites
   // near their wave. Use current artwork at every distance, even offline mid-run.
@@ -598,14 +699,26 @@
     for (const d of list)
       tasks.push(async () => {
         const n = d.key,
-          [tex, it, far] = await Promise.all(
-            (d.pixels ? ["mid", "section", "far"] : ["out", "in", "far"]).map(
-              (f) => image(d.id + "_" + f),
-            ),
-          );
-        const h = d.height_m,
+          icon = n === "aid" ? "heart" : n === "lid" ? "guard" : null,
+          [tex, it, far] = icon
+            ? await (async () => {
+                const img = new Image();
+                img.src = "./city/" + icon + ".svg";
+                await img.decode();
+                return [img, img, img];
+              })()
+            : await Promise.all(
+                (d.pixels
+                  ? ["mid", "section", "far"]
+                  : ["out", "in", "far"]
+                ).map((f) => image(d.id + "_" + f)),
+              );
+        const h = icon ? 0.91 : d.height_m,
           w =
-            h * (d.pixels ? d.pixels[0] / d.pixels[1] : tex.width / tex.height);
+            h *
+            (!icon && d.pixels
+              ? d.pixels[0] / d.pixels[1]
+              : tex.width / tex.height);
         const c = document.createElement("canvas"),
           b = c.getContext("2d");
         c.width = Math.ceil(w * 140);
@@ -729,10 +842,7 @@
     for (const [x, z] of p.edges) {
       const d = q.z + z - p.z,
         k = q.z / d;
-      const pull = q.side
-        ? rules.attraction[skills[4]] * easeIn((20 - d) / 14)
-        : 0;
-      const u = (x * (1 - pull) - cam.x) * k + cam.x - q.X;
+      const u = (x - cam.x) * k + cam.x - q.X;
       top.push([u, (EYE - p.y - p.h) * k - EYE + p.y, 0]);
       bottom.push([u, (EYE - p.y) * k - EYE + p.y, 0]);
     }
@@ -859,9 +969,7 @@
       return false;
     const first = !q.cut,
       i = items.indexOf(q),
-      dir = dx >= 0 ? 1 : -1,
-      sl = -l[0] / (l[1] || 1e-6),
-      down = Math.abs(sl) < 0.12 ? dir : sl > 0 ? 1 : -1;
+      dir = dx >= 0 ? 1 : -1;
     if (q.side?.edges) q.cabinet = q.P;
     const mk = (P, isUp) => {
       const c = cen(P),
@@ -880,15 +988,22 @@
           y: q.c[1] + q.y + X * sn + Y * cs - c[1],
         };
 
-      const sign = isUp ? down : -down;
+      const normal = isUp ? -1 : 1,
+        nx = l[0] * cs - l[1] * sn,
+        ny = l[1] * cs + l[0] * sn,
+        heavy = !!DEF[q.n].big,
+        force = (heavy ? 0.82 : 1.44) * rnd(0.82, 1.16);
       Object.assign(k, {
         free: true,
-        life: DEF[q.n].big ? 1.2 : 0.7,
+        life: heavy ? 0.86 : 0.64,
         age: 0,
-        sideFlight: sign,
-        vx: sign * ((W * 0.83) / sc(q.z) + Math.abs(q.X) + DEF[q.n].w * 0.45),
-        vy: isUp ? -0.34 : 0.21,
-        w: sign * rnd(0.45, 1.06),
+        vx:
+          nx * normal * force +
+          ((dx * cs - dy * sn) / d) * force * 0.36 +
+          normal * 0.18,
+        vy: ny * normal * force - (heavy ? 0.44 : 0.79),
+        w: normal * dir * rnd(0.85, heavy ? 2.1 : 4),
+        gravity: q.air && DEF[q.n].stick ? 4.5 : 9.8,
       });
       bake(k);
       return k;
@@ -931,8 +1046,7 @@
           o.cut = true;
         }
     if (first) {
-      if (q.bonus) pickup(q);
-      else onCut(q);
+      onCut(q);
     }
     return true;
   }
@@ -1155,10 +1269,6 @@
   const ZONE = ["住宅街", "商店街", "工事中", "駅前"];
   function onCut(q) {
     if (!over && !course.firing) {
-      const bonus = rules.closeXP.find(([z]) => q.z <= z)?.[1] || 0;
-      const points = (q.side ? rules.sideBonus : 0) + bonus;
-      course.gauge += points;
-      if (bonus) course.xp = { points, until: t + 0.62 };
       course.charge = Math.min(rules.frenzyCost, course.charge + 1);
     }
     num++;
@@ -1188,10 +1298,6 @@
     cuts++;
     combo++;
     comboT = rules.comboTime;
-    if (skills[5] && combo % rules.streak === 0 && course.rush <= 0) {
-      course.rush = rules.frenzy[skills[5]];
-      say("疾風");
-    }
     strokeN++;
     shake = Math.max(shake, q.side ? 2 : mode ? 6 : 3);
     if (mode > 0) {
@@ -1226,8 +1332,6 @@
       safe =
       stickT =
         0;
-    skills = [0, 0, 0, 0, 0, 0];
-    chosen = shield = 0;
     mask = big = null;
     next = 0;
     sideCursor = 0;
@@ -1257,9 +1361,14 @@
     updateBurst();
     $("hp").innerHTML =
       [1, 2, 3]
-        .map((i) => '<i class="' + (i <= hp ? "on" : "") + '"></i>')
-        .join("") + '<i class="iron"></i>'.repeat(shield);
-    if (course.lid) $("hp").innerHTML += '<i class="lid"></i>';
+        .map(
+          (i) =>
+            '<img class="' +
+            (i <= hp ? "" : "empty") +
+            '" alt="" src="./city/heart.svg">',
+        )
+        .join("") +
+      (course.lid ? '<img alt="防御1回" src="./city/guard.svg">' : "");
     $("hud").classList.toggle("danger", hp === 1);
     if (tone)
       tone.frequency.setTargetAtTime(
@@ -1279,7 +1388,7 @@
     end: 500,
     speeds: [7, 7, 10, 12, 14],
     ramp: 24,
-    airLead: 21,
+
     airArc: 0.42,
     airDrift: 0.48,
     airTurn: 0.28,
@@ -1287,30 +1396,8 @@
     lives: 3,
     immunity: 1.6,
     reach: 16,
-    meter: 250,
-    perMetre: 1,
-    sideBonus: 3,
-    closeXP: [
-      [3, 9],
-      [5, 5],
-      [9, 2],
-    ],
     frenzyCost: 25,
     volleyInterval: 0.12,
-    increment: 20,
-    rest: 1.5,
-    cap: 3,
-    echoDelay: 0.12,
-    lanes: [1, 2, 3, 5],
-    laneGap: 23,
-    recharge: [0, 400, 300, 200],
-    reflex: [0, 12, 9, 6],
-    focusTime: 0.5,
-    focusRate: 0.23,
-    trigger: 4.7,
-    attraction: [0, 0.17, 0.32, 0.46],
-    frenzy: [0, 1.5, 2, 3],
-    streak: 50,
     comboTime: 1.55,
     change: 400,
     signal: 1.2,
@@ -1319,8 +1406,14 @@
     canSpeed: 5,
     canCount: 16,
     poleTime: 0.86,
-    med: 440,
-    lid: 177,
+    loot: [
+      [103, "lid", -1.14],
+      [166, "aid", 1.16],
+      [249, "lid", -1.05],
+      [309, "aid", 1.18],
+      [405, "lid", -1.12],
+      [441, "aid", 1.18],
+    ],
     schedule: [
       [60, 77, "bike"],
       [77, 95, "car"],
@@ -1361,23 +1454,12 @@
   const course = {};
   function newRun() {
     Object.assign(course, {
-      gauge: 0,
-      need: rules.meter,
-      rest: 0,
       lid: false,
-      armorAt: Infinity,
-      focus: 0,
-      cool: 0,
-      rush: 0,
-      med: false,
-      lidGiven: false,
-      streak: 0,
-      portal: 0,
+      lootIndex: 0,
+      firing: false,
       charge: 0,
       volley: 0,
       nextVolley: 0,
-      xp: null,
-      echoes: [],
       effects: [],
       wires: new Set(),
       pulse: 0,
@@ -1404,6 +1486,7 @@
       if (q.air) q.direction = next % 2 ? 1 : -1;
       if (n === "fallpole") {
         const p = world.props.find((p) => p.id === 52 && p.z === at);
+        if (p && cleared.has(p)) continue;
         if (p) {
           world.cut(p);
           cleared.add(p);
@@ -1424,32 +1507,23 @@
     );
   }
   function pickup(q) {
+    const full = hp === rules.lives;
     if (q.n === "aid") {
       hp = Math.min(rules.lives, hp + 1);
-      say("応急手当");
+      say(full ? "ライフ満タン" : "ライフ ＋1");
     } else {
       course.lid = true;
-      say("鍋のふた");
+      say("盾を獲得！");
     }
-    osc("sine", 460, 820, 0.13, 0.32);
+    if (q.n === "aid") {
+      osc("sine", 510, 820, 0.19, 0.27);
+      osc("sine", 820, 1080, 0.28, 0.16, 0.068);
+    } else {
+      impactLayer(0, 1.58, 0.45);
+      osc("sine", 1260, 1240, 0.39, 0.14, 0.025);
+    }
     hud();
   }
-  const perks = [
-    ["二の太刀", "追撃が出る"],
-    ["多重斬り", "斬撃が増える"],
-    ["鉄の額", "一度防ぐ"],
-    ["見切り", "直前に減速"],
-    ["磁石", "左右を引き寄せる"],
-    ["疾風", "50連斬で無敵"],
-  ];
-  const icons = [
-    '<path d="M8 56 60 7 34 44ZM32 58 74 20 57 49Z"/>',
-    '<path d="M2 51 47 4 14 48ZM16 58 61 11 28 55ZM30 65 75 18 42 62Z"/>',
-    '<path d="M40 5 68 15V33Q67 51 40 62 13 51 12 33V15Z" fill="none"/><path d="M40 13 59 20V33Q56 46 40 53Z"/>',
-    '<path d="M5 34Q39-5 75 34 39 72 5 34Z" fill="none"/><circle cx="40" cy="34" r="12"/><path d="M40 1V8M40 58V65" fill="none"/>',
-    '<path d="M14 12V35a26 26 0 0 0 52 0V12H51V35a11 11 0 0 1-22 0V12Z" fill="none"/><path d="M16 13h12v10H16zM52 13h12v10H52z"/>',
-    '<path d="M36 7h29L42 28h23L18 61l14-24H16Z"/><path d="M5 16h20M2 27h12M4 47h13" fill="none"/>',
-  ];
   function clearInput() {
     inp.on = false;
     inp.id = null;
@@ -1466,69 +1540,12 @@
     $("tag").textContent = tag;
     $("sub").textContent = sub;
     $("go").textContent = button;
-    $("choices").replaceChildren();
+    $("guide").hidden = state === "result";
     $("go").hidden = !button;
-    $("quit2").hidden = state !== "pause" && state !== "pick";
-  }
-  function pickSkill() {
-    const end = dist >= rules.end;
-    if (!end) {
-      course.gauge -= course.need;
-      course.need += rules.increment;
-      chosen++;
-    }
-    panel(
-      "pick",
-      "奥義",
-      end ? "500 m　妖怪街への門" : Math.floor(dist) + " m　通過",
-      "ひとつ選んでください",
-      "",
-    );
-    for (const [group, index] of [
-      [0, 0],
-      [1, 2],
-      [2, 4],
-    ]) {
-      let ids = [index, index + 1].filter((id) => skills[id] < rules.cap);
-      if (!ids.length) continue;
-      let id = group === 1 && hp === 1 && ids.includes(2) ? 2 : pick(ids);
-      const b = document.createElement("button");
-      b.className = "skill tone" + group;
-      b.innerHTML =
-        '<svg aria-hidden="true" viewBox="0 0 80 68" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="3">' +
-        icons[id] +
-        "</svg><strong>" +
-        perks[id][0] +
-        "</strong><small>" +
-        (id === 1
-          ? "同時に" + rules.lanes[skills[1] + 1] + "本斬る"
-          : perks[id][1]) +
-        "</small><span>Lv." +
-        skills[id] +
-        "</span>";
-      b.onclick = () => {
-        skills[id]++;
-        if (id === 2) {
-          shield = 1;
-          course.armorAt = Infinity;
-        }
-        ready();
-        if (end) {
-          mine = cuts;
-          result();
-          return;
-        }
-        course.rest = rules.rest;
-        course.echoes = [];
-        resume();
-      };
-      $("choices").append(b);
-    }
+    $("quit2").hidden = state !== "pause";
   }
   function result() {
-    skills.fill(0);
     newRun();
-    shield = 0;
     if (tone) tone.frequency.setTargetAtTime(21000, ac.currentTime, 0.06);
     let best = 0;
     const m = Math.floor(dist);
@@ -1604,16 +1621,11 @@
     big = { s: "バババーン！", l: 1.5 };
   }
   function safeHit(q) {
-    if (safe > 0 || course.rest > 0 || course.rush > 0) return;
+    if (safe > 0) return;
     safe = rules.immunity;
     if (course.lid) {
       course.lid = false;
-      say("ふたで防いだ");
-      chin();
-    } else if (shield) {
-      shield = 0;
-      course.armorAt = dist + rules.recharge[skills[2]];
-      say("鉄の額");
+      say("盾で防いだ！");
       chin();
     } else {
       hp--;
@@ -1648,9 +1660,7 @@
     const d = DEF[q.n];
     if (q.side) {
       if (q.side.id === 54) return;
-      q.X =
-        q.side.x *
-        (1 - (rules.attraction[skills[4]] || 0) * easeIn((20 - q.z) / 14));
+      q.X = q.side.x;
       if (q.side.edges && q.z > 1) projectMachine(q);
       return;
     }
@@ -1667,8 +1677,12 @@
     }
     const u = clamp((dist - q.start) / (q.station - q.start), 0, 1);
     q.age0 += dt;
+    // Start a new encounter in the haze. Extra depth reaches zero with zero slope.
+    if (q.n !== "fallpole") {
+      const lead = Math.max(0, 39 - (q.station - q.start));
+      q.z = q.station - dist + lead * (1 - u) ** 3;
+    }
     if (q.air) {
-      q.z = q.station - dist + rules.airLead * (1 - u) ** 5;
       // Ease into the centre before the close approach so perspective
       // magnification does not send the target sideways at the last moment.
       const drift = 1 - easeIn(u / 0.83);
@@ -1712,6 +1726,12 @@
     }
   }
   function strike(q, a, b) {
+    if (q.bonus) {
+      if (q.cut) return false;
+      q.cut = true;
+      pickup(q);
+      return true;
+    }
     if (q.health > 1) {
       if (t - q.lastStrike < rules.repeatHit) return false;
       q.lastStrike = t;
@@ -1767,12 +1787,7 @@
         for (let k = 0; k <= 8; k++) {
           const z = p.z + k * 2 - dist;
           if (z < 0.5) continue;
-          const r = toS(
-            (p.x + dx) *
-              (1 - (rules.attraction[skills[4]] || 0) * easeIn((20 - z) / 14)),
-            -h + 0.39 * Math.sin((Math.PI * k) / 8),
-            z,
-          );
+          const r = toS(p.x + dx, -h + 0.39 * Math.sin((Math.PI * k) / 8), z);
           if (
             l &&
             cross(a, b, l) * cross(a, b, r) < 0 &&
@@ -1793,7 +1808,7 @@
   function updateBurst() {
     const el = $("shred"),
       full = course.charge === rules.frenzyCost;
-    el.disabled = !full || over > 0 || course.rest > 0 || course.volley > 0;
+    el.disabled = !full || over > 0 || course.volley > 0;
     if (el.dataset.count === String(course.charge)) return;
     el.dataset.count = course.charge;
     el.textContent = full
@@ -1808,7 +1823,6 @@
     if (
       phase !== "run" ||
       over ||
-      course.rest ||
       course.volley ||
       course.charge < rules.frenzyCost
     )
@@ -1857,116 +1871,17 @@
     course.firing = false;
     updateBurst();
   }
-  function updateSkills(dt) {
-    volleyStep();
-    course.focus = Math.max(0, course.focus - dt);
-    course.cool = Math.max(0, course.cool - dt);
-    course.rush = Math.max(0, course.rush - dt);
-    if (!shield && skills[2] && dist >= course.armorAt) {
-      shield = 1;
-      course.armorAt = Infinity;
-      hud();
-    }
-    if (
-      skills[3] &&
-      course.cool <= 0 &&
-      safe <= 0 &&
-      !course.rest &&
-      !course.rush &&
-      items.some(
-        (q) =>
-          !q.cut && !q.side && !q.bonus && q.z > 1.15 && q.z < rules.trigger,
-      )
-    ) {
-      course.focus = rules.focusTime;
-      course.cool = rules.reflex[skills[3]];
-      say("見切り");
-    }
-    while (course.echoes.length && course.echoes[0].due <= t) {
-      const { a, b, path } = course.echoes.shift();
-      extraStroke(a, b, path);
-    }
-    course.effects = course.effects.filter((e) => (e.life -= dt) > 0);
-  }
-  function extraStroke(a, b, path) {
-    if (course.effects.length < 128) course.effects.push({ a, b, life: 0.105 });
-    for (const q of items.slice()) {
-      if (q.cut || q.z > reach() || q.z < 0.8 || (q.n === "piano" && q.y < -4))
-        continue;
-      let first = path.get(q),
-        m = Math.max(1, Math.ceil(hyp(b[0] - a[0], b[1] - a[1]) / 3));
-      for (let j = 0; j <= m; j++) {
-        const p = [
-          a[0] + ((b[0] - a[0]) * j) / m,
-          a[1] + ((b[1] - a[1]) * j) / m,
-        ];
-        if (inside(q, p)) {
-          if (!first) {
-            first = toL(q, a);
-            path.set(q, first);
-          }
-        } else if (first) {
-          path.delete(q);
-          strike(q, first, toL(q, b));
-          break;
-        }
-      }
-    }
-  }
-  function chooseWhenReady() {
-    if (over || phase !== "run") return;
-    if (dist >= rules.end) {
-      dist = rules.end;
-      pickSkill();
-      return;
-    }
-    if (
-      course.volley ||
-      course.gauge + 1e-6 < course.need ||
-      course.rest ||
-      dist > rules.end - 3
-    )
-      return;
-    if (
-      items.some(
-        (q) =>
-          !q.cut &&
-          (q.enemy || q.bullet || (!q.side && !q.bonus && q.z < rules.trigger)),
-      )
-    )
-      return;
-    pickSkill();
-  }
   function advance(dt) {
     const adv = over ? 0 : Math.min(speed * dt, rules.end - dist);
     const prev = dist;
     dist += adv;
-    course.gauge += adv * rules.perMetre;
-    $("meter").value = course.gauge;
-    $("meter").max = course.need;
     $("total").textContent = combo > 1 ? combo + " 連斬" : "";
-    if (!over && !course.lidGiven && dist >= rules.lid - 15) {
-      course.lidGiven = true;
-      spawnLoot("lid", rules.lid, -1.68, prev);
+    while (!over && course.lootIndex < rules.loot.length) {
+      const [at, n, x] = rules.loot[course.lootIndex];
+      if (dist < at - 31) break;
+      course.lootIndex++;
+      spawnLoot(n, at, x, prev);
     }
-    if (
-      !over &&
-      !course.med &&
-      hp < rules.lives &&
-      dist >= rules.med - 13 &&
-      dist < rules.med - 2
-    ) {
-      course.med = true;
-      spawnLoot("aid", rules.med, 1.71, prev);
-      items.push(
-        make("bike", -0.27, rules.med - prev, {
-          start: dist,
-          station: rules.med,
-          aidGuard: true,
-        }),
-      );
-    }
-
     if (!over) {
       addSides(prev);
       while (next < waves.length && waves[next][0] <= dist + 1e-7)
@@ -2013,7 +1928,7 @@
     }
     const D = DEF[q.n],
       A = D.al;
-    if (!A || q.cabinet || q.side?.edges) return true;
+    if (q.bonus || !A || q.cabinet || q.side?.edges) return true;
     /* 絵の透明な所は素通りする。支柱の横の空中を斬っても当たらない */ const u =
         Math.round((x - D.b[0]) * PM),
       v = Math.round((y - D.b[1]) * PM),
@@ -2052,11 +1967,6 @@
     const p = toW(e);
     trail.push({ x: p[0], y: p[1], l: 0.075 });
     if (!inp.l) {
-      inp.parallel = Array.from(
-        { length: rules.lanes[skills[1]] - 1 },
-        () => new WeakMap(),
-      );
-      inp.paths = Array.from({ length: skills[0] }, () => new WeakMap());
       pt(p);
       return;
     }
@@ -2072,40 +1982,14 @@
 
     if (d > 2) {
       wireHit(l, p);
-      for (let i = 1; i <= skills[0]; i++) {
-        const off = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 15,
-          dx = (-(p[1] - l[1]) / d) * off,
-          dy = ((p[0] - l[0]) / d) * off;
-        course.echoes.push({
-          path: inp.paths[i - 1],
-          a: [l[0] + dx, l[1] + dy],
-          b: [p[0] + dx, p[1] + dy],
-          due: t + rules.echoDelay * i,
-        });
-      }
-      if (skills[0]) course.echoes.sort((a, b) => a.due - b.due);
     }
     inp.len += d;
     inp.at = t;
     for (let i = 1; i <= n; i++)
       pt([l[0] + ((p[0] - l[0]) * i) / n, l[1] + ((p[1] - l[1]) * i) / n]);
-    if (skills[1] && d > 0.35) {
-      const dx = (p[0] - l[0]) / d,
-        dy = (p[1] - l[1]) / d;
-      const sign = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : Math.sign(dy);
-      for (const [i, path] of inp.parallel.entries()) {
-        const offset = rules.laneGap * (i % 2 ? -1 : 1) * (1 + (i >> 1)) * sign;
-        extraStroke(
-          [l[0] - dy * offset, l[1] + dx * offset],
-          [p[0] - dy * offset, p[1] + dx * offset],
-          path,
-        );
-      }
-    }
   }
   cv.addEventListener("pointerdown", (e) => {
-    if (course.rest > 0 || phase !== "run" || inp.on || mode < 0 || over)
-      return;
+    if (phase !== "run" || inp.on || mode < 0 || over) return;
     audio();
     inp.on = true;
     inp.id = e.pointerId;
@@ -2144,13 +2028,9 @@
   cv.addEventListener("pointerup", up);
   cv.addEventListener("pointercancel", up);
   function step(dt0) {
-    if (course.rest > 0) {
-      course.rest = Math.max(0, course.rest - dt0);
-      if (!course.rest) updateBurst();
-      return;
-    }
     t += dt0;
-    updateSkills(dt0);
+    volleyStep();
+    course.effects = course.effects.filter((e) => (e.life -= dt0) > 0);
     shake *= Math.exp(-8 * dt0);
     flash = Math.max(0, flash - dt0 * 3.5);
     for (const p of trail) p.l -= dt0;
@@ -2160,7 +2040,7 @@
       inp.len *= Math.exp(-6 * dt0);
       strokeN = 0;
     }
-    let dt = course.focus > 0 ? dt0 * rules.focusRate : dt0;
+    let dt = dt0;
     if (stopT > 0 && !over) {
       stopT -= dt0;
       dt = 0;
@@ -2204,11 +2084,27 @@
     for (const q of items) {
       if (q.life) {
         q.age += dt0;
-        const u = q.age / q.life;
-        const delta = dt0 / q.life;
-        q.x += q.vx * delta * (0.22 + 1.56 * u);
-        q.y += ((q.vy + 0.55 * u) * delta * H) / sc(q.z);
-        q.r += delta * q.w;
+        const dt = dt0 * (0.24 + 0.76 * easeIn(q.age / 0.15));
+        q.z = Math.max(0.85, q.z - adv * 0.56 * clamp((q.z - 1) / 4, 0, 1));
+        q.x += q.vx * dt;
+        q.vy += q.gravity * dt;
+        q.y += q.vy * dt;
+        q.r += q.w * dt;
+        const c = Math.cos(q.r),
+          sn = Math.sin(q.r);
+        let bottom = -Infinity;
+        for (const [x, y] of q.P)
+          bottom = Math.max(
+            bottom,
+            q.y + q.c[1] + (x - q.c[0]) * sn + (y - q.c[1]) * c,
+          );
+        if (bottom > 0 && q.vy > 0) {
+          q.y -= bottom;
+          q.grounded = true;
+          q.vy *= -0.19;
+          q.vx *= 0.74;
+          q.w *= 0.65;
+        }
         continue;
       }
       q.z -= adv;
@@ -2282,7 +2178,10 @@
     }
     fx = fx.filter((f) => f.l > 0 && f.z > 0.5);
     if (fx.length > limit) fx.splice(0, fx.length - limit);
-    chooseWhenReady();
+    if (!over && dist >= rules.end) {
+      mine = cuts;
+      result();
+    }
   }
   function debris(f, p, k) {
     g.save();
@@ -2467,39 +2366,10 @@
       g.lineTo(...e.b);
       g.stroke();
     }
-    if (hp === 1 || course.rush > 0 || course.focus > 0) {
-      g.strokeStyle =
-        course.rush > 0 ? "#ffc636" : course.focus > 0 ? "#9aeaff" : "#e43132";
-      g.lineWidth = 6;
-      g.strokeRect(1, 1, W - 2, H - 2);
-    }
     if (hp === 1) {
       g.strokeStyle = "#ef3428";
       g.lineWidth = 2;
       g.strokeRect(1, 1, W - 2, H - 2);
-    }
-    if (course.xp && course.xp.until > t) {
-      g.save();
-      g.globalAlpha = clamp((course.xp.until - t) * 4, 0, 1);
-      g.fillStyle = "#ffe298";
-      g.font = "bold 17px sans-serif";
-      g.textAlign = "center";
-      g.shadowColor = "#101526";
-      g.shadowBlur = 4;
-      g.fillText(
-        "引きつけ +" + course.xp.points + " XP",
-        CX,
-        HY - H * 0.13 + (course.xp.until - t) * 24,
-      );
-      g.restore();
-    }
-    if (course.rest > 0) {
-      g.fillStyle = "#071521bb";
-      g.fillRect(CX - 76, HY - 36, 152, 42);
-      g.fillStyle = "#fff";
-      g.font = "bold 16px sans-serif";
-      g.textAlign = "center";
-      g.fillText("再開まで " + course.rest.toFixed(1) + " 秒", CX, HY - 10);
     }
     g.restore();
   }
@@ -2539,8 +2409,9 @@
   function drawQ(q) {
     const k = sc(q.z),
       al = q.life
-        ? Math.pow(clamp((q.life - q.age) / (q.life - 0.115), 0, 1), 1.5)
-        : clamp((q.z - 0.5) / 0.7, 0, 1) * clamp((46 - q.z) / 19, 0, 1);
+        ? 1 - easeIn((q.age - 0.1) / (q.life - 0.1))
+        : clamp((q.z - 0.5) / 0.7, 0, 1) *
+          (q.bonus ? easeIn((31 - q.z) / 9) : easeIn((39 - q.z) / 14));
     if (al <= 0) return;
     const p = toS(q.X + q.c[0] + q.x, q.c[1] + q.y, q.z),
       d = DEF[q.n];
@@ -2590,7 +2461,7 @@
       sy,
       speed,
       calm,
-      rules.attraction[skills[4]] || 0,
+      0,
       dist >= rules.change,
       t,
     );
@@ -2613,18 +2484,33 @@
           g.translate(x, y);
           g.transform(k, 0, -k * 0.51, k * Math.min(0.25, 1.45 / q.z), 0, 0);
           g.globalAlpha =
-            0.32 * clamp(q.z - 0.5, 0, 1) * clamp((46 - q.z) / 19, 0, 1);
+            0.32 *
+            clamp(q.z - 0.5, 0, 1) *
+            (q.bonus ? easeIn((31 - q.z) / 9) : easeIn((39 - q.z) / 14));
           g.drawImage(d.shadow, -d.w * 0.5, -d.h, d.w, d.h);
           g.restore();
         }
         g.translate(x + k * 0.03, y);
         g.scale((w * 0.75 + 0.14) * k, Math.min(0.3, w * 0.2) * k);
-        g.globalAlpha = clamp((46 - q.z) / 19, 0, 1);
+        g.globalAlpha = q.bonus
+          ? easeIn((31 - q.z) / 9)
+          : easeIn((39 - q.z) / 14);
         const v = g.createRadialGradient(0, 0, 0, 0, 0, 1);
         v.addColorStop(0, q.fl ? "#11101857" : "#0e0e18c7");
         v.addColorStop(1, "#15131d00");
         g.fillStyle = v;
         g.fillRect(-1, -1, 2, 2);
+        g.restore();
+      }
+      if (q.life && q.grounded) {
+        const [x, y] = toS(q.X + q.x + q.c[0], 0, q.z);
+        const width = sc(q.z) * q.sp.w * 0.45;
+        g.save();
+        g.fillStyle = "#0a0910";
+        g.globalAlpha = 0.23 * (1 - easeIn(q.age / q.life));
+        g.beginPath();
+        g.ellipse(x, y, width, width * 0.14, 0, 0, TAU);
+        g.fill();
         g.restore();
       }
       drawQ(q);

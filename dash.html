@@ -83,19 +83,6 @@
         gap: 4px;
         margin: 6px 0;
       }
-      i {
-        width: 24px;
-        height: 10px;
-        background: #13191b77;
-        border: 1px solid white;
-        transform: skew(-18deg);
-      }
-      i.on {
-        background: #ff552b;
-      }
-      i.iron {
-        background: #66eaff;
-      }
       #place {
         font-weight: 800;
         font-size: 13px;
@@ -172,81 +159,13 @@
         padding-inline: 4px;
         white-space: nowrap;
       }
-      #choices button {
-        width: 100%;
-        margin: 5px 0;
-        text-align: left;
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 4px;
-        padding: 13px;
-        background: #203848;
-        border-color: #8fd1e283;
-        font-size: 18px;
-      }
-      small {
-        color: #b4d4e6;
-        font-size: 13px;
-      }
-      #choices button:active {
-        background: #26748a;
-      }
-      @media (max-height: 530px) {
-        section {
-          padding: 8px;
-        }
-        h1 {
-          font-size: 30px;
-          margin: 4px;
-        }
-        p {
-          margin: 6px;
-        }
-        #choices button {
-          padding: 5px;
-        }
-      }
-      @media (max-height: 450px) and (min-width: 510px) {
-        section:has(#choices button) {
-          width: min(100%, 700px);
-          padding: 12px;
-        }
-        #choices:not(:empty) {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 8px;
-          margin: 8px 0 12px;
-        }
-        #choices button {
-          margin: 0;
-          padding: 10px 8px;
-          font-size: 16px;
-          line-height: 1.4;
-        }
-      }
-      #hp .lid { background:#f6d35e }
-      #total {display:block; font-weight:900; font-size:15px; color:#ffeeb5}
-      #hud #meter {position:static;display:block;width:min(100px,26vw);height:5px;margin:8px 0 4px;}
-      #meter::-webkit-progress-value {background:#ffe074}
-      section:has(#choices button) {width:min(100%,490px);padding:16px 12px;}
-      #choices:not(:empty){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 18px}
-      #choices .skill{display:flex;align-items:center;justify-content:center;text-align:center;gap:6px;
-        border-color:var(--rim);background:linear-gradient(154deg,var(--wash),#091521 85%);padding:13px 1px;margin:0;box-shadow:inset 0 1px #ffffff33;}
-      .tone0{--rim:#ffa793;--wash:#972c21}
-      .tone1{--rim:#96deff;--wash:#12598e}
-      .tone2{--rim:#ffdf74;--wash:#936008}
-      .skill svg{color:var(--rim);width:83%;max-width:96px;filter:drop-shadow(0 3px 3px #0006)}
-      .skill span{color:var(--rim);font:bold 13px Arial}
-      .skill strong{font-size:clamp(15px,4.4vw,20px)}
-      .skill small{font-size:clamp(11px,3vw,14px);line-height:1.45;color:white;min-height:2.9em;display:grid;place-items:center;}
-      @media(max-height:480px){
-        section:has(#choices button){padding:6px 10px;}
-        #choices .skill{padding:5px 0;gap:1px}
-        #choices .skill svg{width:48px}
-        .skill small{min-height:1.45em}
-        #choices:not(:empty){margin:6px 0;}
-        #menu:has(.skill) #sub {display:none}
-      }
+
+#total{display:block;color:#ffeeb5;font-weight:900}
+#guide{margin:14px auto;text-align:left;width:fit-content;display:grid;gap:8px;color:#f6fbff;font-size:15px;font-weight:700}
+#guide[hidden]{display:none}#guide span{display:flex;align-items:center;gap:10px}
+#guide img,#hp img{width:32px;height:32px;filter:drop-shadow(0 2px 3px #07132199)}
+#hp img{width:23px;height:23px}#hp img.empty{filter:grayscale(1);opacity:.35}
+@media(max-height:550px){section{padding:8px}h1{font-size:28px;margin:3px}p{margin:4px}#guide{display:flex;gap:13px;font-size:13px;margin:6px auto}#guide img{width:21px;height:21px}}
      #shred{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));color:#20180c;background:linear-gradient(90deg,#ffc754,#fff4ba);box-shadow:0 0 18px #ffbd4299;font-weight:900;min-height:48px;padding:0 16px;border-radius:24px;font-size:16px}#shred:disabled{pointer-events:none;color:white;background:linear-gradient(90deg,#935008 var(--ready),#111a28dd var(--ready));box-shadow:none;font-size:13px;min-height:33px}</style>
   </head>
   <body>
@@ -254,15 +173,15 @@
     <canvas id="c" aria-label="迫る物を指でなぞって斬る"></canvas>
     <header hidden id="hud">
       <progress id="bar" max="500" value="0"></progress>
-      <div><b id="num"></b><span id="hp"></span><progress aria-label="奥義" id="meter" value="0" max="250"></progress><span id="place"></span><span id="total"></span></div>
+      <div><b id="num"></b><span id="hp"></span><span id="place"></span><span id="total"></span></div>
       <button id="pause">一時停止</button><button id="quit">やめる</button>
     <button id="shred" disabled>千切り</button></header>
     <main id="menu">
       <section>
         <div id="tag">街　0 — 500 m</div>
         <h1 id="ttl">疾走</h1>
-        <p id="sub">スワイプで斬る。正面で3回ぶつかると終了<br />引きつけて斬るほど奥義がたまる<br>25斬で画面全体を千切り</p>
-        <div id="choices"></div>
+        <p id="sub">スワイプで斬って500mを目指そう。<br>ライフは3つ。25個斬ると千切りが使える。</p>
+        <div id="guide"><span><img src="./city/heart.svg" alt="ハート">斬ってライフを1つ回復</span><span><img src="./city/guard.svg" alt="盾">斬って次の衝突を1回防ぐ</span></div>
         <button id="go" disabled>準備中…</button>
         <nav>
           <a href="./?home=1">ホーム</a><button id="snd">音 あり</button
@@ -274,7 +193,7 @@
       function loadScript(file, attempts = 0) {
         return new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = file + "?rev=diagonal1" + (attempts ? "&retry=" + attempts : "");
+          script.src = file + "?rev=heart2" + (attempts ? "&retry=" + attempts : "");
           script.onload = resolve;
           script.onerror = () => {
             if (attempts === 2) return reject(new Error(file));
