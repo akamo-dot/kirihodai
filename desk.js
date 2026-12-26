@@ -33,7 +33,6 @@ function makeDesk(target, images, host) {
     fx = [],
     trail = [],
     mark = null,
-    shake = 0,
     flash = 0,
     t = 0,
     count = 0,
@@ -346,12 +345,13 @@ function makeDesk(target, images, host) {
 
 
   function fresh() {
+    feedback.emit("reset");
     reserved=0;motes=[];candy=null;jelly=0;
     objs = build();
     fx = [];
     trail = [];
     mark = null;
-    dim = shake = flash = acc = 0;
+    dim = flash = acc = 0;
     slow = 1;
     M.Composite.clear(eng.world, false);
     K = null;
@@ -388,6 +388,7 @@ function makeDesk(target, images, host) {
           p.bodyA.velocity.y - p.bodyB.velocity.y,
         ),
         q = p.bodyA.part || p.bodyB.part;
+      feedback.contact(p, FY);
       if (!q || v < 3 || target.id==="pillow" || target.id==="pudding") continue;
       const m = q.o.mat,
         big = Math.min(1, area(q.P) / 2600);
@@ -395,7 +396,6 @@ function makeDesk(target, images, host) {
       if (t - thud > 0.05) {
         thud = t;
         const k = clamp(v / 13, 0.12, 1) * (0.35 + 0.65 * big);
-        shake = Math.max(shake, 9 * k);
         if (m === "wood") {
           nz("lowpass", 620, 70, 1, 0.24, 1.1 * k, 0, true, 0.002, true);
           nz(
@@ -673,8 +673,7 @@ function makeDesk(target, images, host) {
       puffs(A, Z, 3);
     }
     react(q.o, A, Z);
-    shake = Math.max(shake, target.id==="pillow"?1:7);
-    buzz(18);
+    feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
     $("read").textContent = count + "つ斬った";
   }
   function trim() {
@@ -710,7 +709,7 @@ function makeDesk(target, images, host) {
   function kBegin() {
     K = { ph: "cut", t: 0, cuts: [], glow: 0, over: false };
     sword === "beam" ? beamOn() : ready();
-    buzz(12);
+    feedback.emit("touch", sword);
     for (const q of parts) q.src = null;
     $("read").textContent = "";
   }
@@ -734,8 +733,7 @@ function makeDesk(target, images, host) {
     count++;
     host.noteSwing?.(A, Z);
     cutSnd();
-    shake = Math.max(shake, 3.5);
-    buzz(10);
+    feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
     $("read").textContent = K.cuts.length + "つ斬った";
   }
   function kEnd() {
@@ -751,7 +749,7 @@ function makeDesk(target, images, host) {
     K.glow = 1;
     K.todo = K.cuts.slice();
     sword === "beam" ? beamOff() : chin();
-    buzz([14, 30, 20]);
+    feedback.emit("lift", sword);
   }
   function kSplit(n) {
     while (n-- > 0 && K.todo.length) {
@@ -781,13 +779,12 @@ function makeDesk(target, images, host) {
     for (const q of parts) if (!q.body) embody(q);
     awake = true;
     slow = 0.12;
-    shake = calm ? 0 : 12;
     flash = !calm && K.cuts.some((c) => c.q.o.elec >= 2) ? 0.05 : 0;
     K.cuts.forEach((c, j) => react(c.q.o, c.A, c.Z, true));
     if (K.cuts.some((c) => c.q.o.elec)) zap(0.22);
     if (!target.surprise) rubble(1.2, 0.6);
     if (!target.surprise) scrape(0.4);
-    buzz([20, 40, 60]);
+    feedback.emit("release", sword);
     if (sword === "beam") {
       sizzle(1, 0.35);
       for (const c of K.cuts) puffs(c.A, c.Z, 1);
@@ -896,16 +893,15 @@ function makeDesk(target, images, host) {
     inp.ts = nw;
     inp.at = t;
     if (sword === "knife" && !kengo && !target.surprise) {
-      stampLine(inp, x, y, (X, Y) => {
+      stampLine(inp, x, y, (X, Y, dx, dy) => {
         const q = parts
           .slice()
           .reverse()
           .find((q) => inside(q, [X, Y]));
         if (!q) return;
-        prick(q, ...toL(q, [X, Y]));
+        prick(q, ...toL(q, [X, Y]), dx, dy);
         count++;
         host.noteSwing?.();
-        shake = Math.max(shake, 1.5);
         $("read").textContent = count + " 突き";
       });
       return;
@@ -975,7 +971,6 @@ function makeDesk(target, images, host) {
     if(jelly>0) jelly=Math.max(0,jelly-dt0);
     const dt = jelly>0 ? 0 : dt0 * slow;
     if(target.surprise && !froze)advanceProps(jelly>0?0:dt0);
-    shake *= Math.exp(-8 * dt0);
     flash = Math.max(0, flash - dt0 * 4);
     show = Math.max(0, show - dt0 * 0.95);
     for (const p of trail) p.l -= dt0;
@@ -1194,8 +1189,7 @@ function makeDesk(target, images, host) {
   function render() {
     g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
     g.save();
-    if (!calm && shake > 0.4)
-      g.translate(rnd(-shake, shake) * 0.6, rnd(-shake, shake) * 0.6);
+    feedback.view(g, S);
     paintBase(g);
     const mo = objs.find((o) => o.n === "monitor");
     const want =

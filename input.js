@@ -74,10 +74,10 @@ function move(e) {
     X?.o &&
     ((X.phase === "cut" && mode === "sen") || X.phase === "go")
   ) {
-    stampLine(inp, x, y, (u, v) => {
+    stampLine(inp, x, y, (u, v, dx, dy) => {
       u -= X.x;
       v -= X.y;
-      if (inP(X.o.hull, u, v) && opaque(X.o, u, v)) prick(X, u, v);
+      if (inP(X.o.hull, u, v) && opaque(X.o, u, v)) prick(X, u, v, dx, dy);
     });
   }
   if (gear.id !== "knife") trail.push({ x, y, l: 0.22 });
@@ -176,7 +176,7 @@ function sheathe(h, n) {
         spark = 1;
         blade = 0;
         click();
-        buzz(18);
+
       },
     ],
     [
@@ -195,13 +195,13 @@ function sheathe(h, n) {
           }
         const p = clamp(n / 24, 0.12, 0.9);
         if (n >= F.blastCount) {
+          feedback.emit("explosion");
           boomSnd(p * 0.7);
           flash = calm ? 0 : p * 0.5;
           const x = l.reduce((a, q) => a + q.x, 0) / l.length,
             y = l.reduce((a, q) => a + q.y, 0) / l.length;
           fire(x, y, p * 0.6);
         } else rubble(0.22, 0.5);
-        shake = Math.max(shake, 5 + p * 16);
       },
     ],
   );

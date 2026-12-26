@@ -27,7 +27,6 @@
     mark = null,
     acc = 0,
     trail = [],
-    shake = 0,
     flash = 0,
     t = 0,
     scar = null,
@@ -126,10 +125,10 @@
         p.bodyA.velocity.x - p.bodyB.velocity.x,
         p.bodyA.velocity.y - p.bodyB.velocity.y,
       );
+      feedback.contact(p, GY + 16);
       if (v > 3.5 && t - thud > 0.07) {
         thud = t;
         const k = clamp(v / 14, 0.15, 1);
-        shake = Math.max(shake, 7 * k);
         nz("lowpass", 700, 60, 1, 0.28, k, 0, true, 0.002, true);
       }
     }
@@ -274,9 +273,8 @@
     kind = 0;
     edgeSound(gear.id);
     if (U.wait) scrapeAt = 0.1;
-    shake = 8;
     flash = calm ? 0 : 0.3;
-    buzz(20);
+    feedback.emit("cut", gear.id, Z[0]-A[0], Z[1]-A[1]);
     for (let k = 0; k < 26; k++) {
       const u = Math.random();
       fx.push({
@@ -306,7 +304,6 @@
   let scrapeAt = 0;
   function clang() {
     nz("lowpass", 620, 70, 1, 0.25, 0.9, 0, false, 0.002, true);
-    shake = 5;
   }
   const inp = { id: null, on: false, l: null, at: -9 },
     toW = (e) => [(e.clientX - dx0) / S, (e.clientY - dy0) / S];
@@ -322,7 +319,6 @@
     const act = inp.on && t - inp.at < 0.12;
     slow += ((act ? 0.45 : 1) - slow) * Math.min(1, dt0 * 16);
     const dt = dt0 * slow;
-    shake *= Math.exp(-8 * dt0);
     flash = Math.max(0, flash - dt0 * 4);
     for (const p of trail) p.l -= dt0;
     trail = trail.filter((p) => p.l > 0);
@@ -368,13 +364,12 @@
     if (!duelMode) {
       g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
       g.save();
-      if (!calm && shake > 0.4)
-        g.translate(rnd(-shake, shake) * 0.6, rnd(-shake, shake) * 0.6);
+      feedback.view(g, S);
 
       g.drawImage(bgc, -5, -5, W + 10, H + 10);
       g.fillStyle = "#17131b";
       g.fillRect(-40, GY + 10, W + 80, H);
-    } else g.save();
+    } else { g.save(); feedback.view(g, S); }
     g.drawImage(stand, CX - 105, GY - 43, 210, 100);
     for (const q of parts)
       if (q.cache && !q.fixed) {
@@ -488,7 +483,7 @@
     fresh();
     fx = [];
     trail = [];
-    flash = shake = scrapeAt = 0;
+    flash = scrapeAt = 0;
     mark = null;
     inp.on = false;
     inp.id = null;

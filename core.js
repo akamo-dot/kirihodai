@@ -22,7 +22,6 @@ let vw,
   blade = 0,
   dark = 0,
   flash = 0,
-  shake = 0,
   ring = 0,
   rx = 0,
   ry = 0;

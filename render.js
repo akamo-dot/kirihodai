@@ -237,11 +237,12 @@ function draw(q, s = q.spr) {
 function render() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.save();
-  if (!calm && shake > 0.4)
-    g.translate(rnd(-shake, shake) * 0.7, rnd(-shake, shake) * 0.7);
+
   g.scale(S, S);
   g.fillStyle = "#000";
   g.fillRect(-60, -60, W + 120, H + 120);
+  g.save();
+  feedback.view(g, S);
   g.drawImage(bgc, 0, 0, W, H);
   if (state === "over") {
     g.fillStyle = "rgba(0,0,0,.55)";
@@ -254,6 +255,7 @@ function render() {
   g.globalAlpha = 0.35;
   g.fillRect(-60, GY, W + 120, 4);
   g.globalAlpha = 1;
+  g.restore();
   if (state === "over") drawEnd();
   if (dark > 0.01) {
     g.fillStyle = "rgba(18,10,32," + dark + ")";
@@ -302,6 +304,8 @@ function render() {
 
   if (state === "setsuna") drawDuel();
   if (state === "trial") drawTrial();
+  g.save();
+  feedback.view(g, S);
   g.globalAlpha = gear.id === "knife" ? 1 : F.opacity;
   for (const q of q0) if (!q.bomb && !risky(q)) draw(q);
   g.globalAlpha = 1;
@@ -318,7 +322,7 @@ function render() {
       const q = R.phase === "in" ? clamp(R.t / 0.38, 0, 1) : 1;
       g.drawImage(
         R.o.tex[0],
-        R.x + (R.cuts.length && !calm ? rnd(-1, 1) : 0),
+        R.x,
         R.y - (1 - q * q) * H,
         R.w,
         R.h,
@@ -352,6 +356,7 @@ function render() {
       g.fillRect(28, 124, w * q, 8);
     }
   }
+  g.restore();
   for (const m of marks) {
     const q = 1 - m.t / 0.26,
       n = clamp(m.t / 0.05, 0, 1),

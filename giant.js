@@ -42,8 +42,7 @@ function giant() {
   say("斬り放題", "時は止まっている", 0.75);
   boomSnd(0.5);
   flash = calm ? 0 : 0.6;
-  shake = 14;
-  buzz([30, 20, 60]);
+
 }
 function giantCut(a, b) {
   const L = hyp(b[0] - a[0], b[1] - a[1]);
@@ -102,8 +101,7 @@ function giantCut(a, b) {
   tally(Math.max(1, c));
   sound(R.o);
   openToy(R.o,a[0]+dx*(lo+hi)/2,a[1]+dy*(lo+hi)/2);
-  shake = Math.min(11, 4 + R.cuts.length * 0.2);
-  buzz(8);
+  feedback.emit("cut", gear.id, dx, dy);
   for (let i = 0; i < 8; i++) {
     const q = rnd(lo, hi);
     fx.push({
@@ -138,7 +136,6 @@ function giantStep(dt) {
     R.phase = "cut";
     R.t = 0;
     stroke = null;
-    shake = 16;
     thud(1);
   } else if (R.phase === "cut") {
     if (R.go) R.left -= dt;
@@ -151,14 +148,14 @@ function giantStep(dt) {
       spark = 1;
       blade = 0;
       click();
-      buzz(24);
+
       prep();
     }
   } else if (R.phase === "beat" && R.t > F.beat) {
     R.phase = "slide";
     R.t = 0;
     scrape(0.7);
-    buzz([12, 60, 12, 50, 14, 40, 18]);
+
   } else if (R.phase === "slide") {
     const A = Math.min(R.w * 0.6, R.h * 0.4),
       u0 = R.t / F.slide;
@@ -174,7 +171,6 @@ function giantStep(dt) {
       q.x = q.x0 + x + q.ox * Math.min(1, R.t * 5);
       q.y = q.y0 + y + q.oy * Math.min(1, R.t * 5);
     }
-    shake = Math.max(shake, 1 + u0 * 5);
     if (u0 >= 1) {
       const n = R.pierced || R.cuts.length;
       R.phase = "boom";
@@ -184,8 +180,7 @@ function giantStep(dt) {
         p = clamp(0.7 + n * 0.02, 0.7, 1.3);
       boomSnd(1.15);
       flash = calm ? 0 : 0.28;
-      shake = 36;
-      buzz([180, 40, 90]);
+      feedback.emit("explosion");
       for (const x of [X - 90, X, X + 90]) fire(x, Y + rnd(-40, 40), 1);
       for (const q of R.bits) {
         const dx = q.x - X + rnd(-30, 30),

@@ -180,3 +180,39 @@
   #m0 .modeTitle svg { height: 3.9svh; }
   #menu #modes button small { margin-top: 2px; }
 }
+
+#menu #feelSettings {
+  position:absolute;
+  top:8px;
+  left:50%;
+  margin:0 0 0 -36px;
+  width:72px;
+  height:44px;
+  color:#fff4dc;
+  background:#121016df;
+  border:1px solid #ffe4ad42;
+  border-radius:24px;
+  font:700 14px sans-serif;
+  z-index:2;
+}
+#feelDialog {
+  width:min(90vw,340px);
+  padding:22px;
+  border:1px solid #ae956e;
+  border-radius:16px;
+  background:linear-gradient(150deg,#302731,#15151d);
+  color:#fff4dc;
+}
+#feelDialog::backdrop {background:#04030ac9}
+#feelHeading {font:900 21px var(--action-face); margin:0 0 15px}
+#feelDialog button {width:100%;border-radius:8px}
+#feelDialog [role=switch]:not([hidden]) {
+  display:flex;align-items:center;justify-content:space-between;
+  height:56px;padding:0 12px;margin-top:8px;background:#08091190;
+}
+#feelDialog span {padding:7px 18px;background:#514d56;border-radius:20px}
+#feelDialog [aria-checked=true] span {color:#131426;background:#95eaff}
+#feelClose {margin-top:18px;background:#b91f16;border:1px solid #ffcf96}
+@media (orientation:landscape) and (max-height:570px) {
+  #menu #feelSettings {left:23%;top:3px}
+}

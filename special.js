@@ -292,6 +292,7 @@ function attachSpecial(base, host) {
     if (base.loot && !s.ken && s.mode==="piko") s.done=s.hits.length;
     if (s.ken) {
       s.spec.lift?.();
+      feedback.emit("lift", s.mode);
       phase("beat");
     } else phase("release");
   }
@@ -321,6 +322,7 @@ function attachSpecial(base, host) {
     s.lastSound = -1;
     host.beginSwing();
     s.spec.touch();
+    if (s.ken) feedback.emit("touch", s.mode);
     phase("charge");
     sample(e);
   });
@@ -353,6 +355,7 @@ function attachSpecial(base, host) {
     if (s.phase === "beat" && s.age >= 0.45) {
       s.age -= 0.45;
       s.phase = "release";
+      feedback.emit("release", s.mode);
     }
     if (s.phase === "release" || s.phase === "fall") s.spec.release(s, dt);
     if(base.loot && (s.phase==="fall" || s.phase==="rest")){
@@ -368,9 +371,12 @@ function attachSpecial(base, host) {
     if (s.phase === "rest") s.restDrawn = true;
     g.setTransform(s.scale, 0, 0, s.scale, 0, 0);
     g.save();
+    g.save();
+    feedback.view(g, s.S);
     s.paintBase(g);
     s.spec.remains(s, g);
     if (s.opened) base.loot.paint(g);
+    g.restore();
     if (
       s.ken &&
       (s.phase === "beat" || s.phase === "charge" || s.phase === "release")
@@ -569,6 +575,7 @@ function pushMesh(o, h) {
 }
 function hammerMark(s, h) {
   if (s.hits.length >= 144 && s.ken) return;
+  feedback.emit("cut", s.mode, h.dx, h.dy);
   if (!s.ken) s.hits.length = 0;
   s.hits.push(h);
   s.count++;
@@ -583,6 +590,7 @@ function hammerMark(s, h) {
   $("read").textContent = s.count + " 打";
 }
 function dent(s, h) {
+  if(s.ken) feedback.emit("dent", s.mode, 0, 0, s.done / Math.max(1,s.hits.length));
   const o = h.o;
   o.energy++;
   o.kick = 0.24;
@@ -639,6 +647,9 @@ function hammerStep(s, dt) {
             isStatic: true,
           }),
         );
+        Matter.Events.on(s.engine, "collisionStart", ({pairs}) => {
+          for (const pair of pairs) feedback.contact(pair, s.floor);
+        });
         for (const x of [-25, s.W + 25])
           add(Bodies.rectangle(x, s.H / 2, 50, s.H * 2, { isStatic: true }));
         for (const o of s.layers) {
@@ -652,6 +663,7 @@ function hammerStep(s, dt) {
             Math.max(4, b.h * (o.kind === "drawer" ? 0.58 : 0.83)),
             { friction: 0.55, restitution: 0.19 },
           );
+          o.body.heavy = !["pillow","papers","pudding"].includes(o.kind);
           add(o.body);
           Body.setVelocity(o.body, {
             x:
@@ -682,7 +694,7 @@ function hammerStep(s, dt) {
     if (s.age >= (s.desk ? 0.32 : 0.62) && !s.landed) {
       s.landed = true;
       thud(1);
-      buzz(38);
+      if (!s.desk) feedback.emit("land");
     }
     if (s.age > (s.desk ? 2.3 : 1.05)) {
       s.phase = "rest";
@@ -737,6 +749,7 @@ function showDents(s, g) {
 function iceMark(s, h) {
   if (!s.pen) {
     if (s.lines.length >= (s.desk ? 70 : 44)) return;
+    feedback.emit("cut", s.mode, h.dx, h.dy);
     s.pen = [h];
     s.lines.push(s.pen);
     s.count++;
@@ -1085,7 +1098,7 @@ function iceStep(s, dt) {
       s.age = 0;
       for (const line of s.lines) s.note();
       shatterSound();
-      buzz(24);
+
     } else if (s.age >= 0.6 && !s.shards.length) fractureIce(s);
     if (s.phase === "fall" && !s.shards.length) fractureIce(s);
     return;

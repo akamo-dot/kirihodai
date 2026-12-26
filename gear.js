@@ -402,12 +402,12 @@ function edgeSound(id) {
     nz("bandpass", 3200 * k, 2050, 5, 0.06, 0.53, 0.021, false, 0.001);
   }
 }
-function prick(o, x, y) {
+function prick(o, x, y, dx = 0, dy = 1) {
   const list = (o.holes ??= []);
   if (list.length >= 240) list.shift();
   list.push([x, y, rnd(-0.84, 0.54), rnd(0.57, 0.8)]);
   edgeSound("knife");
-  buzz(7);
+  feedback.emit("cut", "knife", dx, dy);
 }
 function holes(ctx, o, polygon) {
   if (!o.holes?.length) return;
@@ -459,9 +459,10 @@ function stampLine(holder, x, y, test) {
     test(
       prev ? prev[0] + ((x - prev[0]) * i) / n : x,
       prev ? prev[1] + ((y - prev[1]) * i) / n : y,
+      prev ? x-prev[0] : 0, prev ? y-prev[1] : 1,
     );
 }
-function stabPlay(x, y) {
+function stabPlay(x, y, dx, dy) {
   const q = targets()
     .slice()
     .reverse()
@@ -478,8 +479,7 @@ function stabPlay(x, y) {
     return;
   }
   const [u, v] = q.giant ? [x - q.x, y - q.y] : loc(q, x, y);
-  prick(q, u, v);
-  shake = Math.max(shake, 2);
+  prick(q, u, v, dx, dy);
   if (q.giant) {
     q.go = true;
     if ((q.pierced || 0) < F.lines) {

@@ -31,6 +31,7 @@ window.matGame = (() => {
     $("matSound").textContent = mute ? "音 なし" : "音 あり";
   }
   function close() {
+    feedback.emit("reset");
     epoch++;
     controller?.abort();
     scene?.cancel();

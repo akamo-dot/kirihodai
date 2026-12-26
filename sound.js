@@ -328,11 +328,7 @@ function hit(m) {
     true,
   );
 }
-const buzz = (p) => {
-  try {
-    navigator.vibrate?.(p);
-  } catch {}
-};
+
 
 // 粒の中心周波数、低域、長さ、フィルターの鋭さ
 const profiles = {

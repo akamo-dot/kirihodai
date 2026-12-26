@@ -33,7 +33,6 @@ function makeStraw(target, images, host) {
     mark = null,
     acc = 0,
     trail = [],
-    shake = 0,
     flash = 0,
     t = 0,
     scar = null;
@@ -80,10 +79,10 @@ function makeStraw(target, images, host) {
         p.bodyA.velocity.x - p.bodyB.velocity.x,
         p.bodyA.velocity.y - p.bodyB.velocity.y,
       );
+      feedback.contact(p, GY + 16);
       if (v > 3.5 && t - thud > 0.07) {
         thud = t;
         const k = clamp(v / 14, 0.15, 1);
-        shake = Math.max(shake, 7 * k);
         nz("lowpass", 700, 60, 1, 0.28, k, 0, true, 0.002, true);
       }
     }
@@ -153,11 +152,12 @@ function makeStraw(target, images, host) {
     q.body = null;
   };
   function fresh() {
+    feedback.emit("reset");
     smq = scrapeAt = 0;
     fx = [];
     trail = [];
     mark = null;
-    dim = shake = flash = acc = 0;
+    dim = flash = acc = 0;
     slow = 1;
     K = null;
     M.Composite.clear(eng.world, false);
@@ -260,9 +260,8 @@ function makeStraw(target, images, host) {
     if (sword === "beam") sizzle(0.3, 0.3);
     if (images.candy) candyRoll();
     else if (U.wait) scrapeAt = 0.1;
-    shake = 8;
     flash = calm ? 0 : 0.3;
-    buzz(20);
+    feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
     for (let k = 0; k < 26; k++) {
       const u = Math.random();
       fx.push({
@@ -373,7 +372,7 @@ function makeStraw(target, images, host) {
       }
     K = { ph: "cut", t: 0, cuts: [], glow: 0, over: false };
     sword === "beam" ? beamOn() : ready();
-    buzz(12);
+    feedback.emit("touch", sword);
     for (const q of parts) q.src = null;
     $("read").textContent = "";
   }
@@ -395,8 +394,7 @@ function makeStraw(target, images, host) {
     count++;
     host.noteSwing?.(A, Z);
     cutSnd();
-    shake = 4;
-    buzz(10);
+    feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
     const D = hyp(Z[0] - A[0], Z[1] - A[1]) || 1;
     for (let i = 0; i < 7; i++) {
       const u = Math.random();
@@ -424,7 +422,7 @@ function makeStraw(target, images, host) {
     K.glow = 1;
     K.todo = K.cuts.slice();
     sword === "beam" ? beamOff() : chin();
-    buzz([14, 30, 20]);
+    feedback.emit("lift", sword);
   }
   function kSplit(n) {
     while (n-- > 0 && K.todo.length) {
@@ -461,11 +459,10 @@ function makeStraw(target, images, host) {
       embody(q);
     }
     slow = 0.12;
-    shake = calm ? 0 : 12;
     flash = calm ? 0 : 0.35;
     if (images.candy) snapCandy(); else rubble(1.3, 0.75);
     if (images.candy) candyRoll(); else scrape(0.45);
-    buzz([20, 40, 60]);
+    feedback.emit("release", sword);
     for (const c of K.cuts)
       for (let k = 0; k < 5 && c.L.length; k++) {
         const p = c.L[(Math.random() * c.L.length) | 0];
@@ -566,7 +563,6 @@ function makeStraw(target, images, host) {
 
   function clang() {
     nz("lowpass", 620, 70, 1, 0.25, 0.9, 0, false, 0.002, true);
-    shake = 5;
   }
   const inp = { id: null, on: false, l: null, at: -9 },
     toW = (e) => canvasPoint(cv, e, dpr * S);
@@ -638,16 +634,15 @@ function makeStraw(target, images, host) {
     inp.ts = nw;
     inp.at = t;
     if (sword === "knife" && !kengo && !target.surprise) {
-      stampLine(inp, x, y, (X, Y) => {
+      stampLine(inp, x, y, (X, Y, dx, dy) => {
         const q = parts
           .slice()
           .reverse()
           .find((q) => inside(q, [X, Y]));
         if (!q) return;
-        prick(q, ...toL(q, [X, Y]));
+        prick(q, ...toL(q, [X, Y]), dx, dy);
         count++;
         host.noteSwing?.();
-        shake = Math.max(shake, 1.5);
         $("read").textContent = count + " 突き";
       });
       return;
@@ -728,7 +723,6 @@ function makeStraw(target, images, host) {
     else slow += ((act && !kengo ? 0.45 : 1) - slow) * Math.min(1, dt0 * 16);
     dim += ((froze ? 0.46 : 0) - dim) * Math.min(1, dt0 * (froze ? 22 : 7));
     const dt = dt0 * slow;
-    shake *= Math.exp(-8 * dt0);
     flash = Math.max(0, flash - dt0 * 4);
     show = Math.max(0, show - dt0 * 0.95);
     for (const p of trail) p.l -= dt0;
@@ -798,8 +792,7 @@ function makeStraw(target, images, host) {
   function render() {
     g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
     g.save();
-    if (!calm && shake > 0.4)
-      g.translate(rnd(-shake, shake) * 0.6, rnd(-shake, shake) * 0.6);
+    feedback.view(g, S);
     paintBase(g);
     let budget = 3;
     for (const q of parts) {

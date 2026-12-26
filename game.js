@@ -63,6 +63,7 @@ try {
   if (Number.isFinite(hard?.n)) recs.hard = hard;
 } catch {}
 function clean() {
+  feedback.emit("reset");
   brand.reset();
   blades.stop();
   $("senActions").hidden = true;
@@ -74,7 +75,7 @@ function clean() {
   $("send").hidden = false;
   $("entry").hidden = true;
   $("rank").hidden = true;
-  spark = flash = shake = ring = blade = dark = moved = 0;
+  spark = flash = ring = blade = dark = moved = 0;
   ts = 1;
   for (const q of [...q0, ...wreck, ...(R?.pieces || [])]) recycle(q);
   st = 0;
@@ -367,7 +368,6 @@ function tally(n) {
     ring = 0.001;
     rx = W / 2;
     ry = H * 0.42;
-    shake = Math.max(shake, 12);
     nz("lowpass", 700, 60, 1, 0.3, 0.8, 0, true, 0.002, true);
   }
   bump = 1;
@@ -422,13 +422,13 @@ function cutPiece(q, A, B) {
   });
   tally(1);
   sound(q.o);
-  shake = Math.min(8, shake + 2.2);
-  buzz(7);
+
   if (q.o.explosive) {
     blast(q);
     return true;
   }
   if (q.a < F.dust || q0.length > F.limit) {
+    feedback.emit("cut", gear.id, dx, dy);
     pop(q, 6);
     return true;
   }
@@ -443,6 +443,7 @@ function cutPiece(q, A, B) {
   recycle(q);
   const cs = Math.cos(q.r),
     sn = Math.sin(q.r);
+  feedback.emit("cut", gear.id, dx, dy);
   openToy(q.o,q.x,q.y);
   const children = q.planes ? q.o.tube.divide(q, a, b) : null;
   for (const [p, s] of [
@@ -493,8 +494,7 @@ function blast(q) {
   pop(q, 4);
   boomSnd(0.6);
   flash = calm ? 0 : 0.19;
-  shake = 20;
-  buzz([60, 20, 40]);
+  feedback.emit("explosion");
   fire(q.x, q.y, 0.9);
   for (const o of [...q0]) {
     if (o.bomb) continue;
@@ -574,8 +574,7 @@ function miss(q) {
   q.o.hit = true;
   life--;
   thud(1.2);
-  shake = 24;
-  buzz([80, 30, 80]);
+
   crack(clamp(q.x, W * 0.2, W * 0.8));
   combo = 0;
   for (let i = 0; i < 8; i++) {
@@ -770,7 +769,6 @@ function step(dt) {
   st += dt;
   spark = Math.max(0, spark - dt * 3.4);
   flash = Math.max(0, flash - dt * 4.5);
-  shake *= Math.exp(-7 * dt);
   bump *= Math.exp(-9 * dt);
   if (ring) ring += dt;
   moved = Math.max(0, moved - dt);
@@ -839,6 +837,7 @@ function step(dt) {
     }
     if (q.y + q.rad * 0.5 > GY && q.vy > 0) {
       const big = risky(q);
+      if (q.a >= 9000 && !["soft","paper","snow"].includes(q.o.photo?.sound)) feedback.emit("land");
       if (big && state === "play" && !first) miss(q);
       if (state === "over") break;
       pop(q, big ? 14 : 3);

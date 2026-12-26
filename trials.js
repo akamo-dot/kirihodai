@@ -248,8 +248,7 @@ function foul() {
   Z.phase = "foul";
   Z.t = 0;
   nz("lowpass", 500, 80, 1, 0.3, 0.9, 0, false, 0.003, true);
-  buzz([60, 40, 60]);
-  shake = 8;
+
   say("早い！", "合図の前に触れた");
   brand.show();
   $("end").hidden = false;
@@ -275,7 +274,7 @@ function duel(x, y, ts0) {
     q.ms = Math.max(1, Math.round(ts0 - q.shown));
     q.phase = "cut";
     q.t = 0;
-    prick(q, x, y);
+    prick(q, x, y, x - (q.last?.[0] ?? x), y - (q.last?.[1] ?? y));
     say("", "");
     return;
   }
@@ -309,7 +308,6 @@ function slice(a, b) {
   Z.phase = "cut";
   Z.t = 0;
   stroke = null;
-  shake = 8;
   say("", "");
 }
 function duelStep(dt) {
@@ -376,7 +374,7 @@ function drawDuel() {
         nz("bandpass", 3900, 3600, 7, 0.04, 1.4, 0, false, 0.001);
         nz("lowpass", 900, 120, 1, 0.09, 1, 0, false, 0.001, true);
       }
-      buzz(25);
+
     }
   }
   if (q.phase === "cut" && q.t > 0.05) {
@@ -574,8 +572,7 @@ function missTrial(m) {
   q.t = 0;
   life--;
   clangT();
-  shake = 14;
-  buzz([60, 30, 60]);
+
   stroke = null;
   q.over = life <= 0;
   say(m, "", 0.8);
@@ -592,9 +589,8 @@ function hitTrial(best) {
   q.phase = "cut";
   q.t = 0;
   stroke = null;
-  shake = 12;
   flash = calm ? 0 : best ? 0.6 : 0.3;
-  buzz(best ? [20, 30, 60] : 20);
+
   if (best) {
     q.good++;
     life = Math.min(3, life + 1);
@@ -634,8 +630,7 @@ function senCut(a, b) {
       q.fouls++;
       q.bad = n;
       clangT();
-      shake = 9;
-      buzz([40, 30, 40]);
+
       say("二度切り", "10点引き", 0.6);
       return;
     }
@@ -682,8 +677,7 @@ function senCut(a, b) {
       true,
     );
   }
-  shake = Math.max(shake, 2.5);
-  buzz(8);
+  feedback.emit("cut", gear.id, b[0]-a[0], b[1]-a[1]);
   for (let i = 0; i < 5; i++) {
     const k = rnd(e[0], e[1]);
     fx.push({
@@ -709,7 +703,7 @@ function senEnd() {
   stroke = null;
   spark = 1;
   click();
-  buzz(24);
+
   const m = n
       ? Math.atan2(
           l.reduce((a, c) => a + c.dy, 0),
@@ -819,6 +813,7 @@ function trialPt(x, y) {
           b.vy = dx * v * 170 - 60;
           b.w = v * 0.9;
         }
+        feedback.emit("cut", gear.id, dx, dy);
         spray(a, [x, y]);
         hitTrial(w <= 0.24);
       } else missTrial("はずれ");
@@ -841,8 +836,7 @@ function trialPt(x, y) {
     slash(4, "hard");
     nz("bandpass", 1060, 470, 4, 0.072, 0.52);
     osc("sine", 364, 159, 0.102, 0.16);
-    buzz(10);
-    shake = 2;
+    feedback.emit("cut", gear.id, x-s.l[0], y-s.l[1]);
     for (let i = 0; i < 4; i++)
       fx.push({
         x,
@@ -1105,6 +1099,8 @@ function drawTrial() {
   const q = X;
   if (mode === "sen") {
     if (q.phase === "cut" || q.phase === "beat") {
+      g.save();
+      feedback.view(g, S);
       g.fillStyle = "#8a5c30";
       g.beginPath();
       g.roundRect(14, q.y + q.o.h * 0.16, W - 28, q.o.h * 0.92, 16);
@@ -1146,6 +1142,7 @@ function drawTrial() {
             "#ff3b3b",
           );
       }
+      g.restore();
       if (q.phase === "cut") {
         bar(q.left / SEN_SECONDS);
         lab(
@@ -1186,6 +1183,7 @@ function drawTrial() {
   if (q.phase !== "next") lab(q.n + UNIT[mode], W / 2, 104, "800 37px " + F2);
   if (q.phase === "go" || q.phase === "miss") {
     g.save();
+    feedback.view(g, S);
     g.drawImage(q.o.tex[0], q.x, q.y, q.o.w, q.o.h);
     if (q.holes) {
       g.save();
@@ -1196,7 +1194,12 @@ function drawTrial() {
     if (mode === "spot") drawGuide(q);
     g.restore();
     if (q.phase === "go") bar(1 - q.t / q.lim);
-  } else if (q.phase === "cut") for (const b of q.bits) draw(b);
+  } else if (q.phase === "cut") {
+    g.save();
+    feedback.view(g, S);
+    for (const b of q.bits) draw(b);
+    g.restore();
+  }
 }
 function bombHit(q) {
   if (grace > 0) return;
@@ -1208,8 +1211,7 @@ function bombHit(q) {
   combo = 0;
   boomSnd(0.8);
   flash = calm ? 0 : 0.18;
-  shake = 26;
-  buzz([90, 30, 90]);
+  feedback.emit("explosion");
   fire(q.x, q.y, 1);
   for (const o of q0)
     if (!o.bomb && !risky(o)) {
