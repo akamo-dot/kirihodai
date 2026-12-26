@@ -6,7 +6,7 @@ http
     const file =
       new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
     if (
-      !/^(?:public\/(?:art(?:\/masters)?|audio(?:\/(?:beam|katana))?)\/)?[\w-]+\.(html|css|js|json|webmanifest|ttf|png|webp|wav|mp3|m4a)$/.test(
+      !/^(?:city\/|public\/(?:art(?:\/masters)?|audio(?:\/(?:beam|katana))?)\/)?[\w-]+\.(html|css|js|json|webmanifest|ttf|png|webp|wav|mp3|m4a)$/.test(
         file,
       ) ||
       !fs.existsSync(path.join(__dirname, file))

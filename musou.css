@@ -31,3 +31,5 @@
 @media(max-height:540px){#musou.finished .roomHead>div:nth-child(2){top:5px}#chain{top:60px}#roomMessage{font-size:13px}#musou.finished #roomMessage{bottom:54px}}
 #roomTools button{flex:none;white-space:nowrap;padding-inline:clamp(6px,2.5vw,13px);font-size:clamp(12px,3.5vw,14px)}
 #roomTools #roomMap{flex:1 1 0;max-width:150px;min-width:0}
+
+#roomRow #runCity{background:linear-gradient(115deg,#116579,#183448);border:1px solid #9bedff;border-radius:6px;color:white;height:clamp(36px,5.6svh,50px);font:italic 900 22px var(--action-face);width:23%;padding:0}#roomRow #mr{width:30%;font-size:clamp(11px,3vw,14px)}#roomRow #musouStart{gap:4px;padding:0}#roomRow #musouStart small{font-size:10px}

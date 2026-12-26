@@ -120,7 +120,7 @@ const pathA=(()=>{
     $("lightChoice").value=p.light;
     $("lightChoice").onchange=e=>{p.light=e.target.value;save()};
     ready=true;update();save();
-    if(p.level<=4&&!all()&&!location.search.includes("dev")){brand.finish();await resume()}
+    if(!new URLSearchParams(location.search).has("home")&&p.level<=4&&!all()&&!location.search.includes("dev")){brand.finish();await resume()}
   }
   return {init,update,record,save,allowed,wooden,resume,
     gate(id){return 1+(levels?.find(r=>r.opens.includes(id))?.level||0)},
