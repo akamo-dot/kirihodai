@@ -87,7 +87,7 @@ function clean() {
   sent = 0;
   seen.clear();
   nextPhoto = null;
-  nextS = 0.35;
+  nextS = 0;
   R = null;
   cracks = [];
   shards = [];
@@ -135,6 +135,7 @@ function say(a, b, ms) {
   const m = $("msg");
   m.className = "";
   if (!a && !b) return;
+  m.style.top = a === "ハード" || a === "斬りまくれ" ? "51%" : "";
   m.textContent = a;
   if (b) {
     const s = document.createElement("small");
@@ -239,7 +240,7 @@ function waveOf() {
     toss(
       intro,
       m,
-      -Math.max(90, h * 0.54),
+      sent === 0 && lv === 0 ? 0 : -Math.max(90, h * 0.54),
       0,
       v * 0.75,
       Math.min(1.12, 315 / w),
@@ -286,7 +287,7 @@ function waveOf() {
     }
     return 1.4;
   }
-  if (r < 0.6) {
+  if (r < 0.6 && photos.has("tank")) {
     const pair = lv > 0 && Math.random() < 0.35;
     toss("tank", m + (pair ? -46 : rnd(-45, 45)), top, 0, v).o.explosive = true;
     if (pair) toss("tank", m + 46, top - 46, 0, v).o.explosive = true;

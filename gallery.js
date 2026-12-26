@@ -33,7 +33,8 @@ async function loadPhotos() {
   // 各段階で異なる素材を混ぜる。
   sequence = opening.concat(more.map((_, i) => more[(i * 11) % more.length]));
   giants = sequence.filter((id) => catalog.get(id).giant);
-  await Promise.all(opening.map(ensurePhoto));
+  for (const id of opening) ensurePhoto(id).catch(() => {});
+  await Promise.all([ensurePhoto(opening[0]), ensurePhoto("apple")]);
 }
 function ensurePhoto(id) {
   if (!loading.has(id))

@@ -255,8 +255,12 @@ async function boot() {
   }
   requestAnimationFrame(loop);
 }
-boot().catch((e) => {
-  $("hint").textContent = "読み込めません。再度開いてください";
-  console.error(e);
-});
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+boot()
+  .then(() => {
+    if ("serviceWorker" in navigator)
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+  })
+  .catch((e) => {
+    $("hint").textContent = "読み込めません。再度開いてください";
+    console.error(e);
+  });
