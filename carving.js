@@ -130,11 +130,39 @@ const carving=(()=>{
 function carvedScene(base,game,host,target,images){
  const cv=$("mat"),g=cv.getContext("2d");
  let mode=host.effect,ken=host.ken,s,parts,hand,path=[],count=0,stage="idle",age=0;
+ let sim,lastThud=-1;
+ function drop(p){
+   const cat=p.plug?16:p.front?32:p.layer===3?8:p.layer===2?4:2;
+   sim.add(p,p.o,p.cx,p.cy,cat,cat===16?17:cat===32?33:cat===8?15:9|cat,p.density)
+ }
+ function impact(p,h){
+   const glass=p.kind==="monitor"||p.kind==="mug";
+   if(glass&&h.v>(p.kind==="mug"?245:340)&&parts.length<37&&(p.breaks||0)<1){
+     const shards=impactSplit(p.o,p.cx,p.cy,p,h,p.inner?(b,x,y,k,w,H)=>b.drawImage(p.inner,0,0,w,H):null);
+     if(shards){
+       sim.remove(p);parts.splice(parts.indexOf(p),1);
+       const c=Math.cos(p.r),sn=Math.sin(p.r);
+       for(const [j,o] of shards.slice(0,40-parts.length).entries()){
+         const cx=o.x+o.c.width/(2*o.k),cy=o.y+o.c.height/(2*o.k),U=cx-p.cx,V=cy-p.cy;
+         const q={...p,o,cx,cy,x:p.x+c*U-sn*V,y:p.y+sn*U+c*V,breaks:1,
+           vx:p.vx*.45+(c*U-sn*V>=0?1:-1)*Math.min(170,h.v*.28),vy:-Math.min(155,h.v*.28),spin:(c*U-sn*V>=0?1:-1)*3.4};
+         parts.push(q);drop(q)
+       }
+       nz("highpass",5400,1170,.9,.145,.4);osc("sine",2310,1350,.076,.09);
+       return
+     }
+   }
+   const now=performance.now();
+   if(now-lastThud<96)return;lastThud=now;
+   const heavy=p.o.c.width*p.o.c.height>6000*p.o.k*p.o.k;
+   nz("lowpass",heavy?510:1180,heavy?87:290,1,heavy?.21:.093,Math.min(.63,h.v/840));
+   if(heavy&&h.v>225)feedback.emit("land",mode)
+ }
  function load(){
-   s=base.surface();
+   s=base.surface();sim=carvePhysics(cv.width/s.scale,s.floor,impact);
    parts=s.parts.map(q=>{
      const o=captureLayer(s,q),inner=q.o?.cIn||images.long||images.face||images[target.extra?.[1]];
-     return {o,inner,kind:o.kind,cx:o.b.l+o.b.w/2,cy:o.b.t+o.b.h/2,x:o.b.l+o.b.w/2,y:o.b.t+o.b.h/2,r:0,fixed:true}
+     return {o,inner,layer:q.o?.layer,density:q.o?.dens,kind:o.kind,cx:o.b.l+o.b.w/2,cy:o.b.t+o.b.h/2,x:o.b.l+o.b.w/2,y:o.b.t+o.b.h/2,r:0,fixed:true}
    });
    count=0;stage="idle";age=0;path=[];hand=null;
    $("read").textContent="輪でくり抜く　端から端で斬る"
@@ -151,7 +179,7 @@ function carvedScene(base,game,host,target,images){
    const curve=mode==="carve";
    const lines=curve?[a]:mode==="claw"?clawLines([x,y],[u,v]):[[[x,y],[u,v]]];
    if(!curve&&d<5)return;
-   let hit=false,loop=false;
+   let hit=false,loop=false,collapse=false;
    for(const line of lines){
      for(const p of [...parts].reverse()){
        if(parts.length>=40)break;
@@ -167,18 +195,25 @@ function carvedScene(base,game,host,target,images){
        const out=carving.divide(p.o,l,inside,p.kind==="papers",mode==="beam",p.kind);
        if(!out)continue;
        loop||=out.loop;hit=true;
+       const active=sim.has(p);sim.remove(p);
+       if(!out.loop&&s.desk&&!p.plug)collapse=true;
        const idx=parts.indexOf(p);parts.splice(idx,1);
        for(const [i,o] of out.parts.entries()){
          const cx=o.x+o.c.width/(2*o.k),cy=o.y+o.c.height/(2*o.k),U=cx-p.cx,V=cy-p.cy;
-         const fixed=p.fixed&&i===0&&(out.loop||s.desk||o.y+o.c.height/o.k>p.o.y+p.o.c.height/p.o.k-6);
-         const plug=i>0&&out.loop;
-         const q={...p,o,cx,cy,x:p.x+c*U-sn*V,y:p.y+sn*U+c*V,fixed,plug,t:0,
-           vx:plug?49:(U>=0?1:-1)*76,vy:plug?-103:-136,spin:(U>=0?1:-1)*(plug?1.4:.82)};
-         if(fixed)parts.splice(idx,0,q);else parts.push(q)
+         const fixed=!active&&i===0&&out.loop;
+         const plug=p.plug||i>0&&out.loop;
+         const dir=Math.abs(U)>8?Math.sign(U):V<0?1:-1;
+         const base=V>0&&target.type==="cylinder"&&Math.abs(V)>Math.abs(U),top=target.type==="cylinder"&&!base;
+         const q={...p,o,cx,cy,x:p.x+c*U-sn*V,y:p.y+sn*U+c*V,fixed,plug,t:0,front:p.front||top&&!active&&Math.abs(V)>Math.abs(U),
+           vx:fixed?0:(p.vx||0)*.62+(plug?52:base?0:dir*(s.desk?48:top?207:112)),
+           vy:fixed?0:(p.vy||0)*.55-(plug?103:base?0:top?109:68),
+           spin:fixed?0:(p.spin||0)*.7+dir*(plug?1.4:base?0:top?-1.75:1.2)};
+         if(fixed)parts.splice(idx,0,q);else{parts.push(q);drop(q)}
        }
        if(out.loop)break
      }
    }
+   if(collapse)for(const p of parts)if(!sim.has(p))drop(p);
    if(hit){
      count++;host.noteSwing([x,y],[u,v]);$("read").textContent=count+" 太刀";
      if(curve)carving.pop(loop);else edgeSound(mode);
@@ -216,20 +251,15 @@ function carvedScene(base,game,host,target,images){
    if(!s)return game.step(dt);
    age+=dt;
    if(stage==="beat"&&age>=.45){feedback.emit("release",mode);perform();clear()}
-   for(const p of parts)if(!p.fixed){
-     p.t+=dt;p.vy+=990*dt;p.y+=p.vy*dt;p.x+=p.vx*dt;p.r+=p.spin*dt;
-     const foot=(Math.abs(Math.cos(p.r))*p.o.c.height+Math.abs(Math.sin(p.r))*p.o.c.width)/p.o.k*.47;
-     if(p.y+foot>=s.floor&&p.vy>0){
-       p.y=s.floor-foot;p.vy*=-.19;p.vx*=.44;p.spin*=.4;
-       if(p.vy>-38)p.fixed=true
-     }
-   }
+   for(const p of parts)if(p.plug)p.t+=dt;
+   sim.step(dt)
  }
  function render(){
    if(!s)return game.render();
    g.setTransform(s.scale,0,0,s.scale,0,0);s.paintBase(g);
    for(const p of parts){
      const o=p.o;g.save();g.translate(p.x,p.y);g.rotate(p.r);
+     if(p.front){g.shadowBlur=9;g.shadowColor='#15090480';g.shadowOffsetY=6}
      if(!p.fixed&&p.plug){
        const m=1+.21*Math.sin(Math.min(1,p.t/.55)*Math.PI);
        g.scale(m,m);g.shadowBlur=10;g.shadowColor="#160a028c";g.shadowOffsetY=8

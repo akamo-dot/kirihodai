@@ -40,6 +40,7 @@ const musou=(()=>{
  }
  function paint(c,p){
    c.save();c.translate(p.x,p.y);c.rotate(p.r);c.translate(-p.center[0],-p.center[1]);
+   if(p.front){c.shadowBlur=9;c.shadowColor='#15090480';c.shadowOffsetY=6}
    if(p.plug&&!p.rest){const f=1+.23*Math.sin(Math.PI*Math.min(1,p.life/.55));c.translate(...p.center);c.scale(f,f);c.translate(-p.center[0],-p.center[1]);c.shadowBlur=8;c.shadowColor="#15090187";c.shadowOffsetY=7}
    if(p.depth){
      const {tile,l,top}=p.patch;
@@ -111,14 +112,42 @@ const musou=(()=>{
    }
    return true
  }
+ let physics,clatter=-1;
+ function maskOf(p){
+   if(p.mask)return p.mask;
+   const orig=p.patch||{tile:assets[p.id].img,l:-p.w/2,top:-p.h/2};
+   const w=p.patch?orig.tile.width:Math.ceil(p.w*2),h=p.patch?orig.tile.height:Math.ceil(p.h*2);
+   const c=mk(w,h);c.getContext("2d").drawImage(orig.tile,0,0,w,h);
+   return carving.tile(c,orig.l,orig.top,2)
+ }
+ function falling(p){
+   const layer=p.plug?16:p.id==="plate"?8:p.front?32:2;
+   physics.add(p,maskOf(p),...p.center,layer,1|layer)
+ }
+ function impact(p,h){
+   if(p.id==="plate"&&!p.cracked&&h.v>265&&items.length<104){
+     const shards=impactSplit(maskOf(p),...p.center,p,h,g=>{g.fillStyle="#f1ede4";g.fillRect(0,0,220,220)});
+     if(shards){
+       physics.remove(p);items.splice(items.indexOf(p),1);dirty=true;
+       for(const [i,m] of shards.entries()){
+         const l=m.x,t=m.y,w=m.c.width/m.k,H=m.c.height/m.k,center=[l+w/2,t+H/2];
+         const u=center[0]-p.center[0],v=center[1]-p.center[1],c=Math.cos(p.r),s=Math.sin(p.r);
+         const child={...p,mask:m,center,rad:hyp(w,H)/2,depth:p.depth+1,x:p.x+u*c-v*s,y:p.y+u*s+v*c,
+           hull:[[l,t],[l+w,t],[l+w,t+H],[l,t+H]],patch:{tile:m.c,l,top:t},cracked:true,spilled:true,
+           vx:c*u-s*v>=0?118:-118,vy:-110,spin:i?3:-3};
+         items.push(child);falling(child)
+       }
+       if(elapsed-clatter>.09){nz("highpass",4850,1550,1,.18,.29);osc("sine",2650,1640,.096,.12);clatter=elapsed}
+       return
+     }
+   }
+   if(elapsed-clatter<.11)return;
+   clatter=elapsed;nz("lowpass",p.rad>65?520:1350,96,1,.15,Math.min(.53,h.v/880));
+   if(p.rad>70&&h.v>250)feedback.emit("land",weapon.id)
+ }
  function sculpt(p,a,x,y,dx,dy){
    const i=items.indexOf(p);if(i<0||items.length>=109)return;
-   const orig=p.patch||{tile:assets[p.id].img,l:-p.w/2,top:-p.h/2};
-   let o=p.mask;
-   if(!o){
-     const w=p.patch?orig.tile.width:Math.ceil(p.w*2),h=p.patch?orig.tile.height:Math.ceil(p.h*2);
-     const c=mk(w,h);c.getContext("2d").drawImage(orig.tile,0,0,w,h);o=carving.tile(c,orig.l,orig.top,2)
-   }
+   const o=maskOf(p);
    const index=room.materials[p.id][1];
    function interior(g,X,Y,k,w,h){
      if(typeof index==="string"){g.fillStyle=index;g.fillRect(0,0,w,h);return}
@@ -127,21 +156,25 @@ const musou=(()=>{
    }
    const out=carving.divide(o,a,interior,["paper","plate","bag"].includes(p.id),weapon.id==="beam",p.id);
    if(!out)return;
-   dirty=true;items.splice(i,1);charge(p);
+   dirty=true;physics.remove(p);items.splice(i,1);charge(p);
+   const before=items.length;
    if((!p.depth||p.opened)&&!p.spilled&&!out.loop)spill(p,x,y);
    if(weapon.id==="carve")carving.pop(out.loop);else edgeSound(weapon.id);
    feedback.emit("cut",weapon.id,dx,dy);
+   for(const a of items.slice(before))if(a.id==="plate")falling(a);
+   for(const a of items)if(!a.fixed&&a.support===p.id&&!physics.has(a)){a.support=null;falling(a)}
    const kids=[],co=Math.cos(p.r),si=Math.sin(p.r);
    for(const [j,m] of out.parts.entries()){
      if(items.length>=110||p.depth>7)break;
      const l=m.x,t=m.y,w=m.c.width/m.k,h=m.c.height/m.k;
      const center=[l+w/2,t+h/2],u=center[0]-p.center[0],v=center[1]-p.center[1];
-     const sign=j?1:-1,plug=j>0&&out.loop,fixed=p.fixed&&!j&&out.loop;
+     const high=v<0&&Math.abs(v)>Math.abs(u),side=p.x>world/2?-1:1;
+     const sign=j?1:-1,plug=p.plug||j>0&&out.loop,fixed=!plug&&p.fixed&&!j&&out.loop;
      const child={...p,mask:m,center,rad:hyp(w,h)/2,depth:p.depth+1,x:p.x+u*co-v*si,y:p.y+v*co+u*si,
-       hull:[[l,t],[l+w,t],[l+w,t+h],[l,t+h]],patch:{tile:m.c,l,top:t},plug,life:0,
-       fixed,support:fixed?p.support:null,rest:false,vx:fixed?0:plug?36:sign*97,vy:fixed?0:plug?-110:-188,
-       spin:fixed?0:sign*.87,floor:H-rnd(52,112),bounces:0,opened:out.loop?2:0,spilled:p.spilled||!out.loop||plug};
-     if(fixed)items.splice(i,0,child);else items.push(child);
+       hull:[[l,t],[l+w,t],[l+w,t+h],[l,t+h]],patch:{tile:m.c,l,top:t},plug,life:0,front:p.front||high&&p.fixed&&p.rad>98&&!out.loop,
+       fixed,support:fixed?p.support:null,rest:false,vx:fixed?0:p.vx*.42+(plug?36:high?side*Math.min(212,145+p.rad):Math.abs(u)>18?Math.sign(u)*94:-side*24),vy:fixed?0:p.vy*.38+(plug?-110:high?-Math.min(185,121+p.rad):0),
+       spin:fixed?0:p.spin*.45+(plug?.87:high?-side*1.22:sign*.48),floor:H-rnd(52,112),bounces:0,opened:out.loop?2:0,spilled:p.spilled||!out.loop||plug};
+     if(fixed)items.splice(i,0,child);else{items.push(child);falling(child)}
      kids.push(child);hand?.ignore.add(child)
    }
    if(out.loop&&!p.depth)for(const [j,id] of room.items[p.id][1].slice(0,2).entries())launchItem(id,x,y,j);
@@ -164,7 +197,7 @@ const musou=(()=>{
    if(halves.some(h=>h.length<3||area(h)<6))return;
    if(!p.depth&&p.rad>82&&halves.some(h=>area(h)<p.w*p.h*.027))return;
    if(p.rest)dirty=true;
-   items.splice(ix,1);
+   physics.remove(p);items.splice(ix,1);
    if(!p.depth)spill(p,x+(p.x-x)*.62,y+(p.y-y)*.33);
    charge(p);
    if(weapon.id==="wood")nz("lowpass",560,96,1,.17,.6);
@@ -238,9 +271,11 @@ const musou=(()=>{
      const prev=cam;cam=clamp(cam+pan*222*dt,0,world-view);
      if(prev!==cam&&hand.path)hand.path.push([cam+hand.x,hand.y]);else if(prev!==cam){scan(cam+hand.x,hand.y,pan,0);streak.push({x:cam+hand.x,y:hand.y,l:.2})}
    }
+   if(physics.step(dt,overview?null:seen))dirty=true;
    for(const p of items){
      if(p.fixed||p.rest||(!overview&&!seen(p)))continue;
      if(p.plug)p.life+=dt;
+     if(physics.has(p))continue;
      p.vy+=820*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.spin*dt;
      if(p.x<12||p.x>world-12){p.x=clamp(p.x,12,world-12);p.vx*=-.57}
      const sn=Math.sin(p.r),cs=Math.cos(p.r);
@@ -278,7 +313,7 @@ const musou=(()=>{
    while(items.length>100){
      const i=items.findIndex(p=>p.rest&&p.depth);
      if(i<0)break;
-     items.splice(i,1);dirty=true
+     physics.remove(items[i]);items.splice(i,1);dirty=true
    }
  }
  function footsteps(left){
@@ -357,7 +392,7 @@ const musou=(()=>{
    weapon=o;if(phase==="ready")$("roomMessage").textContent=o.id==="carve"?"輪でくり抜く　端から端で斬る":"なぞって開始　端まで斬ると横移動";$("roomWeapon").textContent=o.name+"　▾";gear.preview(o.id)
  }
  function reset(){
-   release();phase="ready";cam=glide=0;items=[];fx=[];streak=[];elapsed=0;refill=4;steps=10;total=combo=0;previous=-10;
+   physics=carvePhysics(world,H-61,impact);clatter=-1;release();phase="ready";cam=glide=0;items=[];fx=[];streak=[];elapsed=0;refill=4;steps=10;total=combo=0;previous=-10;
    root.classList.remove("finished");$("roomEnd").hidden=true;$("roomTools").hidden=false;
    $("roomTime").textContent="60";$("roomTime").className="";$("chain").textContent="";$("bill").textContent=cash(0);
    $("roomMessage").textContent=weapon.id==="carve"?"輪でくり抜く　端から端で斬る":"なぞって開始　端まで斬ると横移動";
@@ -396,7 +431,7 @@ const musou=(()=>{
  }
  $("musouStart").onclick=()=>enter("kitchen");
  $("roomHome").onclick=()=>{
-   ++serial;release();phase="off";root.hidden=true;items=fx=streak=[];base=baked=null;
+   ++serial;release();phase="off";physics=null;root.hidden=true;items=fx=streak=[];base=baked=null;
    canvas.width=canvas.height=1;pathA.update()
  };
  $("roomSound").onclick=()=>{$("snd").click();$("roomSound").textContent=$("snd").textContent};
