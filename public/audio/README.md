@@ -1,0 +1,10 @@
+# 効果音を差し替える
+同じフォルダに録音を置き、index.json に登録します。ファイル名は英数字、ハイフン、下線と拡張子を使います。例は次の通りです。
+
+    {
+      "wet": ["wet-1.wav", "wet-2.wav", "wet-3.wav"],
+      "click": ["click.wav"]
+    }
+
+素材キーは wet / crisp / soft / hard / hollow / ceramic / wood / straw / metal / stone / snow / rubber。動作キーは draw / click / scrape / rubble / boom / hit / miss / cue / chop / glass / thud。各1〜5個まで。録音は短く、先頭の無音を切ってください。素材音は連続で同じ音にならないように選びます。
+差し替え時には sw.js の版も更新します。登録のない音や、読み込み・デコードが間に合わない場合は合成音が鳴ります。

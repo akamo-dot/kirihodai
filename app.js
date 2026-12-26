@@ -37,19 +37,38 @@ $("em").onclick = toMenu;
 try {
   if (localStorage.getItem("kirihodai-hint")) $("hint").textContent = "";
 } catch {}
-let starting=false;
-async function launch(k){
- if(starting)return;
- audio();drawSnd();
- const needed={hard:['bomb'],setsuna:['maki'],sen:['cabbage'],spot:SPOTS.map(s=>s[0]),point:['doll']};
- const missing=(needed[k]||[]).filter(id=>!photos.has(id));
- if(missing.length){
- starting=true;$('hint').textContent='読み込み中…';
- try{await Promise.all(missing.map(ensurePhoto))}catch{$('hint').textContent='もう一度お試しください';return}finally{starting=false}
- }
- start(k);$('hint').textContent='';try{localStorage.setItem('kirihodai-hint','1')}catch{}
+let starting = false;
+async function launch(k) {
+  if (starting) return;
+  audio();
+  drawSnd();
+  const needed = {
+    hard: ["bomb"],
+    setsuna: ["maki"],
+    sen: ["cabbage"],
+    spot: SPOTS.map((s) => s[0]),
+    point: ["doll"],
+  };
+  const missing = (needed[k] || []).filter((id) => !photos.has(id));
+  if (missing.length) {
+    starting = true;
+    $("hint").textContent = "読み込み中…";
+    try {
+      await Promise.all(missing.map(ensurePhoto));
+    } catch {
+      $("hint").textContent = "もう一度お試しください";
+      return;
+    } finally {
+      starting = false;
+    }
+  }
+  start(k);
+  $("hint").textContent = "";
+  try {
+    localStorage.setItem("kirihodai-hint", "1");
+  } catch {}
 }
-$('again').onclick=()=>launch(mode);
+$("again").onclick = () => launch(mode);
 let installEvent;
 const installed = () => {
   $("install").hidden =
@@ -91,14 +110,15 @@ async function share(result) {
   const url = new URL("./", location.href).href,
     data = { url, title: "斬り放題" };
   if (result) {
-    data.text = !["normal","hard"].includes(mode)?MODES.find(q=>q[0]===mode)[1]+" "+fmt(mode,resultValue):
-      (mode==="hard"?"斬り放題 ハード ":"斬り放題 ") +
-      cnt +
-      "斬・最大" +
-      maxc +
-      "コンボ・巨体" +
-      felled.length +
-      "体";
+    data.text = !["normal", "hard"].includes(mode)
+      ? MODES.find((q) => q[0] === mode)[1] + " " + fmt(mode, resultValue)
+      : (mode === "hard" ? "斬り放題 ハード " : "斬り放題 ") +
+        cnt +
+        "斬・最大" +
+        maxc +
+        "コンボ・巨体" +
+        felled.length +
+        "体";
     if (navigator.canShare)
       try {
         const bytes = atob(cv.toDataURL().split(",")[1]);
@@ -173,7 +193,10 @@ async function boot() {
           combo,
           maxc,
           recs,
-          mode,X,Z,ranks,
+          mode,
+          X,
+          Z,
+          ranks,
           cracks,
           shards,
           cnt,
@@ -194,7 +217,7 @@ async function boot() {
       },
     };
   }
-  for(const b of $("modes").children)b.disabled=false;
+  for (const b of $("modes").children) b.disabled = false;
   warmCatalog();
   let last = performance.now();
   function loop(n) {

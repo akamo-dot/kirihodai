@@ -104,7 +104,8 @@ function beam(x0, y0, x1, y1, w, c) {
 }
 
 /* まだ大きくて危ない物は白い光。安全な大きさになると消える */
-const risky = (q) => !q.bomb&& q.a > F.danger && q.a > q.o.a * F.ratio && !q.o.hit;
+const risky = (q) =>
+  !q.bomb && q.a > F.danger && q.a > q.o.a * F.ratio && !q.o.hit;
 /* ぼかしは破片ごとに一度だけ作って使い回す */
 function glowOf(q) {
   const P = 30,
@@ -127,7 +128,7 @@ function glowOf(q) {
   b.scale(k, k);
   b.translate(P - x0 - far, P - y0);
   b.shadowOffsetX = far * k;
-  b.shadowColor = q.bomb?"#ff1030":"#fff";
+  b.shadowColor = q.bomb ? "#ff1030" : "#fff";
   b.fillStyle = "#fff";
   b.strokeStyle = "#fff";
   b.lineJoin = "round";
@@ -258,11 +259,13 @@ function render() {
     }
   }
 
-  if(state==="setsuna")drawDuel();if(state==="trial")drawTrial();g.globalAlpha = F.opacity;
-  for (const q of q0) if (!q.bomb&&!risky(q)) draw(q);
+  if (state === "setsuna") drawDuel();
+  if (state === "trial") drawTrial();
+  g.globalAlpha = F.opacity;
+  for (const q of q0) if (!q.bomb && !risky(q)) draw(q);
   g.globalAlpha = 1;
   for (const q of q0)
-    if (q.bomb||risky(q)) {
+    if (q.bomb || risky(q)) {
       rim(q);
       draw(q);
     }
@@ -366,7 +369,7 @@ function render() {
     g.stroke();
   }
   g.restore();
-  if (state !== "over"&&!X?.done&&!Z?.done&&Z?.phase!=="foul")katana();
+  if (state !== "over" && !X?.done && !Z?.done && Z?.phase !== "foul") katana();
   if (state !== "play" && state !== "giant") {
     if (flash > 0 && state !== "over") {
       g.fillStyle = "rgba(255,255,255," + Math.min(0.9, flash * 0.75) + ")";

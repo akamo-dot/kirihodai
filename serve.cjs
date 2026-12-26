@@ -6,7 +6,7 @@ http
     const file =
       new URL(req.url, "http://localhost").pathname.slice(1) || "index.html";
     if (
-      !/^(?:public\/art\/)?[\w-]+\.(html|css|js|json|webmanifest|ttf|png|webp)$/.test(
+      !/^(?:public\/(?:art|audio)\/)?[\w-]+\.(html|css|js|json|webmanifest|ttf|png|webp|wav|mp3|m4a)$/.test(
         file,
       ) ||
       !fs.existsSync(path.join(__dirname, file))
@@ -25,6 +25,9 @@ http
         ttf: "font/ttf",
         png: "image/png",
         webp: "image/webp",
+        wav: "audio/wav",
+        mp3: "audio/mpeg",
+        m4a: "audio/mp4",
       }[file.split(".")[1]],
     );
     fs.createReadStream(path.join(__dirname, file)).pipe(res);

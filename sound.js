@@ -12,6 +12,7 @@ function audio() {
   }
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
+    loadRecordings();
     const c = ac.createDynamicsCompressor();
     c.threshold.value = -14;
     c.connect(ac.destination);
@@ -95,14 +96,47 @@ function nz(
 }
 /* 音程のある音は使わない。ノイズの粒と、こすれと、重い胴鳴りで作る */
 function drawSnd() {
+  if (recording("draw")) return;
   nz("bandpass", 1800, 5200, 1.1, 0.2, 0.3, 0, false, 0.05);
   nz("highpass", 4200, 7600, 0.8, 0.13, 0.14, 0.05, false, 0.03);
 }
-function slash(n) {
+function slash(n, material = kind ? "metal" : "wet") {
+  if (recording(material)) return;
+  const [grain, body, tail, resonance] = profiles[material] || profiles.hard;
+  const jitter = rnd(0.935, 1.065);
+  nz(
+    "bandpass",
+    grain * jitter,
+    body * 1.4,
+    resonance,
+    tail,
+    0.62,
+    0,
+    false,
+    0.001,
+    true,
+  );
+  nz(
+    "lowpass",
+    body * 1.6 * jitter,
+    85,
+    0.85,
+    tail * 1.35,
+    0.59,
+    0.006,
+    false,
+    0.002,
+    true,
+  );
+  if (material === "wet" || material === "crisp")
+    nz("highpass", 2300, 850, 0.65, 0.08, 0.18, 0.026, false, 0.008);
+  if (material === "metal" || material === "ceramic")
+    nz("bandpass", 4900 * jitter, 2550, 5, 0.12, 0.5, 0.012, true, 0.001);
+
   const j = rnd(0.88, 1.14),
     big = 1 + Math.min(0.35, n * 0.02);
   /* ザ：細かい粒の連なり */
-  const m = kind ? 5 : 7;
+  const m = kind ? 4 : 5;
   for (let i = 0; i < m; i++)
     nz(
       "bandpass",
@@ -123,6 +157,7 @@ function slash(n) {
   nz("lowpass", 620 * j, 110, 0.8, 0.085, 0.85 * big, 0, false, 0.002, true);
 }
 function click() {
+  if (recording("click")) return;
   /* チャッ、カチン。響かせず、硬く短く */
   nz("bandpass", 2600, 2100, 2, 0.035, 0.4, 0, false, 0.001);
   nz("lowpass", 900, 180, 1, 0.05, 0.6, 0.0, false, 0.001, true);
@@ -136,6 +171,7 @@ function click() {
   nz("lowpass", 420, 90, 1, 0.09, 0.9, 0.055, false, 0.001, true);
 }
 function scrape(d) {
+  if (recording("scrape")) return;
   /* ズズズズ、スルスル */
   nz("bandpass", 260, 900, 0.8, d * 1.1, 0.34, 0, false, d * 0.55, true);
   nz("bandpass", 2300, 4600, 1.2, d, 0.16, 0, false, d * 0.6);
@@ -154,6 +190,7 @@ function scrape(d) {
     );
 }
 function rubble(d, v) {
+  if (recording("rubble")) return;
   /* ガラガラガラ */
   for (let t = 0; t < d; t += rnd(0.018, 0.06)) {
     const k = Math.sin(Math.PI * clamp(t / d, 0.12, 0.9));
@@ -173,7 +210,19 @@ function rubble(d, v) {
   nz("lowpass", 300, 130, 0.8, d, 0.5 * v, 0, false, d * 0.4, true);
 }
 function boomSnd(p) {
-  /* ガーン */
+  if (recording("boom")) return;
+  /* ガーン */ nz(
+    "lowpass",
+    260,
+    49,
+    1.2,
+    0.45,
+    p * 0.8,
+    0,
+    false,
+    0.002,
+    true,
+  );
   nz("highpass", 2600, 900, 0.6, 0.09, 0.8 * p, 0, false, 0.001, true);
   nz("lowpass", 4200, 70, 0.7, 1.1, 1.5 * p, 0, true, 0.002, true);
   nz("lowpass", 520, 40, 1, kind ? 3.1 : 2, 1.5 * p, 0.02, true, 0.02, true);
@@ -193,6 +242,7 @@ function boomSnd(p) {
     );
 }
 function hit(m) {
+  if (recording("hit")) return;
   if (!ac) return;
   const n = ac.currentTime;
   if (n - lastHit < 0.03) return;
@@ -216,3 +266,59 @@ const buzz = (p) => {
     navigator.vibrate?.(p);
   } catch {}
 };
+
+// 粒の中心周波数、低域、長さ、フィルターの鋭さ
+const profiles = {
+  wet: [1450, 410, 0.105, 1.3],
+  crisp: [4400, 800, 0.064, 1.1],
+  soft: [850, 230, 0.09, 0.6],
+  hard: [1650, 530, 0.108, 2.3],
+  hollow: [620, 285, 0.135, 3.5],
+  ceramic: [6200, 1400, 0.11, 4.2],
+  wood: [2200, 520, 0.075, 3],
+  straw: [5500, 1100, 0.14, 0.8],
+  metal: [3650, 650, 0.15, 3.3],
+  stone: [940, 260, 0.165, 1.1],
+  snow: [3100, 660, 0.128, 0.45],
+  rubber: [700, 350, 0.078, 4],
+};
+const samples = new Map();
+async function loadRecordings() {
+  try {
+    const manifest = await (await fetch("./public/audio/index.json")).json();
+    for (const [key, files] of Object.entries(manifest)) {
+      const bank = { clips: [], last: -1 };
+      samples.set(key, bank);
+      for (const name of files.slice(0, 5)) {
+        if (!/^[a-zA-Z0-9_-]+[.](wav|mp3|m4a)$/i.test(name)) continue;
+        try {
+          const res = await fetch("./public/audio/" + name);
+          if (res.ok)
+            bank.clips.push(await ac.decodeAudioData(await res.arrayBuffer()));
+        } catch {}
+      }
+    }
+  } catch {}
+}
+function recording(key) {
+  const bank = samples.get(key);
+  if (!ac || !bank?.clips.length) return false;
+  const n = bank.clips.length;
+  const i =
+    bank.last < 0
+      ? Math.floor(Math.random() * n)
+      : (bank.last + 1 + Math.floor(Math.random() * (n - 1))) % n;
+  const src = ac.createBufferSource();
+  src.buffer = bank.clips[i];
+  bank.last = i;
+  src.connect(master);
+  src.start();
+  return true;
+}
+document.addEventListener(
+  "pointerdown",
+  () => {
+    if (ac && ac.state !== "running") audio();
+  },
+  { passive: true },
+);
