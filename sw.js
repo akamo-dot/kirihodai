@@ -1,10 +1,11 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "13";
+  version = prefix + "14";
 const files =
   "./ index.html core.js dojo.css matter.js cylinder.js practice.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest hero.webp gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
     " ",
   );
 const gallery = [
+  ...Array.from({ length: 5 }, (_, i) => "public/art/scene" + i + ".webp"),
   "public/art/maki_skin.webp",
   "public/art/maki_face.webp",
   "public/art/maki_long.webp",

@@ -183,10 +183,56 @@ try {
   bgi =
     clamp(+localStorage.getItem("kirihodai-v1-bg") || 0, 0, BGS.length - 1) | 0;
 } catch {}
+
+let sceneImage = null,
+  sceneRequest = 0;
 function paintBg() {
-  bgc = mk(W * S * dpr, H * S * dpr);
-  const b = bgc.getContext("2d");
-  b.scale(S * dpr, S * dpr);
-  BGS[bgi][1](b);
-  $("bg").textContent = "背景 " + BGS[bgi][0];
+  const id = bgi,
+    request = ++sceneRequest;
+  const canvas = mk(W * S * dpr, H * S * dpr),
+    b = canvas.getContext("2d");
+  $("bg").textContent = "背景 " + BGS[id][0];
+  function place(img) {
+    if (request !== sceneRequest) return;
+    sceneImage = { id, img };
+    const w = canvas.width,
+      h = canvas.height;
+    const k = Math.max(w / img.width, h / img.height);
+    const x = [0.5, 0.26, 0.5, 0.68, 0.38][id];
+    b.resetTransform();
+    b.imageSmoothingQuality = "high";
+    b.drawImage(
+      img,
+      (w - img.width * k) * x,
+      (h - img.height * k) * 0.5,
+      img.width * k,
+      img.height * k,
+    );
+    const shade = b.createLinearGradient(0, 0, 0, h);
+    shade.addColorStop(0, "#06050bd4");
+    shade.addColorStop(0.14, "#08081646");
+    shade.addColorStop(0.52, "#07061222");
+    shade.addColorStop(1, "#08070ecc");
+    b.fillStyle = shade;
+    b.fillRect(0, 0, w, h);
+    bgc = canvas;
+  }
+  if (sceneImage?.id === id) {
+    place(sceneImage.img);
+    return;
+  }
+  // 通信待ちでも操作できるように既存の背景を残す。
+  if (!bgc || bgc.width !== canvas.width || bgc.height !== canvas.height) {
+    b.scale(S * dpr, S * dpr);
+    BGS[id][1](b);
+    bgc = canvas;
+  }
+  readPhoto("art/scene" + id + ".webp")
+    .then(place)
+    .catch(() => {
+      if (request !== sceneRequest) return;
+      b.setTransform(S * dpr, 0, 0, S * dpr, 0, 0);
+      BGS[id][1](b);
+      bgc = canvas;
+    });
 }
