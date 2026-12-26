@@ -143,7 +143,7 @@ function streetScene(canvas) {
     T = gl.TEXTURE_2D_ARRAY;
   gl.bindTexture(T, tex);
   const size = 512;
-  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 53);
+  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 58);
   gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -193,6 +193,31 @@ function streetScene(canvas) {
   const range = (z) => {
     ranges.push([z, data.length / 7]);
   };
+
+  // Each cuttable prop owns its geometry and contact shadow. The same
+  // position and alpha mask are used for drawing and for blade testing.
+  const props = [],
+    pictures = [],
+    poles = new Map();
+  let vertices;
+  function prop(x, z, y, w, h, id, light) {
+    const start = data.length;
+    shade(x, z - 0.19, w * 0.78, 0.41);
+    front(x, z, y, w, h, id, light);
+    props.push({ x, z, y, w, h, id, start, end: data.length });
+  }
+  function cut(p) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    function erase(from, to) {
+      gl.bufferSubData(gl.ARRAY_BUFFER, from * 4, new Float32Array(to - from));
+    }
+    erase(p.start, p.end);
+    if (p.previous) erase(p.previous.wire, p.previous.end);
+  }
+  function reset() {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, vertices);
+  }
   function block(z, j, s) {
     const i = j + (s > 0 ? 7 : 0),
       v = rand(i + 51),
@@ -294,48 +319,56 @@ function streetScene(canvas) {
       }
       front(b + s * 0.085, z, 0.11, 0.17, H, m, 0.56, [0, 0, 0.07, 1]);
     }
-    if (scene === 1 || (scene === 3 && v > 0.4)) {
-      const p = z + 1.2 + v * 4;
-      front(
-        x - s * 0.47,
-        p,
-        2.22,
-        0.87,
-        1.17,
-        id,
-        1.15,
-        [0.21, 0.45, 0.33, 0.61],
-      );
-      wall(
-        x - 0.9 * s,
-        p,
-        p + 0.11,
-        2.22,
-        1.17,
-        id,
-        0.59,
-        [0.16, 0.45, 0.18, 0.61],
-      );
-    }
-    const deco = 44 + scene + ((j + (s > 0 ? 1 : 0)) % 2 ? 4 : 0);
-    const dp = z + 1.13 + v2 * 3.45,
-      dh = [1.05, 1.72, 1.02, 0.83, 1.08, 1.1, 1.1, 4.2][deco - 44];
-    const dw = [1.09, 0.68, 1.4, 1.35, 1.1, 0.75, 1.06, 0.76][deco - 44];
-    shade(s * 3.2, dp - 0.24, dw * 0.78, 0.42);
-    front(s * 3.19, dp, 0.113, dw, dh, deco, light);
-    if (scene === 0 && v > 0.62)
-      front(s * 3.35, dp + 1, 0.12, 0.75, 0.72, 48, light * 0.9);
-    if (scene === 1 && v2 > 0.44) {
-      const far = z + 6.11;
-      front(3.51 * s, far, 0.127, 0.72, 0.74, 48, 0.96);
-      shade(3.49 * s, far - 0.19, 0.54, 0.42);
-    }
+
+    let deco = 44 + scene + ((j + (s > 0 ? 1 : 0)) % 2 ? 4 : 0);
+    let dp = z + 1.13 + v2 * 3.45;
+    const crossing = Math.round((z + 4 + 8) / 125) * 125 - 8;
+    // The light faces approaching traffic across the zebra crossing.
+    const station = crossing + (s > 0 ? 3.6 : -7.2);
+    if (station >= z && station < z + 8) {
+      dp = station;
+      deco = s > 0 ? 54 : 55;
+    } else if (
+      (s > 0 && [9, 21, 28, 49, 58].includes(j)) ||
+      (s < 0 && [5, 17, 26, 52, 60].includes(j))
+    )
+      deco = 53;
+    else if (j % 13 === 3 && s < 0 && scene !== 2) deco = 56;
+    else if (j % 11 === 7 && s > 0 && scene === 0) deco = 57;
+    else if (scene === 1 && v > 0.65) deco = 49;
+    else if (scene === 0 && v > 0.76) deco = 51;
+    const high = [
+      1.05, 1.72, 1.02, 0.83, 1.08, 1.1, 1.1, 4.2, 8, 1.9, 4.35, 2.4, 1.4, 2.6,
+    ][deco - 44];
+    const wide = (high * pictures[deco].width) / pictures[deco].height;
+    const nearest =
+      Math.round((dp - (s > 0 ? 11 : 4)) / 16) * 16 + (s > 0 ? 11 : 4);
+    if (Math.abs(dp - nearest) < 1.32)
+      dp = nearest + (dp < nearest ? -1.34 : 1.34);
+    prop(
+      s * (deco === 54 ? 2.86 : deco === 55 ? 2.88 : deco === 53 ? 3.4 : 3.22),
+      dp,
+      0.12,
+      wide,
+      high,
+      deco,
+      light,
+    );
+    if (
+      scene === 1 &&
+      v2 > 0.44 &&
+      deco !== 53 &&
+      Math.abs(z + 6.11 - dp) > 1.4
+    )
+      prop(s * 3.45, z + 6.11, 0.12, 0.72, 0.74, 48, 0.96);
     if (j % 2 === 0) {
       const a = z + 4 + (s > 0 ? 7 : 0);
       const X = s * 2.83;
       // Reference plane z+4 also passes through the centre of the facade bay.
+      const start = data.length;
       front(X, a, 0, 2.06, 8, 52, light * 0.79);
       shade(X, a - 0.09, 0.28, 0.21);
+      const wire = data.length;
       for (const [offset, Y] of [
         [-0.83, 7.76],
         [0.83, 7.76],
@@ -357,6 +390,20 @@ function streetScene(canvas) {
           );
         }
       }
+      const pole = {
+        x: X,
+        z: a,
+        y: 0,
+        w: 2.06,
+        h: 8,
+        id: 52,
+        start,
+        wire,
+        end: data.length,
+        previous: poles.get(s),
+      };
+      poles.set(s, pole);
+      props.push(pole);
     }
   }
   function build() {
@@ -413,7 +460,9 @@ function streetScene(canvas) {
     }
     range(632);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    vertices = new Float32Array(data);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+    props.sort((a, b) => a.z - b.z);
     for (const [i, n, off] of [
       [0, 3, 0],
       [1, 3, 12],
@@ -486,6 +535,11 @@ function streetScene(canvas) {
       ...Array.from({ length: 4 }, (_, i) => "side" + i),
       ...Array.from({ length: 4 }, (_, i) => "view" + (44 + i)),
       "r001_out",
+      "r004_mid",
+      "r014_mid",
+      "r005_mid",
+      "r002_mid",
+      "r006_mid",
     ];
     const c = document.createElement("canvas");
     c.width = c.height = size;
@@ -495,6 +549,7 @@ function streetScene(canvas) {
       while (n < files.length) {
         const j = n++,
           im = await image(files[j]);
+        if (j >= 44) pictures[j] = im;
         g.clearRect(0, 0, size, size);
         g.drawImage(im, 0, 0, size, size);
         gl.texSubImage3D(
@@ -516,5 +571,5 @@ function streetScene(canvas) {
     gl.generateMipmap(T);
     build();
   }
-  return { load, draw };
+  return { load, draw, props, pictures, cut, reset };
 }

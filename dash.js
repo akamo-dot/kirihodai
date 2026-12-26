@@ -566,23 +566,29 @@
         return await decode(url.href);
       } catch (error) {
         if (attempt >= 2) throw error;
-        await new Promise(resolve => setTimeout(resolve, 350 * 3 ** attempt));
+        await new Promise((resolve) => setTimeout(resolve, 350 * 3 ** attempt));
       }
     }
   }
-  const jsonAsset = path => retryAsset(path, async url => {
-    const res = await fetch(url);
-    if (!res.ok) throw Error(String(res.status));
-    return res.json();
-  });
-  const image = async (name) => {
-    const im = await retryAsset("./city/" + name + ".webp?run=2", async url => {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      return img;
+  const jsonAsset = (path) =>
+    retryAsset(path, async (url) => {
+      const res = await fetch(url);
+      if (!res.ok) throw Error(String(res.status));
+      return res.json();
     });
-    if (phase === "load") $("go").textContent = "準備中　" + Math.floor((++loaded / 122) * 100) + "%";
+  const image = async (name) => {
+    const im = await retryAsset(
+      "./city/" + name + ".webp?run=2",
+      async (url) => {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        return img;
+      },
+    );
+    if (phase === "load")
+      $("go").textContent =
+        "準備中　" + Math.floor((++loaded / 131) * 100) + "%";
     return im;
   };
   async function art() {
@@ -631,11 +637,82 @@
     await Promise.all([
       world.load(image),
       jsonAsset("./city/blade.json")
-        .then((a) => (SMP.katana = a)).catch(() => {}),
+        .then((a) => (SMP.katana = a))
+        .catch(() => {}),
       ...Array.from({ length: 2 }, async () => {
         while (tasks.length) await tasks.shift()();
       }),
     ]);
+  }
+
+  // Only the hit silhouettes close to the runner enter the blade simulation.
+  // Intact props remain in the depth-tested street; fragments use the normal blade.
+  let sideCursor = 0,
+    focusRow = -1;
+  const cleared = new Set();
+  async function prepareSides() {
+    const inside = await Promise.all(
+      [0, 1, 2, 3].map((i) => image("section" + i)),
+    );
+    const templates = [
+      "vase",
+      "signal",
+      "barrier",
+      "vase",
+      "vase",
+      "wood",
+      "barrier",
+      "pole",
+      "pole",
+      "vend",
+      "signal",
+      "sign",
+      "post",
+      "mirror",
+    ];
+    const textures = [0, 2, 3, 0, 0, null, 3, 1];
+    for (const p of world.props) {
+      const tex = world.pictures[p.id],
+        index = p.id - 44,
+        key = "curb" + p.id + "_" + p.h;
+      p.key = key;
+      if (DEF[key]) continue;
+      const base = DEF[templates[index]],
+        w = p.w,
+        h = p.h,
+        c = document.createElement("canvas");
+      c.width = Math.ceil(w * PM);
+      c.height = Math.ceil(h * PM);
+      const b = c.getContext("2d");
+      b.drawImage(tex, 0, 0, c.width, c.height);
+      DEF[key] = {
+        ...base,
+        w,
+        h,
+        it: inside[textures[index]] || base.it,
+        far: tex,
+        al: {
+          w: c.width,
+          h: c.height,
+          d: b.getImageData(0, 0, c.width, c.height).data,
+        },
+        b: [-w / 2, -h, w / 2, 0],
+        P: box(w, h),
+      };
+      if (index === 7)
+        Object.assign(DEF[key], { mat: "metal", out: "spark2", elec: true });
+      TEX[key] = [tex];
+    }
+  }
+  function addSides(prev) {
+    while (
+      sideCursor < world.props.length &&
+      world.props[sideCursor].z <= dist + 26
+    ) {
+      const p = world.props[sideCursor++];
+      if (p.z - prev < 1 || cleared.has(p)) continue;
+      items.push(make(p.key, p.x, p.z - prev, { side: p, y: -p.y }));
+    }
   }
   const PM = 140;
   function bake(q) {
@@ -757,6 +834,10 @@
       return k;
     };
     items.splice(i, 1, mk(lo, false), mk(up, true));
+    if (first && q.side) {
+      world.cut(q.side);
+      cleared.add(q.side);
+    }
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     burst(q, m, first, dir);
     if (q.grp && first)
@@ -1032,7 +1113,7 @@
     if (mode === 1 && !over) {
       const b = DEF[q.n].big || 0;
       if (b) {
-        stopT = b === 2 ? 0.09 : 0.04;
+        if (!q.side) stopT = b === 2 ? 0.09 : 0.04;
         osc("sine", 186, 69, 0.097, 0.65);
       }
       if (b === 2) {
@@ -1057,7 +1138,7 @@
     combo++;
     comboT = 1.4;
     strokeN++;
-    shake = Math.max(shake, mode ? 6 : 3);
+    shake = Math.max(shake, q.side ? 2 : mode ? 6 : 3);
     if (mode > 0) {
       speed = dist < 100 ? speed : Math.min(17, speed + 0.14);
       if (q.n !== "cone") flash = Math.max(flash, calm ? 0 : 0.1);
@@ -1124,6 +1205,10 @@
     chosen = shield = 0;
     mask = big = null;
     next = 0;
+    sideCursor = 0;
+    focusRow = -1;
+    cleared.clear();
+    world.reset();
     prefetch(0);
     $("quit").hidden = false;
 
@@ -1153,55 +1238,49 @@
     $("place").textContent = ZONE[zone];
   }
   const zoneAt = (d) => Math.min(3, Math.floor(d / 125));
-  // Each row has a camera station and a set of staggered targets, never scenery.
+
+  // Absolute stations in metres. The first number after a name is lateral
+  // placement, the second is its longitudinal offset in the group.
   const waves = [
-    [0, "post"],
-    [16.5, "sign"],
-    [33, "pants"],
-    [49.5, "bike"],
-    [66, "vase"],
-    [82.5, "cone"],
-    [100, "post"],
-    [118, "mirror bucket"],
-    [136, "vend"],
-    [154, "flyer boxes"],
-    [174, "car"],
-    [193, "pants test"],
-    [211, "bike sign"],
-    [229, "flyer"],
-    [251, "cone drum"],
-    [270, "wood barrier bucket"],
-    [291, "pole sign"],
-    [312, "truck cone"],
-    [333, "drum wood test"],
-    [354, "barrier bike"],
-    [374, "boxes vase signal"],
-    [403, "cone post bike flyer"],
-    [425, "arch bucket test sign boxes"],
-    [448, "car mirror cone vend"],
-    [470, "drum truck flyer pants bucket"],
-  ].map(([at, s]) => [at, s.split(" ")]);
-  function releaseRow(row, adv) {
-    const [at, names] = row;
-    const air = ["flyer", "test", "pants", "bucket", "vase"];
-    names.forEach((n, i) => {
-      // The runner can pass small, peripheral targets without losing a heart.
-      const lateral = {
-        33: 0.32,
-        49.5: -0.87,
-        66: 0.81,
-        82.5: -0.91,
-        118: -0.16,
-        154: 0.25,
-        211: -0.27,
-      };
-      const x =
-        (i - (names.length - 1) / 2) * (names.length > 3 ? 0.82 : 1.19) +
-        (lateral[at] ?? 0);
-      const z = at - dist + adv + (at < 100 ? 15.6 : 16) + i * 1.06;
-      if (air.includes(n)) thrown(n, z, { x });
-      else items.push(make(n, x, z));
+    [31, "car:-.44"],
+    [47.5, "bike:.56"],
+    [64, "pants:.28"],
+    [80.5, "car:.76"],
+    [97, "bike:-.79"],
+    [114, "bike:.51 flyer:-.94:3"],
+    [133, "car:-.62"],
+    [151, "bike:1.15 test:-.52:4"],
+    [170, "car:.5 flyer:-1.55:3"],
+    [190, "bike:-.25"],
+    [207, "bike:1.23 car:-.88:4"],
+    [230, "test:.6 flyer:-.87:3"],
+    [256, "cone:1.76 truck:.37:5"],
+    [275, "drum:-1.93 cone:-1.45:2 bike:.74:5"],
+    [296, "wood:1.54 drum:.65:2.6 cone:1.86:5"],
+    [316, "truck:-.46 cone:1.46:2"],
+    [338, "cone:-.74 drum:-1.65:2.4 bike:.6:4"],
+    [357, "wood:1.94 cone:1.34:3 bucket:1.87:5"],
+    [379, "bike:-.98 car:.94:5"],
+    [407, "car:-.87 bike:1.15:2 flyer:-.43:5 test:.67:8"],
+    [431, "truck:.46 bike:-1.41:3 flyer:-.65:6 pants:.91:8 test:.1:10"],
+    [455, "bike:.41 car:-.86:4 bike:1.47:6 test:-1.44:8"],
+    [478, "car:.82 bike:-1.08:3 flyer:-.45:5 test:.69:7 bike:-.2:10"],
+  ].map(([at, s]) => {
+    const entries = s.split(" ").map((v) => {
+      const [n, x, z = 0] = v.split(":");
+      return { n, x: +x, z: +z };
     });
+    return [at, entries.map((v) => v.n), entries];
+  });
+  function releaseRow([at, , entries], prev) {
+    for (const { n, x, z } of entries) {
+      const depth = at + z - prev;
+      if (["flyer", "test", "pants"].includes(n)) thrown(n, depth, { x });
+      else
+        items.push(
+          make(n, x, depth, { fixed: !["car", "bike", "truck"].includes(n) }),
+        );
+    }
   }
   const perks = [
     ["二の太刀", "ひと振りにもう一筋、刃が走る"],
@@ -1377,9 +1456,15 @@
     const adv = over ? 0 : Math.min(speed * dt, (chosen + 1) * 250 - dist);
     const prev = dist;
     dist += adv;
-    while (!over && next < waves.length && dist >= waves[next][0]) {
-      releaseRow(waves[next++], adv);
-      prefetch(next - 1);
+
+    if (!over) {
+      addSides(prev);
+      while (next < waves.length && waves[next][0] <= dist + 46)
+        releaseRow(waves[next++], prev);
+      if (focusRow < 0 || dist > waves[focusRow][0] + 5) {
+        focusRow = Math.min(waves.length - 1, focusRow + 1);
+        if (focusRow < waves.length - 1) prefetch(focusRow);
+      }
     }
     if (
       Math.floor((prev + 13) / 16) !== Math.floor((dist + 13) / 16) ||
@@ -1395,12 +1480,8 @@
       stepN = dist;
       nz("lowpass", 190, 70, 1, 0.05, 0.28, 0, false, 0.002, true);
     }
-    cam.y = calm
-      ? 0
-      : Math.sin(dist * 1.15) * 0.052 + Math.sin(dist * 2.3) * 0.009;
-    cam.x = calm
-      ? 0
-      : Math.sin(dist * 0.575) * 0.056 + Math.sin(dist * 0.19) * 0.079;
+    cam.y = 0;
+    cam.x = calm ? 0 : Math.sin(dist * 0.14) * 0.035;
     $("num").textContent = Math.floor(dist) + " m";
     $("bar").value = dist;
     if (!over && dist >= (chosen + 1) * 250) {
@@ -1581,7 +1662,8 @@
     const adv = advance(dt);
     if (skills[5])
       for (const q of items)
-        if (!q.cut && !q.side && !q.fl) q.X *= Math.exp(-dt * 0.42 * skills[5]);
+        if (!q.cut && !q.side && !q.fixed && !q.fl)
+          q.X *= Math.exp(-dt * 0.42 * skills[5]);
     chain();
     for (const q of items) {
       if (q.life) {
@@ -1828,7 +1910,7 @@
     const k = sc(q.z),
       al = q.life
         ? Math.pow(clamp((q.life - q.age) / (q.life - 0.115), 0, 1), 1.5)
-        : clamp((q.z - 0.5) / 0.7, 0, 1) * clamp((48 - q.z) / 9, 0, 1);
+        : clamp((q.z - 0.5) / 0.7, 0, 1) * clamp((46 - q.z) / 19, 0, 1);
     if (al <= 0) return;
     const p = toS(q.X + q.c[0] + q.x, q.c[1] + q.y, q.z),
       d = DEF[q.n];
@@ -1850,7 +1932,7 @@
     g.clearRect(0, 0, W, H);
     const sh = calm ? 0 : shake * 0.42,
       sx = rnd(-sh, sh),
-      sy = rnd(-sh, sh);
+      sy = 0;
     const { tint, haze } = world.draw(
       dist,
       W,
@@ -1869,6 +1951,7 @@
     const m = mode < 0 ? lastM : mode;
     lastM = m;
     for (const q of items) {
+      if (q.side && !q.cut) continue;
       if (!q.cut) {
         const [x, y] = toS(q.X, 0, q.z),
           k = sc(q.z),
@@ -1880,12 +1963,14 @@
           g.save();
           g.translate(x, y);
           g.transform(k, 0, -k * 0.51, k * Math.min(0.25, 1.45 / q.z), 0, 0);
-          g.globalAlpha = 0.32 * clamp(q.z - 0.5, 0, 1);
+          g.globalAlpha =
+            0.32 * clamp(q.z - 0.5, 0, 1) * clamp((46 - q.z) / 19, 0, 1);
           g.drawImage(d.shadow, -d.w * 0.5, -d.h, d.w, d.h);
           g.restore();
         }
         g.translate(x + k * 0.03, y);
         g.scale((w * 0.75 + 0.14) * k, Math.min(0.3, w * 0.2) * k);
+        g.globalAlpha = clamp((46 - q.z) / 19, 0, 1);
         const v = g.createRadialGradient(0, 0, 0, 0, 0, 1);
         v.addColorStop(0, q.fl ? "#11101857" : "#0e0e18c7");
         v.addColorStop(1, "#15131d00");
@@ -2052,6 +2137,7 @@
   });
   $("street").addEventListener("webglcontextrestored", async () => {
     try {
+      const old = world;
       world = streetScene($("street"));
       await world.load(async (name) => {
         const im = new Image();
@@ -2059,6 +2145,15 @@
         await im.decode();
         return im;
       });
+      await prepareSides();
+      const remap = (p) => world.props[old.props.indexOf(p)];
+      for (const q of items) if (q.side) q.side = remap(q.side);
+      const past = Array.from(cleared, remap);
+      cleared.clear();
+      for (const p of past) {
+        world.cut(p);
+        cleared.add(p);
+      }
       render();
     } catch (e) {
       console.error(e);
@@ -2070,6 +2165,7 @@
     if (phase !== "load") render();
   });
   art()
+    .then(prepareSides)
     .then(() => {
       prefetch(0);
       phase = "title";
@@ -2082,7 +2178,8 @@
     .catch((e) => {
       console.error(e);
       phase = "failed";
-      $("sub").textContent = "読み込めませんでした。通信状態を確認して再度お試しください。";
+      $("sub").textContent =
+        "読み込めませんでした。通信状態を確認して再度お試しください。";
       $("go").textContent = "再読み込み";
       $("go").disabled = false;
       $("go").onclick = () => location.reload();
