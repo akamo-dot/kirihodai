@@ -32,6 +32,7 @@ function hitSeg(q, a, b) {
 }
 function pt(x, y) {
   const s = stroke;
+  if(mode==="normal"&&state==="play")actions.sever(s.pts.at(-1),[x,y]);
   s.pts.push([x, y]);
   if (s.pts.length > 60) s.pts.splice(0, 30);
   if (!s.dir && hyp(x - s.a[0], y - s.a[1]) > 14)
@@ -204,7 +205,7 @@ function sheathe(h, n) {
     [
       t + F.burstDelay,
       () => {
-        const l = q0.filter((q) => q.hold === h);
+        const l = q0.filter((q) => q.hold === h && !q.fade);
         if (!l.length) return;
         let k = 0;
         for (const q of l)

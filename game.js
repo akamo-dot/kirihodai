@@ -63,6 +63,7 @@ try {
   if (Number.isFinite(hard?.n)) recs.hard = hard;
 } catch {}
 function clean() {
+  actions.reset();
   feedback.emit("reset");
   brand.reset();
   blades.stop();
@@ -196,6 +197,7 @@ function toss(k, x, y, vx, vy, z = 1) {
     p = k === "bldg" ? (Math.random() * 4) | 0 : 0,
     o = {
       photo: photos.get(k),
+      deepFace:mode==="normal",
       t: k,
       w,
       h,
@@ -344,7 +346,7 @@ const inside = (q, x, y) => {
   if (q.giant)
     return opaque(q.o, x - q.x, y - q.y) && inP(q.hull, x - q.x, y - q.y);
   if (hyp(x - q.x, y - q.y) > q.rad) return false;
-  const [u, v] = q.bomb
+  const [u, v] = q.air ? loc(q,q.x+(x-q.x)/(1-.45*clamp((t-q.born)/q.fade,0,1)),q.y+(y-q.y)/(1-.69*clamp((t-q.born)/q.fade,0,1))) : q.bomb
     ? loc(q, q.x + (x - q.x) / 0.8, q.y + (y - q.y) / 0.8)
     : loc(q, x, y);
   return opaque(q.o, u, v) && inP(q.p, u, v);
@@ -377,7 +379,7 @@ function tally(n) {
   }
   bump = 1;
   if (state === "play" && !R) {
-    if (!got) queueGiant();
+    if (!got && mode!=="normal") queueGiant();
     got += n;
   }
 }
@@ -427,9 +429,15 @@ function cutPiece(q, A, B) {
     pop(q, 6);
     return true;
   }
-  const a = loc(q, ...A),
-    b = loc(q, ...B),
-    nx = -(b[1] - a[1]) / L,
+  const a = loc(q, ...A), b = loc(q, ...B);
+  if(q.air){
+    const u=clamp((t-q.born)/q.fade,0,1);
+    for(const p of [a,b]){
+      p[0]=q.c[0]+(p[0]-q.c[0])/(1-.45*u);
+      p[1]=q.c[1]+(p[1]-q.c[1])/(1-.69*u);
+    }
+  }
+  const nx = -(b[1] - a[1]) / L,
     ny = (b[0] - a[0]) / L,
     [P, Q] = split(q.p, a[0], a[1], nx, ny);
   if (P.length < 3 || Q.length < 3 || area(P) < 40 || area(Q) < 40)
@@ -440,6 +448,7 @@ function cutPiece(q, A, B) {
     sn = Math.sin(q.r);
   feedback.emit("cut", gear.id, dx, dy);
 
+  const kids=[];
   const children = q.planes ? q.o.tube.divide(q, a, b) : null;
   for (const [p, s] of [
     [P, 1],
@@ -468,7 +477,9 @@ function cutPiece(q, A, B) {
     m.w = q.w * 0.4 + s * rnd(F.spinMin, F.spinMax);
     if (q.o.t==="koma") m.w=s*8;
     m.hold = hold;
+    kids.push(m);
   }
+  if(mode==="normal")actions.after(q,kids);
   for (let i = 0; i < 7; i++) {
     const k = rnd(0, L);
     fx.push({
@@ -763,6 +774,7 @@ function drawEnd() {
 function step(dt) {
   t += dt;
   st += dt;
+  if(mode==="normal"||mode==="point")actions.tick(dt);
   spark = Math.max(0, spark - dt * 3.4);
   flash = Math.max(0, flash - dt * 4.5);
   bump *= Math.exp(-9 * dt);
@@ -814,12 +826,13 @@ function step(dt) {
   if (state === "play") {
     nextS -= k;
     if (nextS <= 0) {
-      nextS = wave() * Math.max(0.62, 1 - lv * 0.07);
+      nextS = mode==="normal"?actions.spawn():wave() * Math.max(0.62, 1 - lv * 0.07);
       if (first && cnt === 0) nextS = 2.4;
     }
-    if (got >= need && !later.some((l) => !l[2])) giant();
+    if (mode!=="normal" && got >= need && !later.some((l) => !l[2])) giant();
   }
   for (const q of [...q0]) {
+    if(mode==="normal"&&state==="play"&&actions.move(q,k))continue;
     q.vy += F.gravity * k;
     q.x += q.vx * k;
     q.y += q.vy * k;
@@ -828,7 +841,7 @@ function step(dt) {
       if (!q.bomb) arrivalSound(q.rad / 76);
     }
     q.r += q.w * k;
-    if (q.gen > 0) {
+    if (q.gen > 0 && (!q.fade||q.bounce)) {
       if ((q.x < 14 && q.vx < 0) || (q.x > W - 14 && q.vx > 0)) q.vx *= -0.5;
     }
     if (q.y + q.rad * 0.5 > GY && q.vy > 0) {

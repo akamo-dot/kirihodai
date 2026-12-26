@@ -1,7 +1,7 @@
 "use strict";
 /* ---------- 斬り放題：時間が止まり、巨大な物が現れる ---------- */
 function giant() {
-  const k = giantId(),
+  const k = mode==="normal"?actions.giant:giantId(),
     [w0, h0] = KIND[k],
     z = Math.min((W * F.width) / w0, (H - 250) / h0),
     w = w0 * z,
@@ -219,7 +219,7 @@ function giantStep(dt) {
         life++;
         cracks.pop();
       }
-      nextS = 0.1;
+      nextS = mode==="normal"?.85:.1;
       hold++;
     }
   }

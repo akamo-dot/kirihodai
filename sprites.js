@@ -103,7 +103,7 @@ function exposeFace(b,o,a,d,L,nx,ny,width) {
     const len=(i-start)*step,x=a[0]+tx*start*step,y=a[1]+ty*start*step;
     start=-1;
     if(len<3)continue;
-    const depth=Math.min(width,len*.071);
+    const depth=Math.min(width,len*(o.deepFace?.137:.071));
     b.save();
     b.beginPath();
     cutLens(b,x,y,tx*len,ty*len,nx*depth,ny*depth);
@@ -166,9 +166,9 @@ function sprite(o, p, inn, edge) {
   b.drawImage(o.tex[inn && o.tex[1] ? 1 : 0], 0, 0, o.w, o.h);
   if ((edge === true || (edge === 2 && o.photo)) && !inn && o.tex[1]) {
     const w = clamp(
-        Math.sqrt(area(p)) * (edge === 2 ? 0.18 : 0.1),
+        Math.sqrt(area(p)) * (edge === 2 || o.deepFace ? 0.18 : 0.1),
         2,
-        edge === 2 ? 16 : 8,
+        edge === 2 || o.deepFace ? 16 : 8,
       ),
       C = cen(p),
       l = [];

@@ -47,7 +47,7 @@ function ensurePhoto(id) {
     );
   return loading.get(id);
 }
-async function decodePhoto(item) {
+async function decodePhoto(item,pair) {
   if (item.shape === "cylinder") {
     const names = [
       "skin",
@@ -93,15 +93,15 @@ async function decodePhoto(item) {
     });
     return;
   }
-  const front = readPhoto(item.out);
+  const front = pair?.[0] || readPhoto(item.out);
   const tex = await Promise.all([
     front,
-    item.in === item.out ? front : readPhoto(item.in),
+    pair?.[1] || (item.in === item.out ? front : readPhoto(item.in)),
   ]);
   // 表の寸法は上限。見た目と当たり判定は同じ原画から等倍率で縮小する。
   const [iw, ih] = item.sourceSize ?? [
-      tex[0].naturalWidth,
-      tex[0].naturalHeight,
+      tex[0].naturalWidth || tex[0].width,
+      tex[0].naturalHeight || tex[0].height,
     ],
     scale = Math.min(item.w / iw, item.h / ih),
     w = Math.round(iw * scale),
@@ -152,7 +152,6 @@ async function warmCatalog() {
     "bomb",
     "maki",
     "cabbage",
-    "training",
     "melon",
     "tv",
     "rock",

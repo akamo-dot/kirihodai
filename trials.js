@@ -64,124 +64,6 @@ function drawGuide(q) {
   }
   g.restore();
 }
-// 急所斬り。マネキンの原画に対する比率で、1〜5個の的を置く。
-function planTargets(q){
-  const {w,h}=q.o;
-  const layouts=[
-    [[.5,.33]], [[.39,.605]],
-    [[.337,.207],[.664,.207]], [[.327,.702],[.626,.579]],
-    [[.27,.29],[.5,.39],[.73,.49]], [[.35,.215],[.5,.39],[.65,.565]],
-    [[.34,.213],[.66,.213],[.32,.725],[.68,.725]],
-    [[.33,.2],[.64,.22],[.34,.68],[.625,.585]],
-    [[.34,.215],[.66,.215],[.5,.415],[.36,.615],[.64,.615]],
-    [[.33,.224],[.656,.195],[.5,.375],[.315,.72],[.67,.68]]
-  ];
-  const idx=q.n<layouts.length?q.n:6+((q.n+Math.floor(q.n/4))%4);
-  const flip=Math.random()<.5;
-  q.targets=layouts[idx].map(([u,v])=>{
-    const y=h*v,x=w*(flip?1-u:u);
-    // Snap to the closest opaque pixel if a preset falls in a gap.
-    for(let d=0;d<w/2;d++)for(const sign of [-1,1]){
-      const px=x+d*sign;
-      if(opaque(q.o,px,y))return {x:px,y,hit:false};
-    }
-    return {x,y,hit:false}
-  });
-  q.radius=Math.max(17,Math.min(h*.046,25)-Math.min(6,q.n*.55));
-  q.cuts=[];q.attempts=0;q.tip=null;
-}
-function drawPoints(q){
-  g.save();g.translate(q.x,q.y);
-  for(const [i,a] of q.targets.entries()){
-    const cut=a.cut||stroke?.near?.[i];
-    if(cut?.lit){
-      const {x,y,dx,dy}=cut,l=q.radius+9;
-      beam(x-dx*l,y-dy*l,x+dx*l,y+dy*l,5,"#112842");
-      beam(x-dx*l,y-dy*l,x+dx*l,y+dy*l,2.6,"#a0fbff");
-      continue
-    }
-    if(a.hit)continue;
-    const r=q.radius,pulse=calm?1:1+.075*Math.sin(t*5);
-    g.save();g.translate(a.x,a.y);
-    const glow=g.createRadialGradient(0,0,0,0,0,r*1.64*pulse);
-    glow.addColorStop(0,"#ffedd9");glow.addColorStop(.18,"#ff5442");
-    glow.addColorStop(.42,"#fa0714");glow.addColorStop(.62,"#cc0014bd");
-    glow.addColorStop(1,"#ff001000");
-    g.fillStyle=glow;g.fillRect(-2*r,-2*r,4*r,4*r);
-    for(const [size,col,lw] of [[1,"#750014ba",3],[1,"#ffe7ca",1.35],[.5,"#fff3d5",1.4]]){
-      g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.arc(0,0,r*size,0,TAU);g.stroke()
-    }
-    g.fillStyle="#fffced";g.beginPath();g.arc(0,0,3.3,0,TAU);g.fill();
-    g.restore()
-  }
-  g.restore()
-}
-function targetStroke(q,s,x,y){
-  if(s.finished)return;
-  if(!s.near){s.near=[];s.travel=0}
-  const ax=s.prevX??x,ay=s.prevY??y,dx=x-ax,dy=y-ay,len=hyp(dx,dy);
-  s.prevX=x;s.prevY=y;
-  if(!len)return;
-  s.travel+=len;
-  q.tip={x,y,angle:Math.atan2(dy,dx),time:t};
-  let clear=true;
-  for(let i=0;i<q.targets.length;i++){
-    const a=q.targets[i];
-    if(a.hit)continue;
-    const px=q.x+a.x-ax,py=q.y+a.y-ay;
-    const u=clamp((px*dx+py*dy)/(len*len),0,1);
-    const d=hyp(px-u*dx,py-u*dy);
-    let best=s.near[i];
-    if(d<=q.radius+2&&(!best||d<best.error)){
-      best=s.near[i]={error:d,x:ax+dx*u-q.x,y:ay+dy*u-q.y,dx:dx/len,dy:dy/len,lit:best?.lit};
-    }
-    if(best&&!best.lit&&s.travel>=7){
-      best.lit=true;
-      slash();feedback.emit("cut",gear.id,best.dx,best.dy);
-      marks.push({x:q.x+best.x,y:q.y+best.y,dx:best.dx,dy:best.dy,l:q.radius+30,t:0});
-    }
-    if(!best?.lit||hyp(px-dx,py-dy)<q.radius+4)clear=false
-  }
-  if(clear)finishTargets(q,s)
-}
-// Use the same closest finger segment for contact, scoring and the actual cut.
-function finishTargets(q,s){
-  if(!s?.near||s.finished||s.travel<7)return;
-  s.finished=true;
-  const hits=q.targets.map((a,i)=>a.hit?null:s.near[i]).filter(b=>b?.lit);
-  if(!hits.length&&s.travel<18)return;
-  q.attempts++;q.swings++;q.t=0;
-  if(!hits.length){
-    life--;clangT();q.note="ミス　残り"+life+"回";
-    if(!life){q.over=true;q.phase="miss"}
-    return
-  }
-  let points=0;
-  for(let i=0;i<q.targets.length;i++){
-    const a=q.targets[i],cut=s.near[i];
-    if(a.hit||!cut?.lit)continue;
-    const accuracy=clamp(1-cut.error/q.radius,0,1);
-    points+=Math.round(20+80*accuracy);q.precision+=accuracy;
-    q.hits++;a.hit=true;a.cut=cut;
-    // Merge collinear contacts so one straight swipe makes one clean surface.
-    if(!q.cuts.some(c=>Math.abs(c.dx*cut.dy-c.dy*cut.dx)<.045&&
-        Math.abs((cut.x-c.x)*c.dy-(cut.y-c.y)*c.dx)<3))q.cuts.push(cut)
-  }
-  const count=hits.length,{dx,dy}=hits[count-1];
-  brand.hit(q.o.t);pathA.record("practice");
-  const clear=q.targets.every(a=>a.hit);
-  const bonus=clear?Math.round(50*q.targets.length/q.attempts):0;
-  q.total+=points+bonus;q.bonus+=bonus;
-  q.note=(count>1?count+"個同時　":"")+"+"+(points+bonus)+"点";
-  if(!clear)return;
-  q.n++;q.phase="cut";q.bits=chop(q.o,q.x,q.y,q.cuts,false);
-  for(const b of q.bits){
-    const vx=b.c[0]-q.o.w/2,vy=b.c[1]-q.o.h/2,len=hyp(vx,vy)||1;
-    b.vx=vx/len*170+dx*36;b.vy=vy/len*184-95;b.w=(vy*dx-vx*dy>0?1:-1)*1.1
-  }
-  nz("bandpass",1650,395,3,.085,.32);click();
-}
-/* ---------- 刹那：「斬れ！」が出てから、巻藁を斬り抜くまでの時間 ---------- */
 function ready() {
   const [w, h] = KIND.maki,
     o = {
@@ -514,13 +396,7 @@ function nextTarget() {
       );
     q.lim = Math.max(1.7, 4.2 - q.n * 0.12);
   } else {
-    const ratio = KIND.training[1] / KIND.training[0],
-      h = Math.min(H * 0.66, W * 0.84 * ratio, GY - 162),
-      w = h / ratio;
-    q.o = tobj("training", w, h, ["#edefef", "#afbccc"]);
-    q.x = (W - w) / 2;
-    q.y = GY - h - 8;
-    planTargets(q);
+    weakness.plan(q);
   }
 }
 function missTrial(m) {
@@ -532,7 +408,8 @@ function missTrial(m) {
 
   stroke = null;
   q.over = life <= 0;
-  say(m, "", 0.8);
+  if(mode==="point")q.note=m;
+  else say(m, "", 0.8);
 }
 function clangT() {
   if (recording("miss")) return;
@@ -784,7 +661,7 @@ function trialPt(x, y) {
     }
     return;
   }
-  targetStroke(q,s,x,y);
+  weakness.trace(q,s,x,y);
 }
 function spray(a, b) {
   for (let i = 0; i < 26; i++) {
@@ -802,7 +679,7 @@ function spray(a, b) {
   }
 }
 const soft = (o) => ["apple", "melon", "alien"].includes(o.t);
-function trialUp(){if(mode==="point"&&X?.phase==="go")finishTargets(X,stroke)}
+function trialUp(){if(mode==="point"&&X?.phase==="go")weakness.finish(X,stroke)}
 function closeTrial(v) {
   if(["sen","spot"].includes(mode))pathA.record("trials",1,0);
   say("", "");
@@ -831,6 +708,7 @@ function trialStep(dt) {
     q.t -= dt * 2;
     if (q.t <= 0) nextTarget();
   } else if (q.phase === "go") {
+    if(mode==="point")weakness.timer(q);
     if (mode==="spot"&&q.t >= q.lim) missTrial("時間切れ");
   } else if (q.phase === "cut") {
     for (const b of q.bits) {
@@ -839,8 +717,8 @@ function trialStep(dt) {
       b.y += b.vy * dt;
       b.r += b.w * dt;
     }
-    if (q.t > 0.62 && (mode!=="point"||!inp.on)) nextTarget();
-  } else if (q.phase === "miss" && q.t > 0.7 && !q.done) {
+    if (q.t > (mode==="point"?1.05:.62) && (mode!=="point"||!inp.on)) nextTarget();
+  } else if (q.phase === "miss" && q.t > (mode==="point"?1.18:.7) && !q.done) {
     if (q.over) closeTrial(mode==="point"?q.total:q.n);
     else nextTarget();
   }
@@ -1050,7 +928,7 @@ function drawTrial() {
   if (q.done) {
     if(mode==="point"){
       lab(q.total+"点",W/2,H*.29,"900 "+Math.min(69,W/(String(q.total).length+1))+"px "+F2,"#ffdc81",8);
-      lab("正確さ "+(q.total-q.bonus)+"点　太刀数ボーナス +"+q.bonus+"点",W/2,H*.29+76,"700 15px "+F2,"#f3d8ab");
+      lab("正確さ "+(q.total-q.bonus)+"点　速さボーナス +"+q.bonus+"点",W/2,H*.29+76,"700 15px "+F2,"#f3d8ab");
       lab(q.swings+"太刀　"+q.hits+"個　命中時の精度 "+Math.round(100*q.precision/(q.hits||1))+"%",W/2,H*.29+38,"700 17px "+F2);
       return
     }
@@ -1075,11 +953,8 @@ function drawTrial() {
     g.arc(26 + i * 30, 46, 9, 0, TAU);
     g.fill();
   }
-  if(mode==="point"){
-    lab(q.total+"点",W/2,100,"800 34px "+F2,"#ffe1a6",5);
-    const recent=q.note&&q.t<.95;
-    lab(recent?q.note:q.swings? q.swings+"太刀　精度 "+Math.round(100*q.precision/(q.hits||1))+"%":"中心を狙ってまとめ斬り　3ミスで終了",W/2,134,"700 15px "+F2,recent&&q.note.startsWith("ミス")?"#ff8070":"#fff",4)
-  }else if (q.phase !== "next") lab(q.n + UNIT[mode], W / 2, 104, "800 37px " + F2);
+  if(mode==="point")return weakness.draw(q);
+  else if (q.phase !== "next") lab(q.n + UNIT[mode], W / 2, 104, "800 37px " + F2);
   if (q.phase === "go" || q.phase === "miss") {
     g.save();
     feedback.view(g, S);

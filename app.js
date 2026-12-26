@@ -81,13 +81,14 @@ async function launch(k) {
     setsuna: ["maki"],
     sen: ["cabbage"],
     spot: SPOTS.map((s) => s[0]),
-    point: ["training"],
+
   };
   const missing = (needed[k] || []).filter((id) => !photos.has(id));
-  if (missing.length) {
+  if (missing.length || k==="point" || k==="normal") {
     starting = true;
     $("hint").textContent = "読み込み中…";
     try {
+      if(k==="point"||k==="normal")await actions.prepare(k);
       await Promise.all(missing.map(ensurePhoto));
     } catch {
       $("hint").textContent = "もう一度お試しください";

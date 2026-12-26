@@ -152,7 +152,7 @@ function beam(x0, y0, x1, y1, w, c) {
 
 /* まだ大きくて危ない物は白い光。安全な大きさになると消える */
 const risky = (q) =>
-  !q.bomb && q.a > F.danger && q.a > q.o.a * F.ratio && !q.o.hit;
+  !q.bomb && !q.o.hit && (mode==="normal" ? !q.gen : q.a > F.danger && q.a > q.o.a * F.ratio);
 /* ぼかしは破片ごとに一度だけ作って使い回す */
 function glowOf(q) {
   const P = 30,
@@ -211,8 +211,10 @@ function rim(q) {
 }
 function draw(q, s = q.spr) {
   g.save();
+  if(q.fade&&state==="play"){const u=clamp((t-q.born)/q.fade,0,1);g.globalAlpha=clamp((1-u)*1.2,0,1)*(1-.44*u);}
   g.translate(q.x, q.y);
   g.rotate(q.r);
+  if(q.air&&state==="play")g.scale(1-.45*clamp((t-q.born)/q.fade,0,1),1-.69*clamp((t-q.born)/q.fade,0,1));
   if (q.z && q.z !== 1) g.scale(q.z, q.z);
   // 最後の一太刀で未準備の破片も、待たせず共通の絵を切り抜いて描く。
   if (!s) {
@@ -462,13 +464,7 @@ function render() {
     g.lineTo(b.x, b.y);
     g.stroke();
   }
-  if (
-    state === "trial" &&
-    mode === "point" &&
-    !X.done &&
-    X.phase === "go"
-  )
-    drawPoints(X);
+  if((state==="play"&&mode==="normal")||(state==="trial"&&mode==="point"))actions.drawExtras();
   if(state==="trial"&&mode==="point")drawTargetBlade(X);
   g.restore();
   if (state !== "over" && !X?.done && !Z?.done && Z?.phase !== "foul") katana();
@@ -483,7 +479,7 @@ function render() {
   /* 上：斬り放題までのたまり具合。右上の刀傷：残り */
   g.fillStyle = "#16121f";
   g.fillRect(0, 0, vw, 16);
-  const q = state === "giant" ? 1 : clamp(got / need, 0, 1);
+  const q = state === "giant" ? 1 : mode==="normal"? sent/12 : clamp(got / need, 0, 1);
   g.fillStyle = q > 0.8 ? "#e8262a" : "#ffd84d";
   g.fillRect(3, 3, (vw - 6) * q, 10);
   for (let i = 0; i < 3; i++) {
