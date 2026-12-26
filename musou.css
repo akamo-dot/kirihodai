@@ -29,3 +29,5 @@
 #roomEnd{justify-content:center}
 #roomEnd #roomAgain{background:#b01c0c;border-color:#fbd289;font-family:var(--action-face);font-size:20px;width:min(66vw,300px)}
 @media(max-height:540px){#musou.finished .roomHead>div:nth-child(2){top:5px}#chain{top:60px}#roomMessage{font-size:13px}#musou.finished #roomMessage{bottom:54px}}
+#roomTools button{flex:none;white-space:nowrap;padding-inline:clamp(6px,2.5vw,13px);font-size:clamp(12px,3.5vw,14px)}
+#roomTools #roomMap{flex:1 1 0;max-width:150px;min-width:0}

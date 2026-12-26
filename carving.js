@@ -253,4 +253,3 @@ function carvedScene(base,game,host,target,images){
    get state(){return s?{parts,count,sword:mode,phase:stage}:game.state}
  }
 }
-
