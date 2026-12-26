@@ -162,13 +162,29 @@ function draw(q, s = q.spr) {
   g.rotate(q.r);
   if (q.z && q.z !== 1) g.scale(q.z, q.z);
   if (q.f) g.scale(Math.max(0.07, Math.abs(Math.cos(q.f))), 1);
-  g.drawImage(
-    s.c,
-    s.x0 - q.c[0],
-    s.y0 - q.c[1],
-    s.c.width / s.k,
-    s.c.height / s.k,
-  );
+  // 最後の一太刀で未準備の破片も、待たせず共通の絵を切り抜いて描く。
+  if (!s) {
+    g.translate(-q.c[0], -q.c[1]);
+    g.beginPath();
+    for (const a of q.p) g.lineTo(...a);
+    g.closePath();
+    g.clip();
+    g.drawImage(R.o.tex[q.f && Math.cos(q.f) < 0 ? 1 : 0], 0, 0, R.w, R.h);
+    g.strokeStyle = "#ffffffa0";
+    g.lineWidth = 1.4;
+    g.stroke();
+  } else
+    g.drawImage(
+      s.c,
+      s.sx,
+      s.sy,
+      s.w,
+      s.h,
+      s.x0 - q.c[0],
+      s.y0 - q.c[1],
+      s.w / s.k,
+      s.h / s.k,
+    );
   g.restore();
 }
 function render() {
@@ -198,7 +214,7 @@ function render() {
   }
   /* 中央にコンボ、上に斬った数 */
   if (state === "play" || state === "giant") {
-    const F = 'px "Yuji Boku","Hiragino Mincho ProN",serif',
+    const brush = 'px "Yuji Boku","Hiragino Mincho ProN",serif',
       giantOn = state === "giant";
     g.textAlign = "center";
     if (combo > 1) {
@@ -209,14 +225,14 @@ function render() {
       g.scale(z, z);
       g.globalAlpha = giantOn ? 1 : clamp(comboT / 0.4, 0, 1) * 0.5;
       g.fillStyle = "#fff";
-      g.font = f + F;
+      g.font = f + brush;
       g.fillText(combo, 0, f * 0.35);
-      g.font = (giantOn ? 20 : 34) + F;
+      g.font = (giantOn ? 20 : 34) + brush;
       if (giantOn) {
         g.textAlign = "left";
-        g.font = "46" + F;
+        g.font = "46" + brush;
         const w = g.measureText(combo).width / 2;
-        g.font = "20" + F;
+        g.font = "20" + brush;
         g.fillText("コンボ", w + 8, 14);
       } else {
         g.fillText("コンボ", 0, f * 0.35 + 42);
@@ -232,7 +248,7 @@ function render() {
     }
     if (!giantOn && cnt) {
       g.fillStyle = "#fff";
-      g.font = "26" + F;
+      g.font = "26" + brush;
       g.fillText(cnt + "斬", W / 2, 60);
     }
   }
@@ -247,7 +263,8 @@ function render() {
     }
   if (R) {
     if (R.bits)
-      for (const q of R.bits) draw(q, q.f && Math.cos(q.f) < 0 ? q.inn : q.spr);
+      for (const q of R.bits)
+        draw(q, q.f && Math.cos(q.f) < 0 ? q.inn || null : q.spr || null);
     else {
       const q = R.phase === "in" ? clamp(R.t / 0.38, 0, 1) : 1;
       g.drawImage(

@@ -84,6 +84,7 @@ function giantCut(a, b) {
       area(A) > mn * 0.35 &&
       area(B) > mn * 0.35
     ) {
+      recycle(q);
       np.push({ p: A }, { p: B });
       c++;
     } else np.push(q);
@@ -109,7 +110,20 @@ function giantCut(a, b) {
     });
   }
 }
+// 入力処理では描かない。各フレームで表を優先し、次に裏を準備する。
+function warmPieces() {
+  const until = performance.now() + 1.6;
+  let count = 0;
+  for (const key of ["spr", "inn"])
+    for (const q of R.pieces) {
+      if (q[key]) continue;
+      q[key] = sprite(R.o, q.p, key === "inn", 2);
+      if (++count >= 18 || performance.now() >= until) return;
+    }
+}
 function giantStep(dt) {
+  if (R.phase === "cut" || R.phase === "beat" || R.phase === "slide")
+    warmPieces();
   R.t += dt;
   for (const c of R.cuts) c.t += dt;
   if (R.phase === "in" && R.t > 0.38) {
@@ -192,6 +206,7 @@ function giantStep(dt) {
       q.z += q.gz * dt;
     }
     if (R.t > 1) {
+      for (const q of R.pieces) recycle(q);
       R = null;
       state = "play";
       st = 0;
@@ -230,7 +245,8 @@ function prep() {
   thumb();
   const mx = R.w / 2,
     my = R.h / 2;
-  R.bits = R.pieces.map(({ p }) => {
+  R.bits = R.pieces.map((piece) => {
+    const { p } = piece;
     const c = cen(p);
     let ox = 0,
       oy = 0;
@@ -241,7 +257,7 @@ function prep() {
     }
     const m = hyp(ox, oy),
       f = m > 7 ? 7 / m : 1;
-    return {
+    return Object.assign(piece, {
       p,
       c,
       x0: R.x + c[0],
@@ -252,9 +268,7 @@ function prep() {
       oy: oy * f,
       r: 0,
       z: 1,
-      spr: sprite(R.o, p, false, 2),
-      inn: sprite(R.o, p, true, 2),
-    };
+    });
   });
   const C = R.cuts
     .map((c) => {

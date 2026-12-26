@@ -71,8 +71,10 @@ $("install").onclick = () => {
     : "アプリ内で見ている場合は、先にSafariで開いてください。";
   $("steps").replaceChildren();
   [
-    android ? "メニューを開く" : "「共有」をタップ",
-    "「ホーム画面に追加」→「追加」",
+    android ? "メニューを開く" : "Safariの「共有」をタップ",
+    android
+      ? "「ホーム画面に追加」を選択"
+      : "「ホーム画面に追加」で「ウェブアプリとして開く」をオンにして追加",
   ].forEach((v, i) => {
     const p = document.createElement("p");
     p.append($(i ? "install" : "share").firstElementChild.cloneNode(true), v);

@@ -202,3 +202,32 @@ input {
     bottom: calc(var(--b) + 4px);
   }
 }
+body:has(#menu:not([hidden])) #bg {
+  left: calc(var(--l) + 12px);
+  right: auto;
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  #menu img {
+    height: 22vh;
+  }
+  #menu {
+    padding: 65px 0 72px;
+  }
+  #menu p {
+    margin-bottom: 10px;
+  }
+  #hint {
+    margin-top: 7px;
+  }
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  #menu {
+    padding: 40px 0 60px;
+  }
+  #menu h1 {
+    font-size: 12vh;
+  }
+  #hint {
+    display: none;
+  }
+}

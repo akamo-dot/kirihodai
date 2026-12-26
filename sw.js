@@ -1,5 +1,5 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "1";
+  version = prefix + "2";
 const files =
   "./ index.html core.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest fruit.png 180.png 192.png 512.png mask.png launch.png".split(
     " ",

@@ -16,6 +16,68 @@ const hullDist = (h, x, y) => {
   }
   return m;
 };
+// 破片を共有シートの空き矩形に詰める。両側が空けば親の矩形へ戻す。
+const sheets = [];
+function reserve(node, w, h) {
+  if (node.busy || node.w < w || node.h < h) return null;
+  if (node.a) return reserve(node.a, w, h) || reserve(node.b, w, h);
+  const dw = node.w - w,
+    dh = node.h - h;
+  if (dw < 8 && dh < 8) {
+    node.busy = true;
+    return node;
+  }
+  const vertical = dw > dh;
+  const { x, y, c } = node;
+  node.a = {
+    x,
+    y,
+    c,
+    parent: node,
+    w: vertical ? w : node.w,
+    h: vertical ? node.h : h,
+  };
+  node.b = {
+    x: x + (vertical ? w : 0),
+    y: y + (vertical ? 0 : h),
+    c,
+    parent: node,
+    w: vertical ? dw : node.w,
+    h: vertical ? node.h : dh,
+  };
+  return reserve(node.a, w, h);
+}
+function slot(w, h) {
+  for (const sheet of sheets) {
+    const r = reserve(sheet, w, h);
+    if (r) return r;
+  }
+  const size = Math.max(1024, w, h);
+  const sheet = { x: 0, y: 0, w: size, h: size, c: mk(size, size) };
+  sheets.push(sheet);
+  return reserve(sheet, w, h);
+}
+function release(s) {
+  if (!s?.tile) return;
+  let a = s.tile;
+  s.tile = null;
+  a.busy = false;
+  while (a.parent) {
+    const p = a.parent;
+    if (p.a.busy || p.b.busy || p.a.a || p.b.a) return;
+    p.a = p.b = null;
+    a = p;
+  }
+  if (sheets.length > 2) {
+    sheets.splice(sheets.indexOf(a), 1);
+    a.c.width = 1;
+  }
+}
+function recycle(q) {
+  release(q.spr);
+  release(q.inn);
+  q.glow = null;
+}
 function sprite(o, p, inn, edge) {
   let x0 = 1e9,
     y0 = 1e9,
@@ -30,8 +92,19 @@ function sprite(o, p, inn, edge) {
   x0 -= 1;
   y0 -= 1;
   const k = S * dpr,
-    c = mk((x1 - x0 + 1) * k, (y1 - y0 + 1) * k),
+    w = Math.ceil((x1 - x0 + 1) * k),
+    h = Math.ceil((y1 - y0 + 1) * k),
+    tile = slot(w + 4, h + 4),
+    c = tile.c,
+    sx = tile.x + 2,
+    sy = tile.y + 2,
     b = c.getContext("2d");
+  b.save();
+  b.clearRect(sx - 2, sy - 2, w + 4, h + 4);
+  b.translate(sx, sy);
+  b.beginPath();
+  b.rect(0, 0, w, h);
+  b.clip();
   b.scale(k, k);
   b.translate(-x0, -y0);
   const path = () => {
@@ -89,7 +162,8 @@ function sprite(o, p, inn, edge) {
     b.lineWidth = 1.4;
     b.stroke();
   }
-  return { c, x0, y0, k };
+  b.restore();
+  return { c, x0, y0, k, tile, sx, sy, w, h };
 }
 
 /* 絵は種類ごとに一度だけ描いて使い回す */

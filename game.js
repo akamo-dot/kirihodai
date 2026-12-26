@@ -38,15 +38,24 @@ try {
     recs.normal = { n: v.n | 0, c: v.c | 0, g: v.g | 0 };
 } catch {}
 function keepBit(q) {
-  if (state === "over" || q.gen < 1) return;
+  q.glow = null;
+  if (state === "over" || q.gen < 1) {
+    recycle(q);
+    return;
+  }
   if (wreck.length < F.pile) wreck.push(q);
-  else if (Math.random() < 0.2) wreck[(Math.random() * F.pile) | 0] = q;
+  else if (Math.random() < 0.2) {
+    const i = (Math.random() * F.pile) | 0;
+    recycle(wreck[i]);
+    wreck[i] = q;
+  } else recycle(q);
 }
 try {
   best = +localStorage.getItem("kirihodai-v1-best") || 0;
   recs.normal.n = Math.max(recs.normal.n, best);
 } catch {}
 function clean() {
+  for (const q of [...q0, ...wreck, ...(R?.pieces || [])]) recycle(q);
   st = 0;
   q0 = [];
   fx = [];
@@ -248,7 +257,8 @@ function tally(n) {
 }
 function pop(q, n = 4) {
   const i = q0.indexOf(q);
-  if (i >= 0) q0.splice(i, 1);
+  if (i < 0) return;
+  q0.splice(i, 1);
   keepBit(q);
   for (let j = 0; j < n; j++)
     fx.push({
@@ -295,6 +305,7 @@ function cutPiece(q, A, B) {
   if (P.length < 3 || Q.length < 3 || area(P) < 40 || area(Q) < 40)
     return false;
   q0.splice(q0.indexOf(q), 1);
+  recycle(q);
   const cs = Math.cos(q.r),
     sn = Math.sin(q.r);
   for (const [p, s] of [
@@ -812,6 +823,7 @@ function step(dt) {
     if (q.y + q.rad * 0.5 > GY && q.vy > 0) {
       const big = risky(q);
       if (big && state === "play" && !first) miss(q);
+      if (state === "over") break;
       pop(q, big ? 14 : 3);
       if (!big) hit(0.12);
     }
