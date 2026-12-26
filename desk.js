@@ -1057,12 +1057,25 @@ function makeDesk(target, images, host) {
     q.sp = { c, hs, x: x0, y: y0, w: c.width / k, h: c.height / k };
     return q.sp;
   }
+  function paintBase(g) {
+    g.drawImage(bg, -40, -40, W + 80, H + 80);
+  }
+  function paintPart(g, q) {
+    g.save();
+    g.translate(q.x, q.y);
+    g.rotate(q.r);
+    g.translate(-q.cx, -q.cy);
+    const s = sprite(q);
+    if (s) g.drawImage(s.c, s.x, s.y, s.w, s.h);
+    holes(g, q, q.P);
+    g.restore();
+  }
   function render() {
     g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
     g.save();
     if (!calm && shake > 0.4)
       g.translate(rnd(-shake, shake) * 0.6, rnd(-shake, shake) * 0.6);
-    g.drawImage(bg, -40, -40, W + 80, H + 80);
+    paintBase(g);
     const mo = objs.find((o) => o.n === "monitor");
     const want =
       mo && mo.blow != null
@@ -1080,14 +1093,7 @@ function makeDesk(target, images, host) {
     }
     budget = K && K.ph === "beat" ? 14 : 7;
     for (const q of parts) {
-      g.save();
-      g.translate(q.x, q.y);
-      g.rotate(q.r);
-      g.translate(-q.cx, -q.cy);
-      const s = sprite(q);
-      if (s) g.drawImage(s.c, s.x, s.y, s.w, s.h);
-      holes(g, q, q.P);
-      g.restore();
+      paintPart(g, q);
     }
     for (const f of fx) {
       if (f.k === "sheet") {
@@ -1327,6 +1333,21 @@ function makeDesk(target, images, host) {
   size();
   label();
   return {
+    surface() {
+      budget = 130;
+      return {
+        W,
+        H,
+        S,
+        scale: dpr * S,
+        paintBase,
+        paintPart,
+        parts,
+        polygon: (q) => q.P.map((p) => toG(q, p)),
+        floor: FY,
+        desk: true,
+      };
+    },
     reset,
     step,
     render,

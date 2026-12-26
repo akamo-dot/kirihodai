@@ -21,7 +21,7 @@ window.matGame = (() => {
   const factories = { assembly: makeDesk, cylinder: makeStraw };
   function settings() {
     $("blade").textContent = blade.name + "  ▾";
-    $("blade").setAttribute("aria-label", blade.name + "。剣を持ち替える");
+    $("blade").setAttribute("aria-label", blade.name + "。武器を持ち替える");
     $("blade").dataset.effect = blade.effect;
     $("ken").disabled = blade.id === "knife";
     $("ken").title = blade.id === "knife" ? "ナイフは連続突き専用" : "";
@@ -45,8 +45,8 @@ window.matGame = (() => {
     $("picker").append($("tune"));
     $("picker").hidden = false;
     $("choiceStatus").textContent = "斬る物を選ぶ";
-    blade = gear.current;
-    $("stageBlade").textContent = "刃物　" + blade.name + "　›";
+    blade = gear.practiceItem;
+    $("stageBlade").textContent = "武器　" + blade.name + "　›";
     const last = storage.get("target");
     gear.stages(
       [...targets].sort(
@@ -59,7 +59,7 @@ window.matGame = (() => {
   }
   async function open(t) {
     if (!gear.available(t)) return;
-    blade = gear.current;
+    blade = gear.practiceItem;
     audio();
     blades.loadSnd();
     const id = ++epoch;
@@ -83,7 +83,7 @@ window.matGame = (() => {
       $("new").textContent = "新しい" + t.name;
       $("mat").setAttribute("aria-label", t.name + "をなぞって斬る");
       settings();
-      scene = factories[t.type](t, images, {
+      const host = {
         signal: controller.signal,
         effect: blade.effect,
         noteSwing,
@@ -92,7 +92,8 @@ window.matGame = (() => {
           direction = null;
         },
         ken,
-      });
+      };
+      scene = attachSpecial(factories[t.type](t, images, host), host);
       scene.render();
       arrivalSound(1.2);
       storage.set("target", t.id);
@@ -128,7 +129,7 @@ window.matGame = (() => {
   $("stageBlade").onclick = () =>
     gear.choose((b) => {
       blade = b;
-      $("stageBlade").textContent = "刃物　" + b.name + "　›";
+      $("stageBlade").textContent = "武器　" + b.name + "　›";
     });
   $("blade").onclick = () => {
     if (scene.locked) return;
@@ -188,7 +189,7 @@ window.matGame = (() => {
     async enter() {
       blades.loadSnd();
       targets = gear.targets;
-      blade = gear.current;
+      blade = gear.practiceItem;
       $("menu").hidden = $("snd").hidden = $("bg").hidden = true;
       $("practice").hidden = false;
       select();

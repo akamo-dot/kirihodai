@@ -729,15 +729,27 @@ function makeStraw(target, images, host) {
     }
     fx = fx.filter((f) => f.l > 0);
   }
+  function paintBase(g) {
+    g.drawImage(bgc, -5, -5, W + 10, H + 10);
+    g.fillStyle = "#17131b";
+    g.fillRect(-40, GY + 10, W + 80, H);
+    g.drawImage(tube.stand, CX - 105, GY - 43, 210, 100);
+  }
+  function paintPart(g, q) {
+    g.save();
+    g.translate(q.x, q.y);
+    g.rotate(q.r);
+    g.translate(-q.cx, -q.cy);
+    tube.solid(q, g);
+    holes(g, q, q.P);
+    g.restore();
+  }
   function render() {
     g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
     g.save();
     if (!calm && shake > 0.4)
       g.translate(rnd(-shake, shake) * 0.6, rnd(-shake, shake) * 0.6);
-    g.drawImage(bgc, -5, -5, W + 10, H + 10);
-    g.fillStyle = "#17131b";
-    g.fillRect(-40, GY + 10, W + 80, H);
-    g.drawImage(tube.stand, CX - 105, GY - 43, 210, 100);
+    paintBase(g);
     let budget = 3;
     for (const q of parts) {
       let temp = 0;
@@ -746,13 +758,7 @@ function makeStraw(target, images, host) {
         q.cache = null;
         q.temp = temp;
       }
-      g.save();
-      g.translate(q.x, q.y);
-      g.rotate(q.r);
-      g.translate(-q.cx, -q.cy);
-      tube.solid(q, g);
-      holes(g, q, q.P);
-      g.restore();
+      paintPart(g, q);
     }
     drawK();
     if (scar) {
@@ -903,6 +909,20 @@ function makeStraw(target, images, host) {
   size();
   label();
   return {
+    surface() {
+      return {
+        W,
+        H,
+        S,
+        scale: dpr * S,
+        paintBase,
+        paintPart,
+        parts,
+        polygon: (q) => q.P.map((p) => toG(q, p)),
+        floor: GY + 10,
+        desk: false,
+      };
+    },
     reset,
     step,
     render,

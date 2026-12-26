@@ -58,5 +58,21 @@
     "effect": "knife",
     "sound": "knife",
     "weight": 0.55
+  },
+  {
+    "id": "piko",
+    "name": "ピコハン",
+    "effect": "piko",
+    "access": "free",
+    "practice": true,
+    "description": "なぞって連打し、へこませる"
+  },
+  {
+    "id": "ice",
+    "name": "氷結刀",
+    "effect": "ice",
+    "access": "free",
+    "practice": true,
+    "description": "斬り筋から凍らせて砕く"
   }
 ]

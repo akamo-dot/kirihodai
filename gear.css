@@ -358,3 +358,45 @@
     --card-height: min(200px, calc(29dvh - 44px));
   }
 }
+
+#armory.training {
+  width: min(96vw, 710px);
+  padding: 14px 0;
+}
+.training .allItems #weapons {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.training #weapons .tile[data-id="beam"] strong {
+  font-size: clamp(12px, 2.45vw, 17px);
+}
+.training .allItems #weapons .tile {
+  touch-action: pan-y;
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .training .allItems #weapons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .training .allItems #weapons .tile {
+    --card-height: clamp(95px, calc(22dvh - 30px), 188px);
+  }
+  .training .allItems #weapons .tile small {
+    font-size: 11px;
+    min-height: 17px;
+    padding: 1px 8px;
+  }
+  .training .allItems #weapons .tile img {
+    max-width: calc(var(--card-height) - 40px);
+  }
+  .training #gearLabel {
+    display: none;
+  }
+}
+#blade[data-effect="ice"] {
+  color: #c7faff;
+  border-color: #93dcff;
+}
+#blade[data-effect="piko"] {
+  color: #ffdc6d;
+  border-color: #ff7760;
+}

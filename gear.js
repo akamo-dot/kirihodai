@@ -3,6 +3,7 @@ const gear = (() => {
   let list = [],
     stages = [],
     equipped,
+    practiceItem,
     unlocked = false,
     onUse = null;
   const dev = new URLSearchParams(location.search).has("dev");
@@ -19,6 +20,11 @@ const gear = (() => {
       cols.forEach((col, i) => s.addColorStop(i / (cols.length - 1), col));
       return s;
     };
+    if (specialWeapons[id]) {
+      paintSpecial(id, b, grad);
+      icons.set(id, c);
+      return c;
+    }
     const steel = grad(
       96,
       -38,
@@ -174,7 +180,7 @@ const gear = (() => {
     $("description").textContent = o.description;
     $("purchase").showModal();
   }
-  function row(id, items, action) {
+  function row(id, items, action, selected = equipped) {
     const rail = $(id),
       parent = rail.parentElement;
     rail.replaceChildren();
@@ -188,13 +194,13 @@ const gear = (() => {
       name.textContent = o.name;
       const locked = !available(o);
       b.className =
-        "tile" + (locked ? " locked" : "") + (o === equipped ? " chosen" : "");
+        "tile" + (locked ? " locked" : "") + (o === selected ? " chosen" : "");
       if (locked) {
         status.innerHTML = lock + " ロック";
         b.setAttribute("aria-label", o.name + " ロック　購入画面");
       } else
         status.textContent =
-          o === equipped
+          o === selected
             ? "✓ 選択中"
             : o.access === "free"
               ? "無料"
@@ -245,12 +251,25 @@ const gear = (() => {
   function choose(cb) {
     onUse = cb;
     blades.stop();
-    row("weapons", list, (b) => {
-      use(b);
-      $("armory").close();
-      if (onUse) onUse(b);
-      else preview(b.id);
-    });
+    const choices = cb
+      ? [...list.filter((o) => o.practice), ...list.filter((o) => !o.practice)]
+      : list.filter((o) => !o.practice);
+    $("armory").classList.toggle("training", !!cb);
+    $("armory").querySelector("h2").textContent = cb
+      ? "武器を選ぶ"
+      : "刃物を選ぶ";
+    row(
+      "weapons",
+      choices,
+      (b) => {
+        practiceItem = b.practice ? b : null;
+        if (!b.practice) use(b);
+        $("armory").close();
+        if (onUse) onUse(b);
+        else preview(b.id);
+      },
+      cb ? practiceItem || equipped : equipped,
+    );
     $("gearLabel").textContent = unlocked
       ? "マスター・全解除"
       : "左右にスワイプして選択";
@@ -310,6 +329,9 @@ const gear = (() => {
     stages: (items, go) => row("cards", items, go),
     get targets() {
       return stages;
+    },
+    get practiceItem() {
+      return practiceItem || equipped;
     },
     get current() {
       return equipped;
