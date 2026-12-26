@@ -10,6 +10,17 @@
     "level": 1
   },
   {
+    "id": "carve",
+    "name": "カービングナイフ",
+    "description": "曲線で斬る・輪でくり抜く",
+    "practice": true,
+    "effect": "carve",
+    "sound": "carve",
+    "access": "free",
+    "weight": 1,
+    "level": 1
+  },
+  {
     "id": "claw",
     "name": "三本かぎ爪",
     "description": "ひとなぞりで三筋に斬り裂く",

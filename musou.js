@@ -40,6 +40,7 @@ const musou=(()=>{
  }
  function paint(c,p){
    c.save();c.translate(p.x,p.y);c.rotate(p.r);c.translate(-p.center[0],-p.center[1]);
+   if(p.plug&&!p.rest){const f=1+.23*Math.sin(Math.PI*Math.min(1,p.life/.55));c.translate(...p.center);c.scale(f,f);c.translate(-p.center[0],-p.center[1]);c.shadowBlur=8;c.shadowColor="#15090187";c.shadowOffsetY=7}
    if(p.depth){
      const {tile,l,top}=p.patch;
      c.drawImage(tile,l,top,tile.width/2,tile.height/2)
@@ -74,7 +75,7 @@ const musou=(()=>{
  }
  function spill(p,x,y){
    const id=p.id;
-   for(const [i,k] of room.items[id][1].entries()){
+   for(const [i,k] of room.items[id][1].slice(p.opened||0).entries()){
      const u=launchItem(k,clamp(x+rnd(-30,30),26,world-26),y+rnd(-16,26),i);
      hand?.ignore.add(u);
      if(id==="cupboard"){u.vy=rnd(-170,25);u.y=p.y-p.h*.32+i*12;u.vx=rnd(-175,145)}
@@ -101,6 +102,7 @@ const musou=(()=>{
    return [p.center[0]+dx*c+dy*s,p.center[1]-dx*s+dy*c]
  }
  function solid(p,x,y){
+   if(p.mask)return carving.hit(p.mask,x,y);
    const i=Math.floor((x/p.w+.5)*96),j=Math.floor((y/p.h+.5)*96);
    if(i<0||i>=96||j<0||j>=96||assets[p.id].alpha[4*(i+96*j)+3]<60)return false;
    for(let k=0;k<p.hull.length;k++){
@@ -109,9 +111,55 @@ const musou=(()=>{
    }
    return true
  }
+ function sculpt(p,a,x,y,dx,dy){
+   const i=items.indexOf(p);if(i<0||items.length>=109)return;
+   const orig=p.patch||{tile:assets[p.id].img,l:-p.w/2,top:-p.h/2};
+   let o=p.mask;
+   if(!o){
+     const w=p.patch?orig.tile.width:Math.ceil(p.w*2),h=p.patch?orig.tile.height:Math.ceil(p.h*2);
+     const c=mk(w,h);c.getContext("2d").drawImage(orig.tile,0,0,w,h);o=carving.tile(c,orig.l,orig.top,2)
+   }
+   const index=room.materials[p.id][1];
+   function interior(g,X,Y,k,w,h){
+     if(typeof index==="string"){g.fillStyle=index;g.fillRect(0,0,w,h);return}
+     const im=sheets[Math.floor(index/6)],u=im.width/3,v=im.height/2;
+     g.drawImage(im,(index%3+.025)*u,(Math.floor(index%6/3)+.025)*v,u*.95,v*.95,(-p.w/2-X)*k,(-p.h/2-Y)*k,p.w*k,p.h*k)
+   }
+   const out=carving.divide(o,a,interior,["paper","plate","bag"].includes(p.id),weapon.id==="beam",p.id);
+   if(!out)return;
+   dirty=true;items.splice(i,1);charge(p);
+   if((!p.depth||p.opened)&&!p.spilled&&!out.loop)spill(p,x,y);
+   if(weapon.id==="carve")carving.pop(out.loop);else edgeSound(weapon.id);
+   feedback.emit("cut",weapon.id,dx,dy);
+   const kids=[],co=Math.cos(p.r),si=Math.sin(p.r);
+   for(const [j,m] of out.parts.entries()){
+     if(items.length>=110||p.depth>7)break;
+     const l=m.x,t=m.y,w=m.c.width/m.k,h=m.c.height/m.k;
+     const center=[l+w/2,t+h/2],u=center[0]-p.center[0],v=center[1]-p.center[1];
+     const sign=j?1:-1,plug=j>0&&out.loop,fixed=p.fixed&&!j&&out.loop;
+     const child={...p,mask:m,center,rad:hyp(w,h)/2,depth:p.depth+1,x:p.x+u*co-v*si,y:p.y+v*co+u*si,
+       hull:[[l,t],[l+w,t],[l+w,t+h],[l,t+h]],patch:{tile:m.c,l,top:t},plug,life:0,
+       fixed,support:fixed?p.support:null,rest:false,vx:fixed?0:plug?36:sign*97,vy:fixed?0:plug?-110:-188,
+       spin:fixed?0:sign*.87,floor:H-rnd(52,112),bounces:0,opened:out.loop?2:0,spilled:p.spilled||!out.loop||plug};
+     if(fixed)items.splice(i,0,child);else items.push(child);
+     kids.push(child);hand?.ignore.add(child)
+   }
+   if(out.loop&&!p.depth)for(const [j,id] of room.items[p.id][1].slice(0,2).entries())launchItem(id,x,y,j);
+   return kids
+ }
+ function carveEnd(){
+   const path=carving.smooth(hand.path);if(!path.length)return;
+   const box=boxOf(path),x=(box.l+box.r)/2,y=(box.t+box.b)/2;
+   for(const p of [...items].reverse()){
+     if(!seen(p)||p.x+p.rad<box.l||p.x-p.rad>box.r||p.y+p.rad<box.t||p.y-p.rad>box.b)continue;
+     const a=path.map(v=>local(p,...v));
+     if(sculpt(p,a,x,y,1,0))break
+   }
+ }
  function slice(p,x,y,dx,dy){
    const ix=items.indexOf(p);if(ix<0)return;
    const [a,b]=local(p,x,y),co=Math.cos(p.r),si=Math.sin(p.r);
+   if(p.mask)return sculpt(p,[local(p,x-dx*1000,y-dy*1000),local(p,x+dx*1000,y+dy*1000)],x,y,dx,dy);
    const halves=split(p.hull,a,b,dx*si-dy*co,dx*co+dy*si);
    if(halves.some(h=>h.length<3||area(h)<6))return;
    if(!p.depth&&p.rad>82&&halves.some(h=>area(h)<p.w*p.h*.027))return;
@@ -159,7 +207,7 @@ const musou=(()=>{
  function move(e){
    if(!hand||hand.id!==e.pointerId)return;
    const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left-ox)/scale,y=(e.clientY-rect.top-oy)/scale;
-   if(hand.x==null){hand.x=x;hand.y=y;return}
+   if(hand.x==null){hand.x=x;hand.y=y;if(weapon.id==="carve")hand.path=[[cam+x,y]];return}
    const l=hyp(x-hand.x,y-hand.y);if(l<2)return;
    const dx=(x-hand.x)/l,dy=(y-hand.y)/l;
    if(hand.dir&&hand.dir[0]*dx+hand.dir[1]*dy<-.35){hand.ignore.clear();hand.cover=[]}
@@ -168,6 +216,7 @@ const musou=(()=>{
    if(weapon.id==="beam")blades.move(true,l*60);
    const edge=x<46&&dx<0?-1:x>view-46&&dx>0?1:0;
    if(edge){pan=edge;glide=edge*.4}else if(x>55&&x<view-55){pan=0;glide=0}
+   if(hand.path){if(hand.path.length>=640)hand.path=hand.path.filter((_,i)=>i%2===0);hand.path.push([cam+x,y]);hand.x=x;hand.y=y;carving.glide();return}
    const n=Math.ceil(l/5);
    for(let i=1;i<=n;i++)scan(cam+hand.x+dx*l*i/n,hand.y+dy*l*i/n,dx,dy);
    if(!streak.length)streak.push({x:cam+hand.x,y:hand.y,l:.21});
@@ -181,16 +230,17 @@ const musou=(()=>{
    canvas.setPointerCapture(e.pointerId);if(weapon.id==="beam")blades.beamOn();move(e)
  };
  canvas.onpointermove=move;
- canvas.onpointerup=e=>{if(hand?.id===e.pointerId){move(e);release()}};
+ canvas.onpointerup=e=>{if(hand?.id===e.pointerId){move(e);if(hand.path)carveEnd();release()}};
  canvas.onpointercancel=canvas.onlostpointercapture=release;
  function update(dt,overview=false){
    if(!hand&&glide){cam=clamp(cam+glide*460*dt,0,world-view);glide=Math.sign(glide)*Math.max(0,Math.abs(glide)-dt)}
    if(hand&&pan){
      const prev=cam;cam=clamp(cam+pan*222*dt,0,world-view);
-     if(prev!==cam){scan(cam+hand.x,hand.y,pan,0);streak.push({x:cam+hand.x,y:hand.y,l:.2})}
+     if(prev!==cam&&hand.path)hand.path.push([cam+hand.x,hand.y]);else if(prev!==cam){scan(cam+hand.x,hand.y,pan,0);streak.push({x:cam+hand.x,y:hand.y,l:.2})}
    }
    for(const p of items){
      if(p.fixed||p.rest||(!overview&&!seen(p)))continue;
+     if(p.plug)p.life+=dt;
      p.vy+=820*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.spin*dt;
      if(p.x<12||p.x>world-12){p.x=clamp(p.x,12,world-12);p.vx*=-.57}
      const sn=Math.sin(p.r),cs=Math.cos(p.r);
@@ -273,6 +323,7 @@ const musou=(()=>{
      else c.fillRect(-.9,-6,1.8,12);
      c.restore()
    }
+   if(!ending&&hand?.path)carving.preview(c,hand.path);
    if(!ending&&streak.length){
      if(weapon.id==="claw")clawTrail(c,streak,14);
      else{
@@ -303,13 +354,13 @@ const musou=(()=>{
    g.restore();map.style.transform="translateX("+100*cam/view+"%)"
  }
  function equip(o){
-   weapon=o;$("roomWeapon").textContent=o.name+"　▾";gear.preview(o.id)
+   weapon=o;if(phase==="ready")$("roomMessage").textContent=o.id==="carve"?"輪でくり抜く　端から端で斬る":"なぞって開始　端まで斬ると横移動";$("roomWeapon").textContent=o.name+"　▾";gear.preview(o.id)
  }
  function reset(){
    release();phase="ready";cam=glide=0;items=[];fx=[];streak=[];elapsed=0;refill=4;steps=10;total=combo=0;previous=-10;
    root.classList.remove("finished");$("roomEnd").hidden=true;$("roomTools").hidden=false;
    $("roomTime").textContent="60";$("roomTime").className="";$("chain").textContent="";$("bill").textContent=cash(0);
-   $("roomMessage").textContent="なぞって開始　端まで斬ると横移動";
+   $("roomMessage").textContent=weapon.id==="carve"?"輪でくり抜く　端から端で斬る":"なぞって開始　端まで斬ると横移動";
    $("roomSound").textContent=mute?"音 なし":"音 あり";
    $("roomWeapon").textContent=weapon.name+"　▾";
    for(const a of room.layout)place(...a);

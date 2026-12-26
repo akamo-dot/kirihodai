@@ -102,7 +102,13 @@ const gear = (() => {
     for (const x of [6, grip - 7]) box(x, -11, 7, 23, gold, 2);
     if (id === "kitchen" || id === "knife")
       for (let x of [26, 52, 78]) box(x, -2, 5, 5, steel, 3);
-    if(id==="claw"){
+    if(id==="carve"){
+      fill("M5 -13 Q40 -16 101 -10 L171 -8 L171 8 Q68 12 10 14 Q-2 11 5 -13Z",grad(0,-13,0,14,"#281711","#975732","#412118","#170d0a"),"#1e1211");
+      for(const x of [24,77,132])box(x,-3,6,6,steel,3);
+      box(165,-10,16,20,metal,2);box(181,-9,5,18,gold);
+      fill("M186 -8 Q264 -10 331 -25 Q290 8 186 8Z",grad(0,-17,1,8,"#263644","#9daab8","#f5fdff","#63717e","#162732"),"#abc4d3");
+      fill("M186 5 Q265 5 331 -25 Q280 10 186 8Z","#fff");
+    }else if(id==="claw"){
       for(let i=0;i<3;i++){
         b.save();b.translate(0,(i-1)*32);b.rotate((i-1)*.028);
         const blade=grad(0,-12,0,14,"#20364b","#95b3c8","#f0faff","#57768c","#172431");
@@ -272,7 +278,7 @@ const gear = (() => {
     rail.scrollLeft = current.offsetLeft - rail.offsetLeft;
   }
   function preview(k) {
-    if (k === "beam") blades.beamOn();
+    if(k==="carve")return carving.glide(); if (k === "beam") blades.beamOn();
     else if (k === "katana") blades.ready();
     else edgeSound(k);
   }

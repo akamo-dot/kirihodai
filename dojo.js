@@ -97,7 +97,7 @@ window.matGame = (() => {
         ken,
       };
       const base=factories[t.type](t,images,host);
-      scene=t.type==="board"?base:trainScene(base,host,t.id);
+      scene=carvedScene(base,t.type==="board"?base:trainScene(base,host,t.id),host,t,images);
       pathA.update();
       scene.render();
       arrivalSound(1.2);

@@ -128,15 +128,15 @@ function makeBoard(target,images,host){
    }
    trail=trail.filter(a=>t-a.t<.105)
  }
- function render(){
-   g.setTransform(k,0,0,k,W*k/2,H*k/2);
+ function paintBase(g){
    const bg=images[target.background],w=Math.min(W,H*.82),h=w*bg.height/bg.width;
    g.fillStyle="#181613";g.fillRect(-W/2,-H/2,W,H);
    g.drawImage(bg,-w/2,-h/2,w,h);
-   for(const q of pieces){
-     const c=q.cache;if(!c)continue;
+ }
+ function paintPart(g,q,mask=false){
+     const c=q.cache;if(!c)return;
      g.save();g.translate(q.x,q.y);g.rotate(q.angle-Math.PI/2);
-     g.shadowColor="#24150888";g.shadowOffsetX=-4*k;g.shadowBlur=5*k;
+     g.shadowColor=mask?"transparent":"#24150888";g.shadowOffsetX=-4*k;g.shadowBlur=5*k;
      const u=clamp((t-q.at)/.26,0,1);
      if(q.disc&&u>.12){
        const open=.22+.78*Math.sin(u*1.57);
@@ -149,11 +149,14 @@ function makeBoard(target,images,host){
      }
      g.restore()
    }
+ function render(){
+   g.setTransform(k,0,0,k,W*k/2,H*k/2);paintBase(g);
+   for(const q of pieces)paintPart(g,q);
    g.strokeStyle=pathA.light;g.lineWidth=2;g.beginPath();
    for(const [a,z] of marks){g.moveTo(a.x,a.y);g.lineTo(z.x,z.y)}
    if(sword==="claw"){g.stroke();clawTrail(g,trail,12);return}
    trail.forEach((a,i)=>i?g.lineTo(a.x,a.y):g.moveTo(a.x,a.y));g.stroke()
  }
  resize();
- return {step,render,reset,resize,cancel:clean,interrupt:()=>end(),get locked(){return phase!=="idle"},switchBlade(id){sword=id},ken(v){ken=v},get state(){return {count,parts:pieces,sword,phase}}}
+ return {surface(){return {scale:k,parts:pieces,floor:H*.41,paintBase(g){g.translate(W/2,H/2);paintBase(g);g.translate(-W/2,-H/2)},paintPart(g,q){g.translate(W/2,H/2);paintPart(g,q,true)},polygon:q=>q.P.map(([x,y])=>[W/2+y-L/2,H/2-x])}},step,render,reset,resize,cancel:clean,interrupt:()=>end(),get locked(){return phase!=="idle"},switchBlade(id){sword=id},ken(v){ken=v},get state(){return {count,parts:pieces,sword,phase}}}
 }
