@@ -100,7 +100,29 @@ function drawSnd() {
   nz("bandpass", 1800, 5200, 1.1, 0.2, 0.3, 0, false, 0.05);
   nz("highpass", 4200, 7600, 0.8, 0.13, 0.14, 0.05, false, 0.03);
 }
+// 登場は一群につき一度。斬った直後は余韻を優先。
+let lastArrival = -1,
+  lastCutAccent = -1;
+function arrivalSound(weight = 1) {
+  if (!ac || mute || ac.state !== "running") return;
+  const now = ac.currentTime;
+  if (now - lastArrival < 0.34 || now - lastCutAccent < 0.17) return;
+  lastArrival = now;
+  const k = clamp(weight, 0.8, 1.25);
+  nz("bandpass", 630, 2100, 0.8, 0.124, 0.18, 0, false, 0.034);
+  nz("lowpass", 850, 105, 1.1, 0.17, 0.55 * k, 0.033, false, 0.004);
+  nz("bandpass", 440 / k, 190 / k, 3, 0.19, 0.51, 0.038, false, 0.003);
+  nz("bandpass", 1780, 830, 2, 0.055, 0.18, 0.039, false, 0.001);
+}
+function cutAccent() {
+  if (!ac || mute || ac.currentTime - lastCutAccent < 0.07) return;
+  lastCutAccent = ac.currentTime;
+  nz("bandpass", 2950, 960, 1.45, 0.035, 0.21, 0, false, 0.001);
+  nz("lowpass", 670, 85, 1.4, 0.135, 0.48, 0.005, false, 0.002);
+  nz("bandpass", 305, 145, 3.8, 0.165, 0.32, 0.009, false, 0.002);
+}
 function slash(n, material = kind ? "metal" : "wet") {
+  cutAccent();
   if (recording(material)) return;
   const [grain, body, tail, resonance] = profiles[material] || profiles.hard;
   const jitter = rnd(0.935, 1.065);

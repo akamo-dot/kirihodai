@@ -257,12 +257,16 @@ function chop(o, x, y, lines, inn) {
 function trial() {
   life = 1;
   if (mode === "sen") {
+    arrivalSound();
     const d = Math.min(W * 0.8, H * 0.46),
-      o = tobj("cabbage", d, d * 0.94, ["#d8efae", "#8cc95c"]);
+      o = tobj("cabbage", d, (d * KIND.cabbage[1]) / KIND.cabbage[0], [
+        "#d8efae",
+        "#8cc95c",
+      ]);
     X = {
       o,
       x: (W - d) / 2,
-      y: H * 0.5 - d * 0.47,
+      y: H * 0.5 - o.h / 2,
       lines: [],
       left: 15,
       fouls: 0,
@@ -282,14 +286,15 @@ function trial() {
   }
 }
 const SPOTS = [
-  ["melon", 1, ["#ff4b55", "#ff8a8c"]],
-  ["apple", 0.97, ["#fff6cf", "#ff5a45"]],
-  ["tv", 1.18, ["#ffd84d", "#4fc7d9"]],
-  ["rock", 1.12, ["#ff7a1f", "#ffd84d"]],
-  ["bldg", 0.6, ["#d9cbb8", "#9fdcf0"]],
-  ["alien", 0.95, ["#7dff9a", "#8f72dc"]],
+  ["melon", ["#ff4b55", "#ff8a8c"]],
+  ["apple", ["#fff6cf", "#ff5a45"]],
+  ["tv", ["#ffd84d", "#4fc7d9"]],
+  ["rock", ["#ff7a1f", "#ffd84d"]],
+  ["bldg", ["#d9cbb8", "#9fdcf0"]],
+  ["alien", ["#7dff9a", "#8f72dc"]],
 ];
 function nextTarget() {
+  arrivalSound();
   const q = X;
   for (const b of q.bits || []) recycle(b);
   q.t = 0;
@@ -298,7 +303,8 @@ function nextTarget() {
   q.hit = null;
   stroke = null;
   if (mode === "spot") {
-    const [k, a, j] = SPOTS[q.n % 6],
+    const [k, j] = SPOTS[q.n % SPOTS.length],
+      a = KIND[k][0] / KIND[k][1],
       s = Math.min(W * 0.66, H * 0.38),
       w = a > 1 ? s : s * a,
       h = a > 1 ? s / a : s;
@@ -315,8 +321,9 @@ function nextTarget() {
     q.cy = h / 2 + q.dx * e;
     q.lim = Math.max(1.7, 4.2 - q.n * 0.12);
   } else {
-    const h = Math.min(H * 0.54, W * 0.8 * 1.75),
-      w = h / 1.75;
+    const ratio = KIND.doll[1] / KIND.doll[0],
+      h = Math.min(H * 0.54, W * 0.8 * ratio),
+      w = h / ratio;
     q.o = tobj("doll", w, h, ["#dba964", "#7d5226"]);
     q.x = (W - w) / 2;
     q.y = GY - h - 8;

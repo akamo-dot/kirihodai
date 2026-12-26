@@ -183,7 +183,6 @@ function draw(q, s = q.spr) {
   g.translate(q.x, q.y);
   g.rotate(q.r);
   if (q.z && q.z !== 1) g.scale(q.z, q.z);
-  if (q.f) g.scale(Math.max(0.07, Math.abs(Math.cos(q.f))), 1);
   // 最後の一太刀で未準備の破片も、待たせず共通の絵を切り抜いて描く。
   if (!s) {
     g.translate(-q.c[0], -q.c[1]);

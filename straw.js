@@ -902,13 +902,15 @@ function makeStraw(target, images, host) {
     dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = vw * dpr;
     cv.height = vh * dpr;
-    S = clamp(Math.min(vw / 390, vh / 700), 0.6, 1.6);
+    S = Math.min(vw / 390, vh / 700, 1.6);
     W = vw / S;
     H = vh / S;
     CX = W / 2;
-    GY = H - 162 / S;
-    TOP = 104;
-    R = clamp((GY - TOP) * 0.1, 34, 50);
+    GY = H - (vh <= 510 ? 82 : 162) / S;
+    // 390×844 の巻藁を基準に、台から上の長さと直径を同比率で変える。
+    const length = Math.max(1, Math.min(578, GY - Math.max(104, 72 / S)));
+    TOP = GY - length;
+    R = (length * 50) / 578;
     art();
     fresh();
   }

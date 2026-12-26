@@ -949,6 +949,10 @@ function step(dt) {
     q.vy += F.gravity * k;
     q.x += q.vx * k;
     q.y += q.vy * k;
+    if (state === "play" && !q.gen && !q.arrived && q.y + q.rad * 0.6 >= 0) {
+      q.arrived = true;
+      if (!q.bomb) arrivalSound(q.rad / 76);
+    }
     q.r += q.w * k;
     if (q.gen > 0) {
       if ((q.x < 14 && q.vx < 0) || (q.x > W - 14 && q.vx > 0)) q.vx *= -0.5;

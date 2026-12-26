@@ -87,6 +87,7 @@ window.matGame = (() => {
         ken,
       });
       scene.render();
+      arrivalSound(1.2);
       storage.set("target", t.id);
     } catch (e) {
       if (id === epoch) {
@@ -106,6 +107,7 @@ window.matGame = (() => {
   };
   $("new").onclick = () => {
     scene.reset();
+    arrivalSound(1.2);
     scene.render();
   };
   $("ken").onclick = () => {

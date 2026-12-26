@@ -74,6 +74,7 @@ const blades = (() => {
       L = bank[k] || [];
     if (now - when < 0.03) return;
     when = now;
+    if (k === "katana") cutAccent();
     if (!L.length) {
       if (k === "beam") beamOn();
       else slash(5);
@@ -91,7 +92,7 @@ const blades = (() => {
       q = ac.createGain();
     s.buffer = L[i];
     s.playbackRate.value = rnd(0.94, 1.07);
-    q.gain.value = k === "beam" ? 1.2 : 1.15;
+    q.gain.value = k === "beam" ? 1.2 : 0.94;
     s.connect(q).connect(master);
     s.start();
     prev = q;

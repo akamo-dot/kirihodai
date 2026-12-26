@@ -64,7 +64,7 @@ function makeDesk(target, images, host) {
       const x0 = CX + o.x,
         y0 = DY + o.y,
         x1 = x0 + o.w,
-        y1 = o.floor ? FY : y0 + o.h,
+        y1 = y0 + o.h,
         w = o.w,
         h = y1 - y0,
         k = dpr * S;
@@ -1325,12 +1325,17 @@ function makeDesk(target, images, host) {
     dpr = Math.min(2, devicePixelRatio || 1);
     cv.width = vw * dpr;
     cv.height = vh * dpr;
-    S = clamp(Math.min(vw / 390, vh / 680), 0.6, 1.6);
+    const clearance = vh <= 510 ? 82 : 146;
+    const support = target.parts.find((o) => o.floor);
+    const rise = support.y + support.h;
+    const extent = rise - Math.min(...target.parts.map((o) => o.y));
+    S = Math.min(vw / 390, vh / 680, (vh - clearance - 72) / extent, 1.6);
+    S = Math.max(0.1, S);
     W = vw / S;
     H = vh / S;
     CX = W / 2;
-    FY = H - 146 / S;
-    DY = FY - clamp((FY - 100) * 0.33, 120, 170);
+    FY = H - clearance / S;
+    DY = FY - rise;
     scene();
     fresh();
   }
