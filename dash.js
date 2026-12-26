@@ -558,15 +558,35 @@
       return false;
     }
   }
+  async function retryAsset(path, decode) {
+    for (let attempt = 0; ; attempt++) {
+      const url = new URL(path, location.href);
+      if (attempt) url.searchParams.set("retry", String(attempt));
+      try {
+        return await decode(url.href);
+      } catch (error) {
+        if (attempt >= 2) throw error;
+        await new Promise(resolve => setTimeout(resolve, 350 * 3 ** attempt));
+      }
+    }
+  }
+  const jsonAsset = path => retryAsset(path, async url => {
+    const res = await fetch(url);
+    if (!res.ok) throw Error(String(res.status));
+    return res.json();
+  });
   const image = async (name) => {
-    const im = new Image();
-    im.src = "./city/" + name + ".webp?run=2";
-    await im.decode();
-    $("go").textContent = "準備中　" + Math.floor((++loaded / 122) * 100) + "%";
+    const im = await retryAsset("./city/" + name + ".webp?run=2", async url => {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    });
+    if (phase === "load") $("go").textContent = "準備中　" + Math.floor((++loaded / 122) * 100) + "%";
     return im;
   };
   async function art() {
-    const list = await (await fetch("./city/objects.json?run=2")).json();
+    const list = await jsonAsset("./city/objects.json?run=2");
     const tasks = [];
     for (const [arr, n, prefix] of [[chips, 9, "chip"]])
       for (let j = 0; j < n; j++)
@@ -610,10 +630,9 @@
       });
     await Promise.all([
       world.load(image),
-      fetch("./city/blade.json")
-        .then((r) => r.json())
-        .then((a) => (SMP.katana = a)),
-      ...Array.from({ length: 5 }, async () => {
+      jsonAsset("./city/blade.json")
+        .then((a) => (SMP.katana = a)).catch(() => {}),
+      ...Array.from({ length: 2 }, async () => {
         while (tasks.length) await tasks.shift()();
       }),
     ]);
@@ -2062,6 +2081,8 @@
     })
     .catch((e) => {
       console.error(e);
+      phase = "failed";
+      $("sub").textContent = "読み込めませんでした。通信状態を確認して再度お試しください。";
       $("go").textContent = "再読み込み";
       $("go").disabled = false;
       $("go").onclick = () => location.reload();
