@@ -70,6 +70,14 @@ function duel(x, y, ts0) {
     q.last = [x, y];
     return;
   }
+  if (gear.id === "knife" && now) {
+    q.ms = Math.max(1, Math.round(ts0 - q.shown));
+    q.phase = "cut";
+    q.t = 0;
+    prick(q, x, y);
+    say("", "");
+    return;
+  }
   const l = q.last || [x, y];
   if (now && !q.in) q.in = l;
   const c = crossed(q.in || l, [x, y]);
@@ -136,6 +144,7 @@ function drawDuel() {
   const q = Z,
     F = 'px "Yuji Boku","Hiragino Mincho ProN",serif';
   duelMat.drawDuel(g);
+  holes(g, q);
   g.textAlign = "center";
   g.lineJoin = "round";
   if (q.phase === "go") {
@@ -146,9 +155,17 @@ function drawDuel() {
     g.font = Math.min(150, W * 0.33) + F;
     g.strokeStyle = "#0c0b10";
     g.lineWidth = 20;
-    g.strokeText("斬れ！", W / 2 + W * 0.05, H * 0.4);
+    g.strokeText(
+      gear.id === "knife" ? "突け！" : "斬れ！",
+      W / 2 + W * 0.05,
+      H * 0.4,
+    );
     g.fillStyle = "#fff";
-    g.fillText("斬れ！", W / 2 + W * 0.05, H * 0.4);
+    g.fillText(
+      gear.id === "knife" ? "突け！" : "斬れ！",
+      W / 2 + W * 0.05,
+      H * 0.4,
+    );
     if (!q.shown) {
       q.shown = performance.now();
       if (!recording("cue")) {
@@ -301,6 +318,7 @@ function nextTarget() {
   for (const b of q.bits || []) recycle(b);
   q.t = 0;
   q.phase = "go";
+  q.holes = null;
   q.bits = null;
   q.hit = null;
   stroke = null;
@@ -416,7 +434,7 @@ function senCut(a, b) {
     }
   }
   q.lines.push(n);
-  cutAccent();
+  edgeSound(gear.id);
   kind = 0;
   if (!recording("chop")) {
     nz(
@@ -756,6 +774,12 @@ function drawTrial() {
     g.fill();
     if (q.phase === "cut" || q.phase === "beat") {
       g.drawImage(q.o.tex[0], q.x, q.y, q.o.w, q.o.h);
+      if (q.holes) {
+        g.save();
+        g.translate(q.x, q.y);
+        holes(g, q, q.o.hull);
+        g.restore();
+      }
       for (const c of q.lines) {
         const x = q.x + c.x,
           y = q.y + c.y,
@@ -879,12 +903,18 @@ function drawTrial() {
   }
   if (q.phase !== "next") lab(q.n + UNIT[mode], W / 2, 104, "44" + F1);
   if (q.phase === "go" || q.phase === "miss") {
-    const a = q.phase === "go" ? out(clamp(q.t / 0.16, 0, 1)) : 1;
+    const a = 1;
     g.save();
     g.translate(W / 2, q.y + q.o.h / 2);
     g.scale(a, a);
     g.translate(-W / 2, -q.y - q.o.h / 2);
     g.drawImage(q.o.tex[0], q.x, q.y, q.o.w, q.o.h);
+    if (q.holes) {
+      g.save();
+      g.translate(q.x, q.y);
+      holes(g, q, q.o.hull);
+      g.restore();
+    }
     if (mode === "spot") {
       const X0 = q.x + q.cx,
         Y0 = q.y + q.cy,
@@ -964,7 +994,7 @@ function bombHit(q) {
   crack(clamp(q.x, W * 0.2, W * 0.8), q.y);
   combo = 0;
   boomSnd(0.8);
-  flash = calm ? 0 : 0.8;
+  flash = calm ? 0 : 0.18;
   shake = 26;
   ring = 0.001;
   rx = q.x;

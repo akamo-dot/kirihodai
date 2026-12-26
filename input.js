@@ -2,7 +2,7 @@
 let stroke = null,
   trail = [];
 const inp = { id: null, on: false };
-const toW = (e) => [(e.clientX - left) / S, (e.clientY - topInset) / S],
+const toW = (e) => canvasPoint(cv, e, S * dpr),
   targets = () => (state === "giant" ? (R.phase === "cut" ? [R] : []) : q0);
 const newS = (x, y) => ({ pts: [[x, y]], dir: null, a: [x, y], on: new Map() });
 function hitSeg(q, a, b) {
@@ -59,7 +59,27 @@ function move(e) {
     return;
   }
   if (state === "menu") return;
-  trail.push({ x, y, l: 0.22 });
+  if (gear.id === "beam") {
+    const prev = trail.at(-1);
+    blades.move(true, prev ? hyp(prev.x - x, prev.y - y) * 70 : 0);
+  }
+  if (gear.id === "knife" && (state === "play" || state === "giant")) {
+    stampLine(inp, x, y, stabPlay);
+    return;
+  }
+  if (
+    gear.id === "knife" &&
+    state === "trial" &&
+    X?.o &&
+    ((X.phase === "cut" && mode === "sen") || X.phase === "go")
+  ) {
+    stampLine(inp, x, y, (u, v) => {
+      u -= X.x;
+      v -= X.y;
+      if (inP(X.o.hull, u, v) && opaque(X.o, u, v)) prick(X, u, v);
+    });
+  }
+  if (gear.id !== "knife") trail.push({ x, y, l: 0.22 });
   if (trail.length > 44) trail.shift();
   if (state === "setsuna") {
     duel(x, y, e.timeStamp);
@@ -86,6 +106,7 @@ cv.addEventListener("pointerdown", (e) => {
   if (inp.on) return;
   audio();
   inp.on = true;
+  inp.stab = null;
   [inp.x, inp.y] = toW(e);
   inp.id = e.pointerId;
   try {
@@ -96,7 +117,13 @@ cv.addEventListener("pointerdown", (e) => {
   hold++;
   holdN = 0;
   if (Z) Z.last = Z.in = null;
-  if (state !== "menu" && state !== "over") drawSnd();
+  if (
+    state !== "menu" &&
+    state !== "over" &&
+    gear.id !== "knife" &&
+    gear.id !== "beam"
+  )
+    drawSnd();
   move(e);
 });
 cv.addEventListener("pointermove", (e) => {
@@ -107,6 +134,7 @@ cv.addEventListener("pointermove", (e) => {
 const up = (e) => {
   if (e.pointerId !== inp.id) return;
   inp.on = false;
+  blades.stop();
   inp.id = null;
   if (state === "over") return;
   if (state === "trial") {
@@ -116,10 +144,27 @@ const up = (e) => {
   }
   if (stroke) flush(stroke.pts[stroke.pts.length - 1]);
   stroke = null;
-  if (state === "play" && holdN > 0) sheathe(hold, holdN);
+  if (state === "play" && holdN > 0 && gear.id !== "knife")
+    sheathe(hold, holdN);
 };
 cv.addEventListener("pointerup", up);
-cv.addEventListener("pointercancel", up);
+function resetPointer() {
+  inp.on = false;
+  inp.id = null;
+  stroke = null;
+  trail = [];
+  moved = 0;
+  blades.stop();
+}
+cv.addEventListener("pointercancel", resetPointer);
+cv.addEventListener("lostpointercapture", (e) => {
+  if (e.pointerId === inp.id) resetPointer();
+});
+addEventListener("blur", resetPointer);
+addEventListener("pagehide", resetPointer);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) resetPointer();
+});
 cv.addEventListener("contextmenu", (e) => e.preventDefault());
 /* 離すと納刀。その間に斬った破片がまとめてはじける。ゲームは止めない */
 function sheathe(h, n) {

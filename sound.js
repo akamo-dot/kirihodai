@@ -6,13 +6,24 @@ let ac,
   noise,
   lastHit = 0;
 function audio() {
-  if (ac) {
-    if (ac.state !== "running") ac.resume();
+  if (ac && ac.state !== "closed") {
+    if (ac.state !== "running") ac.resume().catch(() => {});
     return;
   }
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
+    const context = ac;
+    lastCutAccent = lastArrival = lastHit = -1;
+    edgeWhen = -1;
+    previousCutGain = null;
+    blades.resetAudio();
+    ac.onstatechange = () => {
+      if (ac === context && !document.hidden && ac.state === "interrupted")
+        ac.resume().catch(() => {});
+    };
+    if (ac.state !== "running") ac.resume().catch(() => {});
     loadRecordings();
+    blades.loadSnd();
     const c = ac.createDynamicsCompressor();
     c.threshold.value = -14;
     c.connect(ac.destination);
@@ -144,6 +155,10 @@ function cutAccent() {
   nz("bandpass", 305, 145, 3.8, 0.165, 0.32, 0.009, false, 0.002);
 }
 function slash(n, material = kind ? "metal" : "wet") {
+  if (gear.id !== "katana") {
+    edgeSound(gear.id);
+    return;
+  }
   if (cutAccent()) {
     const [grain, body, tail, resonance] = profiles[material] || profiles.hard;
     nz("bandpass", grain, body, resonance, tail, 0.32, 0.008, false, 0.002);
@@ -369,10 +384,15 @@ function recording(key) {
   src.start();
   return true;
 }
-document.addEventListener(
+// iOS ではタッチ終了時にだけ再開が許可される場合がある。
+function wakeAudio() {
+  if (!document.hidden && ac && !mute && ac.state !== "running") audio();
+}
+for (const event of [
   "pointerdown",
-  () => {
-    if (ac && ac.state !== "running") audio();
-  },
-  { passive: true },
-);
+  "pointerup",
+  "touchend",
+  "visibilitychange",
+])
+  document.addEventListener(event, wakeAudio, { capture: true, passive: true });
+for (const event of ["focus", "pageshow"]) addEventListener(event, wakeAudio);

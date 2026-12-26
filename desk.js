@@ -8,7 +8,8 @@ function makeDesk(target, images, host) {
     rect;
   const { ready, chin, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd() {
-    blades.hit(sword);
+    if (sword === "beam" || sword === "katana") blades.hit(sword);
+    else edgeSound(sword);
   }
   function humStep(dt) {
     spd *= Math.exp(-dt * 6);
@@ -192,6 +193,7 @@ function makeDesk(target, images, host) {
         cut: !!from,
       };
     if (from) [q.x, q.y] = toG(from, [cx, cy]);
+    if (from?.holes) q.holes = from.holes.filter(([x, y]) => inP(q.P, x, y));
     return q;
   }
   /* 手前の列と後ろの列は、互いにぶつからない。机の板と床には両方がぶつかる */
@@ -738,7 +740,7 @@ function makeDesk(target, images, host) {
 
   /* ---------- 指 ---------- */
   const inp = { id: null, on: false, l: null, at: -9, ts: 0 },
-    toW = (e) => [(e.clientX - rect.left) / S, (e.clientY - rect.top) / S];
+    toW = (e) => canvasPoint(cv, e, dpr * S);
   const inside = (q, p) => {
     const [x, y] = toL(q, p),
       P = q.P;
@@ -776,6 +778,20 @@ function makeDesk(target, images, host) {
         0.35;
     inp.ts = nw;
     inp.at = t;
+    if (sword === "knife") {
+      stampLine(inp, x, y, (X, Y) => {
+        const q = parts
+          .slice()
+          .reverse()
+          .find((q) => inside(q, [X, Y]));
+        if (!q) return;
+        prick(q, ...toL(q, [X, Y]));
+        count++;
+        shake = Math.max(shake, 1.5);
+        $("read").textContent = count + " 突き";
+      });
+      return;
+    }
     trail.push({ x, y, l: 0.2 });
     if (!inp.l) {
       inp.l = [x, y];
@@ -790,7 +806,8 @@ function makeDesk(target, images, host) {
     if (inp.on) return;
     audio();
     loadSnd();
-    if (kengo) {
+    inp.stab = null;
+    if (kengo && sword !== "knife") {
       if (K && (K.ph !== "fall" || K.t < 0.7)) return;
       kBegin();
     }
@@ -819,6 +836,9 @@ function makeDesk(target, images, host) {
   };
   bind("pointerup", up);
   bind("pointercancel", up);
+  bind("lostpointercapture", (e) => {
+    if (inp.on && inp.id === e.pointerId) up(e);
+  });
 
   /* ---------- 動き ---------- */
   function step(dt0) {
@@ -1061,6 +1081,7 @@ function makeDesk(target, images, host) {
       g.translate(-q.cx, -q.cy);
       const s = sprite(q);
       if (s) g.drawImage(s.c, s.x, s.y, s.w, s.h);
+      holes(g, q, q.P);
       g.restore();
     }
     for (const f of fx) {
@@ -1250,74 +1271,15 @@ function makeDesk(target, images, host) {
   let show = 0;
   function drawSword() {
     if (show <= 0) return;
-    const q = clamp((1 - show) * 5, 0, 1),
-      a = clamp(show * 4, 0, 1),
-      x = CX - 130,
-      y = TOP - 24,
-      L = 205 * (1 - (1 - q) ** 3);
+    const u = out(clamp((1 - show) * 5, 0, 1));
     g.save();
-    g.globalAlpha = a;
-    g.translate(x, y);
-    g.lineCap = "round";
-    if (sword === "beam") {
-      g.save();
-      g.globalCompositeOperation = "lighter";
-      for (const [w, c, v] of [
-        [26, "#7a2cff", 0.2],
-        [14, "#a85cff", 0.45],
-        [7, "#e6ccff", 0.95],
-        [3, "#fff", 1],
-      ]) {
-        g.globalAlpha = a * v;
-        g.strokeStyle = c;
-        g.lineWidth = w;
-        g.beginPath();
-        g.moveTo(58, 0);
-        g.lineTo(58 + L, 0);
-        g.stroke();
-      }
-      g.restore();
-      g.fillStyle = "#3b3f4c";
-      g.fillRect(0, -7, 50, 14);
-      g.fillStyle = "#8d93a6";
-      g.fillRect(6, -7, 5, 14);
-      g.fillRect(17, -7, 5, 14);
-      g.fillRect(28, -7, 5, 14);
-      g.fillStyle = "#c9cede";
-      g.fillRect(44, -9, 10, 18);
-    } else {
-      g.beginPath();
-      g.moveTo(54, -6);
-      g.quadraticCurveTo(54 + L * 0.6, -9, 54 + L, -17);
-      g.quadraticCurveTo(54 + L * 0.97, -7, 54 + L * 0.93, -4);
-      g.quadraticCurveTo(54 + L * 0.55, 5, 54, 6);
-      g.closePath();
-      const s = g.createLinearGradient(0, -12, 0, 6);
-      s.addColorStop(0, "#7d8797");
-      s.addColorStop(0.45, "#c4ccd8");
-      s.addColorStop(0.6, "#ffffff");
-      s.addColorStop(1, "#dfe6ef");
-      g.fillStyle = s;
-      g.fill();
-      g.fillStyle = "#1d1a24";
-      g.fillRect(-4, -6, 52, 12);
-      g.fillStyle = "#e9e2cf";
-      for (let i = 0; i < 5; i++) {
-        g.beginPath();
-        g.moveTo(1 + i * 10, -4);
-        g.lineTo(5 + i * 10, 0);
-        g.lineTo(1 + i * 10, 4);
-        g.lineTo(-3 + i * 10, 0);
-        g.fill();
-      }
-      g.fillStyle = "#c79a3c";
-      g.beginPath();
-      g.ellipse(51, 0, 4, 13, 0, 0, TAU);
-      g.fill();
-    }
+    g.globalAlpha = clamp(show * 4, 0, 1);
+    g.beginPath();
+    g.rect(CX - 136, TOP - 66, 272 * u, 92);
+    g.clip();
+    g.drawImage(gear.icon(sword), CX - 136, TOP - 72, 272, 91);
     g.restore();
   }
-
   function size() {
     rect = cv.getBoundingClientRect();
     vw = rect.width;
@@ -1340,6 +1302,10 @@ function makeDesk(target, images, host) {
     fresh();
   }
   function label() {
+    if (sword === "knife") {
+      $("read").textContent = count + " 突き";
+      return;
+    }
     $("read").textContent = kengo ? "なぞって離す" : count + "つ斬った";
   }
   function cancel() {
@@ -1360,6 +1326,9 @@ function makeDesk(target, images, host) {
     step,
     render,
     resize() {
+      const box = cv.getBoundingClientRect();
+      if (!box.width || !box.height || (box.width === vw && box.height === vh))
+        return;
       cancel();
       size();
       label();
@@ -1375,7 +1344,8 @@ function makeDesk(target, images, host) {
     switchBlade(v) {
       sword = v;
       show = 1;
-      sword === "beam" ? beamOn() : ready();
+      gear.preview(sword);
+      label();
     },
     ken(v) {
       kengo = v;

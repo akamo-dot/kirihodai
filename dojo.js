@@ -13,7 +13,6 @@ window.matGame = (() => {
     },
   };
   let targets,
-    swords,
     scene,
     controller,
     blade,
@@ -21,11 +20,14 @@ window.matGame = (() => {
     epoch = 0;
   const factories = { assembly: makeDesk, cylinder: makeStraw };
   function settings() {
-    $("blade").textContent = blade.name + " ⇄";
+    $("blade").textContent = blade.name + "  ▾";
     $("blade").setAttribute("aria-label", blade.name + "。剣を持ち替える");
     $("blade").dataset.effect = blade.effect;
-    $("ken").textContent = "剣豪 " + (ken ? "入" : "切");
-    $("ken").setAttribute("aria-pressed", ken);
+    $("ken").disabled = blade.id === "knife";
+    $("ken").title = blade.id === "knife" ? "ナイフは連続突き専用" : "";
+    $("ken").textContent =
+      blade.id === "knife" ? "連続突き" : "剣豪 " + (ken ? "入" : "切");
+    $("ken").setAttribute("aria-pressed", ken && blade.id !== "knife");
     $("matSound").textContent = mute ? "音 なし" : "音 あり";
   }
   function close() {
@@ -40,25 +42,21 @@ window.matGame = (() => {
     close();
     $("picker").hidden = false;
     $("choiceStatus").textContent = "斬る物を選ぶ";
-    let last = storage.get("target");
-    $("cards").replaceChildren(
-      ...[...targets]
-        .sort((a, b) => Number(b.id === last) - Number(a.id === last))
-        .map((t) => {
-          const b = document.createElement("button"),
-            im = new Image(),
-            title = document.createElement("span");
-          im.src = "./public/" + t.card;
-          im.alt = "";
-          title.textContent = t.name;
-          b.dataset.id = t.id;
-          b.append(im, title);
-          b.onclick = () => open(t);
-          return b;
-        }),
+    blade = gear.current;
+    $("stageBlade").textContent = "刃物　" + blade.name + "　›";
+    const last = storage.get("target");
+    gear.stages(
+      [...targets].sort(
+        (a, b) =>
+          Number(gear.available(b) && b.id === last) -
+          Number(gear.available(a) && a.id === last),
+      ),
+      open,
     );
   }
   async function open(t) {
+    if (!gear.available(t)) return;
+    blade = gear.current;
     audio();
     blades.loadSnd();
     const id = ++epoch;
@@ -116,15 +114,20 @@ window.matGame = (() => {
     scene.ken(ken);
     settings();
   };
+  $("stageBlade").onclick = () =>
+    gear.choose((b) => {
+      blade = b;
+      $("stageBlade").textContent = "刃物　" + b.name + "　›";
+    });
   $("blade").onclick = () => {
     if (scene.locked) return;
-    audio();
-    blades.stop();
-    blade = swords[(swords.indexOf(blade) + 1) % swords.length];
-    storage.set("sword", blade.id);
-    scene.switchBlade(blade.effect);
-    settings();
+    gear.choose((b) => {
+      blade = b;
+      scene.switchBlade(b.effect);
+      settings();
+    });
   };
+
   $("matSound").onclick = () => {
     audio();
     mute = !mute;
@@ -133,6 +136,8 @@ window.matGame = (() => {
     settings();
   };
   addEventListener("resize", () => scene?.resize());
+  if (window.ResizeObserver)
+    new ResizeObserver(() => scene?.resize()).observe($("mat"));
   addEventListener("blur", () => {
     scene?.interrupt();
     blades.stop();
@@ -146,16 +151,14 @@ window.matGame = (() => {
   return {
     async enter() {
       blades.loadSnd();
-      if (!targets)
-        [targets, swords] = await Promise.all(
-          ["targets", "swords"].map(async (x) =>
-            (await fetch("./" + x + ".json")).json(),
-          ),
-        );
-      blade = swords.find((s) => s.id === storage.get("sword")) || swords[0];
+      targets = gear.targets;
+      blade = gear.current;
       $("menu").hidden = $("snd").hidden = $("bg").hidden = true;
       $("practice").hidden = false;
       select();
+    },
+    refresh() {
+      if (this.active) select();
     },
     get active() {
       return !$("practice").hidden;

@@ -1,7 +1,7 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "17";
+  version = prefix + "18";
 const files =
-  "./ index.html core.js dojo.css matter.js cylinder.js practice.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest hero.webp gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
+  "./ index.html gear.js gear.css impact.js public/art/plume.webp core.js dojo.css matter.js cylinder.js practice.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest hero.webp gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
     " ",
   );
 const gallery = [

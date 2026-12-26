@@ -1,8 +1,13 @@
 "use strict";
 function size() {
   const box = cv.getBoundingClientRect();
-  left = box.left;
-  topInset = box.top;
+  if (!box.width || !box.height) return;
+  if (
+    box.width === vw &&
+    box.height === vh &&
+    dpr === Math.min(2, devicePixelRatio || 1)
+  )
+    return;
   vw = box.width;
   vh = box.height;
   dpr = Math.min(2, devicePixelRatio || 1);
@@ -18,6 +23,12 @@ function size() {
 addEventListener("resize", () => {
   if (document.activeElement !== $("name")) size();
 });
+function syncView() {
+  if (document.activeElement !== $("name")) size();
+}
+if (window.ResizeObserver) new ResizeObserver(syncView).observe(cv);
+window.visualViewport?.addEventListener("resize", syncView);
+addEventListener("pageshow", syncView);
 function keepEntryVisible() {
   const vv = window.visualViewport;
   const focused = document.activeElement === $("name");
@@ -62,6 +73,7 @@ let starting = false;
 async function launch(k) {
   if (starting) return;
   audio();
+  blades.loadSnd();
   drawSnd();
   const needed = {
     hard: ["bomb"],
@@ -83,6 +95,7 @@ async function launch(k) {
       starting = false;
     }
   }
+  size();
   start(k);
   $("hint").textContent = "";
   try {
@@ -193,6 +206,7 @@ async function boot() {
   const [feel] = await Promise.all([
     fetch("./feel.json").then((r) => r.json()),
     loadPhotos(),
+    gear.init(),
   ]);
   Object.assign(F, feel);
 
@@ -278,8 +292,9 @@ async function boot() {
   function loop(n) {
     const dt = clamp((n - last) / 1000, 0, 0.04);
     last = n;
-    if (matGame.active) matGame.frame(dt);
-    else if (!window.dbg?.stop) {
+    if (matGame.active) {
+      if (!gear.modal) matGame.frame(dt);
+    } else if (!window.dbg?.stop) {
       step(dt);
       render();
     }

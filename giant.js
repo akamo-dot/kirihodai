@@ -174,14 +174,14 @@ function giantStep(dt) {
     }
     shake = Math.max(shake, 1 + u0 * 5);
     if (u0 >= 1) {
-      const n = R.cuts.length;
+      const n = R.pierced || R.cuts.length;
       R.phase = "boom";
       R.t = 0;
       const X = W / 2,
         Y = R.y + R.h * 0.62,
         p = clamp(0.7 + n * 0.02, 0.7, 1.3);
       boomSnd(1.15);
-      flash = calm ? 0 : 1.3;
+      flash = calm ? 0 : 0.28;
       shake = 36;
       ring = 0.001;
       rx = X;
@@ -238,6 +238,12 @@ function thumb() {
   b.scale(k, k);
   b.translate(4, 4);
   b.drawImage(R.o.tex[0], 0, 0, R.w * z, R.h * z);
+  if (R.holes) {
+    b.save();
+    b.scale(z, z);
+    holes(b, R);
+    b.restore();
+  }
   b.strokeStyle = "#fff";
   b.lineWidth = 1;
   b.lineCap = "round";
@@ -247,7 +253,12 @@ function thumb() {
     b.lineTo((c.x + c.dx * c.hi) * z, (c.y + c.dy * c.hi) * z);
     b.stroke();
   }
-  felled.push({ c, w: R.w * z + 8, h: R.h * z + 8, n: R.cuts.length });
+  felled.push({
+    c,
+    w: R.w * z + 8,
+    h: R.h * z + 8,
+    n: R.pierced || R.cuts.length,
+  });
 }
 function prep() {
   thumb();
@@ -265,6 +276,7 @@ function prep() {
     }
     const m = hyp(ox, oy),
       f = m > 7 ? 7 / m : 1;
+    if (R.holes) piece.holes = R.holes;
     return Object.assign(piece, {
       p,
       c,

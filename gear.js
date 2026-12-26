@@ -1,0 +1,447 @@
+"use strict";
+const gear = (() => {
+  let list = [],
+    stages = [],
+    equipped,
+    unlocked = false,
+    onUse = null;
+  const dev = new URLSearchParams(location.search).has("dev");
+  const available = (o) => o.access === "free" || unlocked;
+  const icons = new Map();
+  function icon(id) {
+    if (icons.has(id)) return icons.get(id);
+    const c = mk(720, 240),
+      b = c.getContext("2d");
+    b.scale(2, 2);
+    b.translate(8, 60);
+    const grad = (x, y, X, Y, ...cols) => {
+      let s = b.createLinearGradient(x, y, X, Y);
+      cols.forEach((col, i) => s.addColorStop(i / (cols.length - 1), col));
+      return s;
+    };
+    const steel = grad(
+      96,
+      -38,
+      103,
+      38,
+      "#262e37",
+      "#acbdc6",
+      "#f8fdff",
+      "#8393a7",
+      "#435267",
+      "#d9edf7",
+      "#fff",
+    );
+    const gold = grad(
+      0,
+      -15,
+      0,
+      15,
+      "#825023",
+      "#ffe5a1",
+      "#9e5f22",
+      "#fcd079",
+      "#593814",
+    );
+    const fill = (p, color, edge) => {
+      const path = new Path2D(p);
+      b.fillStyle = color;
+      b.fill(path);
+      if (edge) {
+        b.lineWidth = 1;
+        b.strokeStyle = edge;
+        b.stroke(path);
+      }
+    };
+    const box = (x, y, w, h, color, r = 1) => {
+      b.beginPath();
+      b.roundRect(x, y, w, h, r);
+      b.fillStyle = color;
+      b.fill();
+    };
+    const metal = grad(
+      0,
+      -10,
+      0,
+      10,
+      "#151b26",
+      "#97a3af",
+      "#222b33",
+      "#05070b",
+      "#78818d",
+    );
+    const grip =
+      id === "dao"
+        ? 148
+        : id === "axe"
+          ? 268
+          : id === "knife"
+            ? 140
+            : id === "beam"
+              ? 97
+              : 105;
+    box(
+      4,
+      -10,
+      grip,
+      22,
+      id === "axe"
+        ? grad(0, -10, 0, 12, "#643419", "#c98442", "#70331c", "#351808")
+        : metal,
+      6,
+    );
+    if (["katana", "dao", "knife"].includes(id))
+      for (let i = 10; i < grip - 14; i += 11) {
+        fill(
+          "M" + i + " -10 l6 0 9 21 -6 0Z",
+          id === "dao" ? "#9a2219" : "#1c1822",
+          "#655341",
+        );
+      }
+    for (const x of [6, grip - 7]) box(x, -11, 7, 23, gold, 2);
+    if (id === "kitchen" || id === "knife")
+      for (let x of [26, 52, 78]) box(x, -2, 5, 5, steel, 3);
+    if (id === "kitchen") {
+      fill("M99 -9 L330 -10 Q307 25 243 29 L103 30Z", steel, "#d2deea");
+      fill("M103 22 Q292 27 330 -10 Q309 33 103 30Z", "#f9ffff");
+      box(91, -10, 16, 21, steel);
+    } else if (id === "katana") {
+      fill(
+        "M104 -6 Q255 -7 339 -25 Q328 -3 107 8Z",
+        grad(0, -14, 1, 8, "#e6f5ff", "#596975", "#eef9ff", "#89949a"),
+        "#fff",
+      );
+      box(98, -24, 8, 49, gold, 4);
+      box(106, -8, 15, 16, gold);
+    } else if (id === "dao") {
+      fill(
+        "M139 -7 Q194 -8 222 -30 Q250 -13 291 -26 L338 -50 Q308 33 205 27 L148 8Z",
+        steel,
+        "#e5eeee",
+      );
+      fill("M155 6 Q283 42 338 -50 Q300 47 155 8", "#fff");
+      box(142, -25, 9, 50, gold, 4);
+      fill(
+        "M136 5 Q126 48 58 22 Q84 46 103 38 L82 47 Q138 52 143 8Z",
+        "#d33422",
+      );
+    } else if (id === "axe") {
+      fill(
+        "M233 -23 L262 -22 Q299 -21 325 -48 Q351 0 321 50 Q301 22 239 23Z",
+        steel,
+        "#d7dde2",
+      );
+      fill("M311 -37 L325 -48 Q350 0 321 50 L307 38 Q327 1 311 -37", "#effbff");
+      box(245, -21, 17, 43, metal);
+      for (let x = 20; x < 93; x += 7) box(x, -11, 6, 24, metal);
+    } else if (id === "beam") {
+      b.save();
+      b.shadowColor = "#a848ff";
+      b.shadowBlur = 29;
+      for (let w of [24, 14, 7])
+        box(
+          92,
+          -w / 2,
+          245,
+          w,
+          w === 7 ? "#fff" : w === 14 ? "#d692ff" : "#8431f6",
+          w / 2,
+        );
+      b.restore();
+      for (let i = 10; i < 92; i += 12) box(i, -12, 7, 25, steel);
+      box(64, -15, 7, 7, "#d32d30");
+    } else {
+      fill("M137 -10 L247 -12 L327 -1 L255 14 L137 14Z", steel, "#effaff");
+      fill("M143 6 L327 -1 L255 14 L143 14Z", "#e5efff");
+      box(133, -18, 8, 38, steel);
+    }
+    icons.set(id, c);
+    return c;
+  }
+  const lock =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v3"/></svg>';
+  function picture(o) {
+    const im = new Image();
+    im.alt = "";
+    im.draggable = false;
+    im.src = o.card ? "./public/" + o.card : icon(o.id).toDataURL();
+    return im;
+  }
+  function buy(o) {
+    $("category").textContent = o.card ? "追加ステージ" : "追加の刃物";
+    $("product").textContent = o.name;
+    $("previewItem").replaceChildren(picture(o));
+    $("description").textContent = o.description;
+    $("purchase").showModal();
+  }
+  function row(id, items, action) {
+    const rail = $(id),
+      parent = rail.parentElement;
+    rail.replaceChildren();
+    for (const o of items) {
+      const b = document.createElement("button"),
+        name = document.createElement("strong"),
+        status = document.createElement("small");
+      b.type = "button";
+      b.dataset.id = o.id;
+      name.textContent = o.name;
+      const locked = !available(o);
+      b.className =
+        "tile" + (locked ? " locked" : "") + (o === equipped ? " chosen" : "");
+      if (locked) {
+        status.innerHTML = lock + " ロック";
+        b.setAttribute("aria-label", o.name + " ロック　購入画面");
+      } else
+        status.textContent =
+          o === equipped
+            ? "✓ 選択中"
+            : o.access === "free"
+              ? "無料"
+              : "マスター";
+      b.append(picture(o), name, status);
+      b.onclick = () => {
+        audio();
+        if (!available(o)) buy(o);
+        else action(o);
+      };
+      rail.append(b);
+    }
+    if (id === "cards")
+      for (let i = 0; i < 2; i++) {
+        const box = document.createElement("div");
+        box.className = "tile future";
+        box.innerHTML =
+          "<b>＋</b><strong>追加予定</strong><small>ステージ " +
+          (items.length + i + 1) +
+          "</small>";
+        rail.append(box);
+      }
+    if (!parent.querySelector(".arrows")) {
+      const nav = document.createElement("div");
+      nav.className = "arrows";
+      for (const d of [-1, 1]) {
+        const btn = document.createElement("button");
+        btn.className = "arrow";
+        btn.textContent = d < 0 ? "‹" : "›";
+        btn.setAttribute("aria-label", d < 0 ? "前へ" : "次へ");
+        btn.onclick = () =>
+          rail.scrollBy({
+            left: d * (rail.children[0].offsetWidth + 12),
+            behavior: calm ? "instant" : "smooth",
+          });
+        nav.append(btn);
+      }
+      parent.append(nav);
+    }
+    rail.scrollLeft = 0;
+  }
+  function use(o) {
+    equipped = o;
+    $("equipped").textContent = o.name;
+    $("chooseGear").title = o.name;
+    $("chooseGear").querySelector("img").src = icon(o.id).toDataURL();
+  }
+  function choose(cb) {
+    onUse = cb;
+    blades.stop();
+    row("weapons", list, (b) => {
+      use(b);
+      $("armory").close();
+      if (onUse) onUse(b);
+      else preview(b.id);
+    });
+    $("gearLabel").textContent = "左右にスワイプして選択";
+    $("armory").showModal();
+    const rail = $("weapons"),
+      current = rail.querySelector(".chosen");
+    rail.scrollLeft = current.offsetLeft - rail.offsetLeft;
+  }
+  function preview(k) {
+    if (k === "beam") blades.beamOn();
+    else if (k === "katana") blades.ready();
+    else edgeSound(k);
+  }
+  async function init() {
+    [list, stages] = await Promise.all(
+      ["swords", "targets"].map(async (n) =>
+        (await fetch("./" + n + ".json")).json(),
+      ),
+    );
+    const im = new Image();
+    im.alt = "";
+    $("chooseGear").prepend(im);
+    use(list[0]);
+    $("chooseGear").onclick = () => choose(null);
+    $("gearClose").onclick = () => $("armory").close();
+    $("buyClose").onclick = () => $("purchase").close();
+    if (!dev) $("masterSwitch").remove();
+    if (dev)
+      $("masterSwitch").onclick = () => {
+        unlocked = !unlocked;
+        $("masterSwitch").textContent = "マスター " + (unlocked ? "入" : "切");
+        $("masterSwitch").setAttribute("aria-pressed", unlocked);
+        if (!available(equipped)) use(list[0]);
+        $("tune").open = false;
+        $("tune").querySelector("summary").textContent = unlocked
+          ? "調整・全解除"
+          : "調整";
+        matGame.refresh();
+      };
+  }
+  return {
+    init,
+    icon,
+    choose,
+    preview,
+    available,
+    stages: (items, go) => row("cards", items, go),
+    get targets() {
+      return stages;
+    },
+    get current() {
+      return equipped;
+    },
+    get id() {
+      return equipped?.id || "kitchen";
+    },
+    get modal() {
+      return $("armory").open || $("purchase").open;
+    },
+  };
+})();
+
+// 短い音を刃物別に合成。連続入力では同時に重なる余韻を抑える。
+let edgeWhen = -1;
+function edgeSound(id) {
+  if (!ac || mute) return;
+  if (id === "beam") {
+    blades.hit(id);
+    return;
+  }
+  if (id === "katana") {
+    cutAccent();
+    return;
+  }
+  const now = ac.currentTime;
+  if (now - edgeWhen < 0.042) return;
+  edgeWhen = lastCutAccent = now;
+  const k = rnd(0.92, 1.09);
+  if (id === "knife") {
+    nz("bandpass", 1550 * k, 330, 1, 0.067, 0.66, 0, false, 0.001, true);
+    nz("lowpass", 490 * k, 82, 1.6, 0.093, 0.83, 0.005, false, 0.001);
+    nz("bandpass", 3300, 1250, 2, 0.052, 0.31, 0.032, false, 0.002);
+  } else if (id === "axe") {
+    nz("lowpass", 520 * k, 50, 1.3, 0.31, 1, 0, true, 0.001, true);
+    osc("sine", 166 * k, 39, 0.21, 0.78);
+    for (let i = 0; i < 6; i++)
+      nz(
+        "bandpass",
+        rnd(600, 1900),
+        230,
+        2,
+        0.09,
+        0.67,
+        i * 0.011,
+        false,
+        0.001,
+      );
+  } else if (id === "dao") {
+    nz("bandpass", 2300, 440, 1, 0.23, 0.81, 0, false, 0.008, true);
+    nz("lowpass", 580, 62, 1, 0.235, 0.87, 0.014, false, 0.002);
+    for (const f of [740, 1165, 1890])
+      nz("bandpass", f * k, f * k * 0.91, 29, 0.3, 0.92, 0.024, true, 0.001);
+  } else {
+    nz("highpass", 2900 * k, 820, 0.72, 0.11, 0.43, 0, false, 0.002);
+    nz("bandpass", 1900 * k, 510, 1.4, 0.095, 0.67, 0.006, false, 0.001, true);
+    nz("lowpass", 880 * k, 158, 1.6, 0.095, 0.75, 0.024, false, 0.001);
+    nz("bandpass", 3200 * k, 2050, 5, 0.06, 0.53, 0.021, false, 0.001);
+  }
+}
+function prick(o, x, y) {
+  const list = (o.holes ??= []);
+  if (list.length >= 240) list.shift();
+  list.push([x, y, rnd(-0.84, 0.54), rnd(0.57, 0.8)]);
+  edgeSound("knife");
+  buzz(7);
+}
+function holes(ctx, o, polygon) {
+  if (!o.holes?.length) return;
+  ctx.save();
+  if (polygon) {
+    ctx.beginPath();
+    for (const p of polygon) ctx.lineTo(...p);
+    ctx.closePath();
+    ctx.clip();
+  }
+  for (const [x, y, a, z] of o.holes) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.scale(z, z);
+    ctx.fillStyle = "#10050877";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 4.6, 10, 0.07, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-0.5, -11);
+    ctx.lineTo(3, 1);
+    ctx.lineTo(-1, 11);
+    ctx.lineTo(-3, 0);
+    ctx.closePath();
+    ctx.fillStyle = "#0c0709";
+    ctx.fill();
+    ctx.strokeStyle = "#965732b0";
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(1, -7);
+    ctx.lineTo(2.7, 1);
+    ctx.lineTo(0.4, 8);
+    ctx.strokeStyle = "#ffdc9ec0";
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function stampLine(holder, x, y, test) {
+  const prev = holder.stab;
+  if (prev && hyp(x - prev[0], y - prev[1]) < 18) return;
+  const n = prev
+    ? Math.min(80, Math.floor(hyp(x - prev[0], y - prev[1]) / 18))
+    : 1;
+  holder.stab = [x, y];
+  for (let i = 1; i <= n; i++)
+    test(
+      prev ? prev[0] + ((x - prev[0]) * i) / n : x,
+      prev ? prev[1] + ((y - prev[1]) * i) / n : y,
+    );
+}
+function stabPlay(x, y) {
+  const q = targets()
+    .slice()
+    .reverse()
+    .find((q) => inside(q, x, y));
+  if (!q) return;
+  if (q.bomb) {
+    bombHit(q);
+    return;
+  }
+  if (q.o.explosive) {
+    tally(1);
+    blast(q);
+    return;
+  }
+  const [u, v] = q.giant ? [x - q.x, y - q.y] : loc(q, x, y);
+  prick(q, u, v);
+  shake = Math.max(shake, 2);
+  if (q.giant) {
+    q.go = true;
+    if ((q.pierced || 0) < F.lines) {
+      q.pierced = (q.pierced || 0) + 1;
+      tally(1);
+    }
+  } else if (!q.o.hit) {
+    q.o.hit = true;
+    tally(1);
+  }
+}

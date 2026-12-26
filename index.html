@@ -49,6 +49,7 @@
     <link rel="preload" href="./brush.ttf" as="font" crossorigin />
     <link rel="stylesheet" href="./modes.css" />
     <link rel="stylesheet" href="./dojo.css" />
+    <link rel="stylesheet" href="./gear.css" />
   </head>
   <body>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
@@ -62,8 +63,12 @@
       <h1>斬り放題</h1>
       <img src="./hero.webp" alt="" />
       <div id="modes"></div>
-      <button id="maki" disabled>試し斬り<small>巻藁・仕事机</small></button
-      ><button id="mr">ランキング</button>
+      <div id="loadout">
+        <button id="chooseGear">
+          <small>刃物を選ぶ</small><strong id="equipped">包丁</strong></button
+        ><button id="maki" disabled>試し斬り</button>
+      </div>
+      <button id="mr">ランキング</button>
       <small id="hint">音を出して遊ぶ</small>
       <nav>
         <button id="share">
@@ -85,7 +90,10 @@
           <span>試し斬り</span>
           <h2 id="choiceStatus">斬る物を選ぶ</h2>
         </div>
-        <div id="cards"></div>
+        <div class="rack" id="stageRack">
+          <div id="cards" class="reel"></div>
+        </div>
+        <button id="stageBlade"></button>
       </div>
       <div id="arena" hidden>
         <canvas id="mat" aria-label="巻藁をなぞって斬る"></canvas>
@@ -131,7 +139,27 @@
       <form method="dialog"><button>閉じる</button></form>
     </dialog>
     <output id="toast" hidden></output>
-    <details id="tune" hidden><summary>調整</summary></details>
+    <dialog id="armory">
+      <button id="gearClose" aria-label="閉じる">×</button>
+      <h2>刃物を選ぶ</h2>
+      <div id="weaponRack" class="rack">
+        <div id="weapons" class="reel"></div>
+      </div>
+      <p id="gearLabel"></p>
+    </dialog>
+    <dialog id="purchase">
+      <small id="category"></small>
+      <h2 id="product"></h2>
+      <div id="previewItem"></div>
+      <p id="description"></p>
+      <strong>価格未定</strong><button disabled>購入する</button
+      ><small>販売開始までお待ちください</small
+      ><button id="buyClose">戻る</button>
+    </dialog>
+    <details id="tune" hidden>
+      <summary>調整</summary>
+      <button id="masterSwitch" aria-pressed="false">マスター 切</button>
+    </details>
     <script src="./core.js"></script>
     <script src="./art.js"></script>
     <script src="./sprites.js"></script>
@@ -143,6 +171,8 @@
     <script src="./blades.js"></script>
     <script src="./desk.js"></script>
     <script src="./straw.js"></script>
+    <script src="./impact.js"></script>
+    <script src="./gear.js"></script>
     <script src="./dojo.js"></script>
     <script src="./game.js"></script>
     <script src="./input.js"></script>

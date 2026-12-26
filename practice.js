@@ -272,7 +272,7 @@
       t: 0,
     };
     kind = 0;
-    if (!cutAccent()) slash(5);
+    edgeSound(gear.id);
     if (U.wait) scrapeAt = 0.1;
     shake = 8;
     flash = calm ? 0 : 0.3;

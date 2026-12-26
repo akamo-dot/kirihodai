@@ -27,8 +27,14 @@ let vw,
   rx = 0,
   ry = 0;
 const F = {};
-let left = 0,
-  topInset = 0;
+// 描画バッファと、いま指が触れているCSS上の矩形を直接対応させる。
+function canvasPoint(canvas, event, scale) {
+  const box = canvas.getBoundingClientRect();
+  return [
+    ((event.clientX - box.left) * canvas.width) / (box.width * scale),
+    ((event.clientY - box.top) * canvas.height) / (box.height * scale),
+  ];
+}
 const area = (p) => {
   let a = 0;
   for (let i = 0; i < p.length; i++) {

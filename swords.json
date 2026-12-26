@@ -1,18 +1,62 @@
 [
   {
+    "id": "kitchen",
+    "name": "包丁",
+    "description": "軽い刃で小気味よく斬る",
+    "access": "free",
+    "price": null,
+    "effect": "kitchen",
+    "sound": "kitchen",
+    "weight": 1
+  },
+  {
     "id": "katana",
     "name": "日本刀",
-    "access": "free",
+    "description": "鋭い金属音が尾を引く",
+    "access": "paid",
+    "price": null,
     "effect": "katana",
     "sound": "katana",
     "weight": 1
   },
   {
+    "id": "dao",
+    "name": "青龍刀",
+    "description": "大きな曲刃で薙ぎ払う",
+    "access": "paid",
+    "price": null,
+    "effect": "dao",
+    "sound": "dao",
+    "weight": 1.4
+  },
+  {
+    "id": "axe",
+    "name": "斧",
+    "description": "ずしりと重い一撃",
+    "access": "paid",
+    "price": null,
+    "effect": "axe",
+    "sound": "axe",
+    "weight": 1.8
+  },
+  {
     "id": "beam",
     "name": "ビームサーベル",
-    "access": "free",
+    "description": "紫の光で斬り口を焼く",
+    "access": "paid",
+    "price": null,
     "effect": "beam",
     "sound": "beam",
     "weight": 1
+  },
+  {
+    "id": "knife",
+    "name": "ナイフ",
+    "description": "タップやなぞりで連続突き",
+    "access": "paid",
+    "price": null,
+    "effect": "knife",
+    "sound": "knife",
+    "weight": 0.55
   }
 ]

@@ -63,6 +63,7 @@ try {
   if (Number.isFinite(hard?.n)) recs.hard = hard;
 } catch {}
 function clean() {
+  blades.stop();
   $("senActions").hidden = true;
   for (const q of [...(X?.bits || []), ...(Z?.bits || [])]) recycle(q);
   X = Z = null;
@@ -92,6 +93,7 @@ function clean() {
   R = null;
   cracks = [];
   shards = [];
+  impact.clear();
   combo = maxc = 0;
   comboT = 0;
   wreck = [];
@@ -474,9 +476,9 @@ function cutPiece(q, A, B) {
   return true;
 }
 function blast(q) {
-  pop(q, 16);
+  pop(q, 4);
   boomSnd(0.6);
-  flash = calm ? 0 : 0.55;
+  flash = calm ? 0 : 0.19;
   shake = 20;
   ring = 0.001;
   rx = q.x;
@@ -523,36 +525,7 @@ function blast(q) {
 }
 /* ---------- 効果 ---------- */
 function fire(x, y, p) {
-  for (let i = 0; i < 20 * p; i++) {
-    const a = rnd(0, TAU),
-      v = rnd(30, 300) * p,
-      l = rnd(0.35, 1.1);
-    fx.push({
-      puff: 1,
-      x,
-      y,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v - 30,
-      r: rnd(12, 30) * (0.5 + p * 0.5),
-      gr: rnd(30, 80),
-      l,
-      m: l,
-    });
-  }
-  for (let i = 0; i < 26 * p; i++) {
-    const a = rnd(0, TAU),
-      v = rnd(120, 800) * p;
-    fx.push({
-      x,
-      y,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v - 80,
-      g: 800,
-      l: rnd(0.3, 0.9),
-      r: rnd(1.5, 4.5),
-      c: ["#ffd84d", "#ff7a1f", "#fff"][i % 3],
-    });
-  }
+  impact.fire(x, y, p);
 }
 function thud(p) {
   if (recording("thud")) return;
@@ -565,40 +538,8 @@ let shards = [];
 function crack(x, y0) {
   const n = 3 - life,
     y = n < 3 && y0 ? y0 : GY * [0.84, 0.52, 0.42][n - 1],
-    R0 = [H * 0.42, H * 0.8, H * 1.2][n - 1],
-    N = [9, 13, 17][n - 1],
-    ray = [],
-    P = new Path2D(),
-    off = rnd(0, TAU);
-  for (let i = 0; i < N; i++) {
-    const a = off + (i / N) * TAU + rnd(-0.13, 0.13),
-      l = [[x, y]];
-    let d = 0,
-      k = a;
-    for (let j = 1; j <= 6; j++) {
-      d += (R0 / 6) * rnd(0.8, 1.2);
-      k += rnd(-0.09, 0.09);
-      l.push([x + Math.cos(k) * d, y + Math.sin(k) * d]);
-    }
-    ray.push(l);
-    P.moveTo(x, y);
-    for (const p of l.slice(1)) P.lineTo(...p);
-    if (n > 1 && i % 2) {
-      const p = l[3],
-        b = k + rnd(0.4, 0.8) * (i % 4 > 1 ? 1 : -1),
-        e = R0 * rnd(0.15, 0.32);
-      P.moveTo(...p);
-      P.lineTo(p[0] + Math.cos(b) * e * 0.5, p[1] + Math.sin(b) * e * 0.5);
-      P.lineTo(p[0] + Math.cos(b + 0.2) * e, p[1] + Math.sin(b + 0.2) * e);
-    }
-  }
-  for (const j of [1, 2, 4].slice(0, n + 1))
-    for (let i = 0; i < N; i++)
-      if (Math.random() < 0.78) {
-        P.moveTo(...ray[i][j]);
-        P.lineTo(...ray[(i + 1) % N][j]);
-      }
-  cracks.push({ P, x, y, R0, n, t: 0, ray });
+    R0 = [H * 0.42, H * 0.8, H * 1.2][n - 1];
+  impact.fracture(x, y, n, R0);
   if (!recording("glass"))
     nz("highpass", 3200, 1500, 0.7, 0.16, 0.9, 0, true, 0.001, true);
   for (let i = 0; i < 9 * n; i++)
@@ -613,86 +554,9 @@ function crack(x, y0) {
       true,
       0.001,
     );
-  for (let i = 0; i < 14 * n; i++) {
-    const a = rnd(0, TAU),
-      v = rnd(80, 520);
-    fx.push({
-      x,
-      y,
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      g: 900,
-      l: rnd(0.3, 0.8),
-      r: rnd(1.2, 3.6),
-      c: "#e6f4ff",
-    });
-  }
-  if (n === 3) {
-    const X = [0, 1, 2, 4, 6];
-    for (let i = 0; i < N; i++)
-      for (let j = 0; j < 4; j++) {
-        const a = ray[i],
-          b = ray[(i + 1) % N],
-          p = j
-            ? [a[X[j]], a[X[j + 1]], b[X[j + 1]], b[X[j]]]
-            : [a[0], a[1], b[1]],
-          c = [0, 1].map((k) => p.reduce((u, q) => u + q[k], 0) / p.length);
-        if (c[0] < -80 || c[0] > W + 80 || c[1] < -120 || c[1] > H + 60)
-          continue;
-        shards.push({
-          p,
-          c,
-          x: c[0],
-          y: c[1],
-          r: 0,
-          vx: (c[0] - x) * rnd(0.5, 1.4),
-          vy: -rnd(20, 260) - j * 10,
-          w: rnd(-1.6, 1.6),
-        });
-      }
-  }
 }
 function drawCracks() {
-  if (state !== "over")
-    for (const c of cracks) {
-      const q = out(clamp(c.t / 0.16, 0, 1));
-      g.save();
-      if (q < 1) {
-        g.beginPath();
-        g.arc(c.x, c.y, c.R0 * 1.4 * q, 0, TAU);
-        g.clip();
-      }
-      g.lineJoin = "round";
-      g.translate(1.6, 2);
-      g.strokeStyle = "#000000b0";
-      g.lineWidth = 2.4 + c.n;
-      g.stroke(c.P);
-      g.translate(-1.6, -2);
-      g.strokeStyle =
-        "rgba(226,240,255," + (0.62 + 0.35 * Math.max(0, 1 - c.t * 2)) + ")";
-      g.lineWidth = 0.9 + c.n * 0.45;
-      g.stroke(c.P);
-      g.restore();
-    }
-  for (const q of shards) {
-    g.save();
-    g.translate(q.x, q.y);
-    g.rotate(q.r);
-    g.translate(-q.c[0], -q.c[1]);
-    g.beginPath();
-    q.p.forEach((a, i) => (i ? g.lineTo(...a) : g.moveTo(...a)));
-    g.closePath();
-    g.save();
-    g.clip();
-    g.drawImage(bgc, 0, 0, W, H);
-    g.fillStyle = "#ffffff14";
-    g.fillRect(-W, -H, W * 3, H * 3);
-    g.restore();
-    g.strokeStyle = "#e2f0ff";
-    g.lineWidth = 1.4;
-    g.stroke();
-    g.restore();
-  }
+  impact.glass();
 }
 function miss(q) {
   if (q.o.hit) return;
@@ -727,6 +591,7 @@ function finish() {
   for (const q of q0) keepBit(q);
   q0 = [];
   state = "over";
+  blades.stop();
   st = 0;
   stroke = null;
   inp.on = false;
@@ -899,6 +764,7 @@ function step(dt) {
   if (ring) ring += dt;
   moved = Math.max(0, moved - dt);
   grace = Math.max(0, grace - dt);
+  if (inp.on && gear.id === "beam" && !trail.length) blades.move(true, 0);
   if (state === "setsuna") duelStep(dt);
   if (state === "trial") trialStep(dt);
   if (state === "play" && combo) {
@@ -926,7 +792,9 @@ function step(dt) {
   for (const m of marks) m.t += dt;
   marks = marks.filter((m) => m.t < 0.26);
   for (const c of cracks) c.t += dt;
+  impact.step(dt);
   for (const q of shards) {
+    q.age += dt;
     q.vy += 1500 * dt;
     q.x += q.vx * dt;
     q.y += q.vy * dt;

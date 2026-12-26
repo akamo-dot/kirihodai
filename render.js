@@ -1,6 +1,16 @@
 "use strict";
 /* ---------- 描く ---------- */
 function katana() {
+  if (gear.id !== "katana") {
+    if (mode === "sen") return;
+    const w = Math.min(vw * 0.78, 260, vh * 0.31);
+    g.save();
+    g.translate(vw / 2, vh - Math.min(vh * 0.09, 50));
+    g.rotate(-0.045 * blade);
+    g.drawImage(gear.icon(gear.id), -w / 2, -w / 6, w, w / 3);
+    g.restore();
+    return;
+  }
   const y = vh - 54,
     o = blade * vw * 0.44,
     X = vw * 0.36,
@@ -206,6 +216,12 @@ function draw(q, s = q.spr) {
       s.w / s.k,
       s.h / s.k,
     );
+  if (q.holes) {
+    g.save();
+    g.translate(-q.c[0], -q.c[1]);
+    holes(g, q, q.p);
+    g.restore();
+  }
   if (s?.side && q.o?.tube) {
     g.translate(q.o.w / 2 - q.c[0], -q.c[1]);
     q.o.tube.shade(g, q.r, s.side);
@@ -280,7 +296,7 @@ function render() {
 
   if (state === "setsuna") drawDuel();
   if (state === "trial") drawTrial();
-  g.globalAlpha = F.opacity;
+  g.globalAlpha = gear.id === "knife" ? 1 : F.opacity;
   for (const q of q0) if (!q.bomb && !risky(q)) draw(q);
   g.globalAlpha = 1;
   for (const q of q0)
@@ -301,6 +317,12 @@ function render() {
         R.w,
         R.h,
       );
+    }
+    if (!R.bits && R.holes) {
+      g.save();
+      g.translate(R.x, R.y);
+      holes(g, R, R.hull);
+      g.restore();
     }
     if (R.phase === "cut" || R.phase === "beat")
       for (const c of R.cuts) {
@@ -386,10 +408,11 @@ function render() {
       g.arc(f.x, f.y, f.r * Math.min(1, f.l * 4), 0, TAU);
       g.fill();
     }
+  impact.paint();
   if (ring && ring < 0.5) {
     const q = out(ring / 0.5);
-    g.strokeStyle = "rgba(255,255,255," + (1 - q) + ")";
-    g.lineWidth = 30 * (1 - q) + 2;
+    g.strokeStyle = "rgba(255,255,255," + (1 - q) * 0.48 + ")";
+    g.lineWidth = 4 * (1 - q) + 0.5;
     g.beginPath();
     g.arc(rx, ry, 280 * q, 0, TAU);
     g.stroke();
@@ -398,7 +421,14 @@ function render() {
   for (let i = 1; i < trail.length; i++) {
     const a = trail[i - 1],
       b = trail[i];
-    g.strokeStyle = "rgba(255,255,255," + clamp(b.l * 4.5, 0, 1) + ")";
+    g.strokeStyle =
+      (gear.id === "beam" ? "rgba(210,165,255," : "rgba(255,255,255,") +
+      clamp(b.l * 4.5, 0, 1) +
+      ")";
+    if (gear.id === "beam") {
+      g.shadowColor = "#953cff";
+      g.shadowBlur = 12;
+    }
     g.lineWidth = 1 + ((10 * b.l) / 0.22) * (i / trail.length);
     g.beginPath();
     g.moveTo(a.x, a.y);

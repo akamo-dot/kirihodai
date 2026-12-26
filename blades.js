@@ -185,6 +185,12 @@ const blades = (() => {
     hit,
     move,
     stop,
+    resetAudio() {
+      voice = null;
+      prev = null;
+      when = -1;
+      for (const k of Object.keys(bank)) delete bank[k];
+    },
     get loaded() {
       return [bank.katana?.length, bank.beam?.length];
     },
