@@ -60,6 +60,7 @@
       header {
         bottom: auto;
         padding: calc(12px + env(safe-area-inset-top)) 14px 52px;
+        padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
         display: flex;
         gap: 6px;
         align-items: flex-start;
@@ -121,10 +122,14 @@
         align-items: center;
         background: linear-gradient(#09162155, #0b111900 40%, #000715da);
         padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+        padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
         text-align: center;
       }
       section {
         width: min(100%, 390px);
+        max-height: 100%;
+        overflow-y: auto;
+        touch-action: pan-y;
         padding: 24px 18px;
         background: linear-gradient(140deg, #071420f5, #0c1a23e6);
         border: 1px solid #dbeafe55;
@@ -164,6 +169,8 @@
       }
       nav > * {
         flex: 1;
+        padding-inline: 4px;
+        white-space: nowrap;
       }
       #choices button {
         width: 100%;
@@ -197,6 +204,24 @@
         }
         #choices button {
           padding: 5px;
+        }
+      }
+      @media (max-height: 450px) and (min-width: 510px) {
+        section:has(#choices button) {
+          width: min(100%, 700px);
+          padding: 12px;
+        }
+        #choices:not(:empty) {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+          margin: 8px 0 12px;
+        }
+        #choices button {
+          margin: 0;
+          padding: 10px 8px;
+          font-size: 16px;
+          line-height: 1.4;
         }
       }
     </style>
