@@ -22,31 +22,35 @@ const brand = (() => {
   };
   const logo = $("logo"),
     ctx = logo.getContext("2d"),
-    upper = make(1400, 600),
-    lower = make(1400, 600);
+    layer = make(1400, 600);
   let seed = 723;
   function random() {
     return (seed = (seed * 16807) % 2147483647) / 2147483647;
   }
-  function stamp(c, key, x, y, k, rot, red) {
+  function stamp(c, key, x, y, k, rot, heavy) {
     c.save();
     c.translate(x, y);
     c.rotate(rot);
-    c.transform(k, 0, red ? -0.13 : -0.21, k, 0, 0);
+    c.transform(k, 0, (heavy ? -0.19 : -0.3) * k, k, 0, 0);
     const path = new Path2D(glyph[key]);
     const ink = c.createLinearGradient(0, 0, 0, 100);
-    ink.addColorStop(0, red ? "#ff5540" : "#fff");
-    ink.addColorStop(1, red ? "#ef1410" : "#e8f5ff");
+    ink.addColorStop(0, "#fff");
+    ink.addColorStop(0.7, "#f6fbff");
+    ink.addColorStop(1, heavy ? "#93c3e8" : "#c1e6ff");
     c.lineJoin = "round";
-    c.strokeStyle = "#09080c";
-    c.lineWidth = 5;
+    c.strokeStyle = "#020817";
+    c.lineWidth = heavy ? 12 : 9;
+    c.save();
+    c.translate(2, 4);
+    c.stroke(path);
+    c.restore();
     c.stroke(path);
     c.fillStyle = ink;
     c.strokeStyle = ink;
-    c.lineWidth = red ? 3.6 : 0.8;
+    c.lineWidth = heavy ? 5 : 2;
     c.stroke(path);
     c.fill(path);
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 20; i++) {
       const a = random() * 96,
         b = random() * 94;
       if (key === "！" && a > 25) continue;
@@ -54,10 +58,10 @@ const brand = (() => {
     }
     c.globalCompositeOperation = "destination-out";
     c.clip(path);
-    for (let i = 0; i < 135; i++) {
+    for (let i = 0; i < 70; i++) {
       const a = random() * 100,
         b = random() * 100;
-      c.globalAlpha = 0.28 + random() * 0.6;
+      c.globalAlpha = 0.22 + random() * 0.42;
       c.beginPath();
       c.moveTo(a, b);
       c.lineTo(a + random() * 1.65, b + random() * 2);
@@ -66,115 +70,127 @@ const brand = (() => {
     }
     c.restore();
   }
-  const lines = [
-    [32, 122, 320, 30],
-    [239, 148, 525, 32],
-    [432, 144, 677, 28],
+const beats = [0, 178, 305, 399, 473];
+  const clamp = v => Math.max(0, Math.min(1, v));
+  // Each group is cut along the very same axis as its light trail.
+  const groups = [
+    [10,176,213,57,658,[ [ "ズ",73,48,1.41,-.15 ] ]],
+    [164,143,416,72,796,[["バ",207,53,1.02,-.12],["バ",309,41,1.14,-.06]]],
+    [373,149,685,39,912,[["バ",416,37,1.01,-.12],["バ",526,28,1.24,-.07]]],
+    [6,281,313,151,1550,[["バ",61,149,1.34,-.13],["バ",197,161,1.14,-.07]]],
+    [274,267,448,160,1575,[["バ",304,146,1.26,-.04],["ー",391,150,.93,-.1]]],
+    [406,277,694,120,1600,[["ン",491,117,1.54,.01],["！",610,109,1.56,.025]]],
   ];
-  const letters = Array.from("ズババババ", (key, i) => {
-    const c = make(352, 352),
-      p = c.getContext("2d");
-    p.scale(2, 2);
-    stamp(
-      p,
-      key,
-      41,
-      25,
-      i === 0 ? 1.34 : 1.15,
-      [-0.09, 0.04, -0.055, 0.035, -0.085][i],
-      false,
-    );
-    return c;
-  });
-  const low = lower.getContext("2d");
-  low.scale(2, 2);
-  for (const [i, key] of Array.from("バババーン！").entries())
-    stamp(
-      low,
-      key,
-      [37, 161, 283, 401, 494, 628][i],
-      [150, 152, 146, 144, 127, 117][i],
-      [1.3, 1.3, 1.31, 0.94, 1.41, 1.56][i],
-      [-0.1, -0.04, -0.08, -0.1, 0.04, 0.06][i],
-      true,
-    );
-  function draw(ms) {
-    const c = upper.getContext("2d");
-    c.setTransform(2, 0, 0, 2, 0, 0);
-    c.clearRect(0, 0, 700, 300);
-    letters.forEach((im, i) => {
-      const u = (ms - i * 118) / 135;
-      if (u < 0) return;
-      const k = 1 + 0.68 * Math.max(0, 1 - u) ** 2;
-      c.save();
-      c.translate(114 + 116 * i, 94 - i * 6);
-      c.scale(k, k);
-      c.globalAlpha = Math.min(1, u * 3);
-      c.drawImage(im, -88, -88, 176, 176);
-      c.restore();
+  let index = 0;
+  const pieces = groups.map(([x,y,X,Y,start,chars],i)=>{
+    const source = layer, p=source.getContext("2d");
+    p.setTransform(2,0,0,2,0,0);
+    const letters=chars.map(([key,a,b,k,r])=>{
+      const im=make(480,480), g=im.getContext("2d");
+      g.scale(2,2);
+      stamp(g,key,60,24,k,r,i>=3);
+      return {im,a,b,t:beats[index++]};
     });
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
-    ctx.clearRect(0, 0, 700, 300);
-    const split = Math.min(1, Math.max(0, (ms - 1550) / 120));
-    if (!split) ctx.drawImage(upper, 0, 0, 700, 300);
-    else {
-      // 同じ直線で隣り合う断片を切り分ける
-      const edges = [
-        [-500, -500],
-        ...lines.map(([x, y, x2, y2]) => [
-          x + ((y - 0) * (x2 - x)) / (y - y2),
-          x + ((y - 300) * (x2 - x)) / (y - y2),
-        ]),
-        [950, 950],
-      ];
-      for (let i = 0; i < 4; i++) {
-        ctx.save();
-        ctx.translate((i - 1.5) * 4 * split, (1.5 - i) * 4.3 * split);
-        ctx.beginPath();
-        ctx.moveTo(edges[i][0], 0);
-        ctx.lineTo(edges[i + 1][0], 0);
-        ctx.lineTo(edges[i + 1][1], 300);
-        ctx.lineTo(edges[i][1], 300);
-        ctx.clip();
-        ctx.drawImage(upper, 0, 0, 700, 300);
-        ctx.restore();
+    const angle=Math.atan2(Y-y,X-x),len=Math.hypot(X-x,Y-y);
+    function ink(ms){
+      p.clearRect(0,0,700,300);
+      for(const {im,a,b,t} of letters){
+        const u=i>=3?1:clamp((ms-t)/145);
+        if(!u)continue;
+        p.save();
+        p.globalAlpha=clamp(u*4);
+        p.translate(a+43,b+58);
+        const k=1+.72*(1-u)**2;
+        p.scale(k,k);
+        p.drawImage(im,-103,-82,240,240);
+        p.restore();
       }
-      const k = 1 + 0.66 * Math.max(0, 1 - (ms - 1550) / 155) ** 2;
-      ctx.save();
-      ctx.translate(350, 210);
-      ctx.scale(k, k);
-      ctx.drawImage(lower, -350, -210, 700, 300);
-      ctx.restore();
     }
-    lines.forEach(([x, y, X, Y], i) => {
-      const u = (ms - 675 - 110 * i) / 145;
-      if (u <= 0 || ms > 1710) return;
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, (1710 - ms) / 260);
-      ctx.shadowColor = "#14baff";
-      ctx.shadowBlur = 16;
-      const v = Math.min(u, 1);
-      for (const [w, col] of [
-        [5, "#01bfff"],
-        [2, "#efffff"],
-      ]) {
-        ctx.strokeStyle = col;
-        ctx.lineWidth = w;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + (X - x) * v, y + (Y - y) * v);
-        ctx.stroke();
-      }
-      ctx.restore();
+    ink(999);
+    const left=Math.max(0,x-66), top=i<3?0:76;
+    const width=Math.min(700-left,X-left+70),height=i<3?216:224;
+    const shards=[-1,1].map(sign=>{
+      const im=make(width*2,height*2),g=im.getContext("2d");
+      g.scale(2,2);
+      g.translate(x-left,y-top);
+      g.rotate(angle);
+      g.beginPath();
+      g.rect(-300,0,900,sign*400);
+      g.clip();
+      g.save();
+      g.rotate(-angle);
+      g.translate(-x,-y);
+      g.drawImage(source,0,0,700,300);
+      g.restore();
+      g.globalCompositeOperation="source-atop";
+      const edge=g.createLinearGradient(0,0,0,sign*19);
+      edge.addColorStop(0,"#eaffff");
+      edge.addColorStop(.12,"#25daff");
+      edge.addColorStop(.29,"#0065fc");
+      edge.addColorStop(1,"#007aff00");
+      g.fillStyle=edge;
+      g.fillRect(-300,0,900,sign*19);
+      return im;
     });
+    return ms=>{
+      if(i>=3 && ms<1550)return;
+      const split=1-(1-clamp((ms-1550)/145))**3;
+      ctx.save();
+      if(i>=3){
+        const k=1+.54*(1-clamp((ms-1550)/155))**2;
+        ctx.translate(350,215);
+        ctx.scale(k,k);
+        ctx.translate(-350,-215);
+      }
+      if(!split){
+        ink(ms);
+        ctx.drawImage(source,0,0,700,300);
+      }else{
+        shards.forEach((im,j)=>{
+          const d=(j?1:-1)*split;
+          ctx.drawImage(im,left+(i%2?4:-5)*d,top+(i%2?3:7)*d,width,height);
+        });
+      }
+      const u=clamp((ms-start)/128);
+      if(u){
+        ctx.translate(x,y);
+        ctx.rotate(angle);
+        const power=1-clamp((ms-start-120)/210);
+        function blade(l,r,h,w,color){
+          ctx.beginPath();
+          ctx.moveTo(l,h);
+          ctx.lineTo(l+(r-l)*.56,h-w);
+          ctx.lineTo(r,h);
+          ctx.lineTo(l+(r-l)*.46,h+w);
+          ctx.fillStyle=color;
+          ctx.fill();
+        }
+        const end=len*u;
+        blade(0,end,0,9+power*5,"#005fff44");
+        blade(0,end,0,4+power*3,"#007aff");
+        blade(0,end,0,2.7+power,"#3ceaff");
+        blade(0,end,0,1.4+power,"#ffffff");
+        blade(end*.56,end*1.01,-10,1.4,"#57dfff");
+        blade(3,end*.34,8,1,"#18bcff");
+        }
+      ctx.restore();
+    };
+  });
+  function draw(ms){
+    ctx.setTransform(2,0,0,2,0,0);
+    ctx.clearRect(0,0,700,300);
+    ctx.translate(10,5);
+    ctx.scale(.97,.96);
+    for(const paint of pieces) paint(ms);
   }
+
   let frame = 0,
     started = 0,
     skipped = false;
   function finish() {
     cancelAnimationFrame(frame);
     frame = 0;
-    draw(1900);
+    draw(1940);
   }
   function play() {
     if (calm) {
@@ -184,7 +200,7 @@ const brand = (() => {
     audio();
     started = performance.now();
     let index = 0;
-    const times = [0, 118, 236, 354, 472, 675, 785, 895, 1490, 1550];
+    const times = [...beats, 658, 796, 912, 1490, 1550];
     function tick(now) {
       const ms = now - started;
       while (index < times.length && times[index] <= ms) {
@@ -199,7 +215,7 @@ const brand = (() => {
         else thud(0.8);
       }
       draw(ms);
-      frame = ms < 1770 ? requestAnimationFrame(tick) : 0;
+      frame = ms < 1940 ? requestAnimationFrame(tick) : 0;
     }
     frame = requestAnimationFrame(tick);
   }
