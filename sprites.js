@@ -78,6 +78,43 @@ function recycle(q) {
   release(q.inn);
   q.glow = null;
 }
+// 輪郭の透明な隙間で切り口を区切り、樹脂の壁と空洞を描く。
+function shellSection(g, o, a, d, nx, ny, L) {
+  g.save();
+  g.translate(a[0], a[1]);
+  g.transform((d[0] - a[0]) / L, (d[1] - a[1]) / L, nx, ny, 0, 0);
+  g.globalCompositeOperation = "source-atop";
+  let start = -1;
+  for (let i = 0; i <= Math.ceil(L); i++) {
+    const x = a[0] + ((d[0] - a[0]) * i) / L + nx * 1.4,
+      y = a[1] + ((d[1] - a[1]) * i) / L + ny * 1.4;
+    if (i < L && opaque(o, x, y)) {
+      if (start < 0) start = i;
+      continue;
+    }
+    if (start < 0) continue;
+    const length = i - start,
+      depth = clamp(length * 0.19, 3, 15);
+    if (length > 3) {
+      g.beginPath();
+      g.moveTo(start, 0);
+      g.lineTo(i, 0);
+      g.bezierCurveTo(i - 1, depth * 1.26, start + 1, depth * 1.26, start, 0);
+      const shade = g.createLinearGradient(0, 0, 0, depth);
+      shade.addColorStop(0, "#74869a");
+      shade.addColorStop(0.24, "#283647");
+      shade.addColorStop(0.68, "#111722");
+      shade.addColorStop(1, "#526273");
+      g.fillStyle = shade;
+      g.fill();
+      g.lineWidth = 2.2;
+      g.strokeStyle = "#f6fcff";
+      g.stroke();
+    }
+    start = -1;
+  }
+  g.restore();
+}
 function sprite(o, p, inn, edge) {
   let x0 = 1e9,
     y0 = 1e9,
@@ -138,6 +175,10 @@ function sprite(o, p, inn, edge) {
       if ((C[0] - a[0]) * nx + (C[1] - a[1]) * ny < 0) {
         nx = -nx;
         ny = -ny;
+      }
+      if (o.t === "doll") {
+        shellSection(b, o, a, d, nx, ny, L);
+        continue;
       }
       b.save();
       b.beginPath();

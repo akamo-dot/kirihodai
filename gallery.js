@@ -93,7 +93,11 @@ async function decodePhoto(item) {
     });
     return;
   }
-  const tex = await Promise.all([item.out, item.in].map(readPhoto));
+  const front = readPhoto(item.out);
+  const tex = await Promise.all([
+    front,
+    item.in === item.out ? front : readPhoto(item.in),
+  ]);
   // 表の寸法は上限。見た目と当たり判定は同じ原画から等倍率で縮小する。
   const [iw, ih] = item.sourceSize ?? [
       tex[0].naturalWidth,

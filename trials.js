@@ -1,21 +1,221 @@
 "use strict";
 const JOINT = [
-  [0.5, 0.1],
-  [0.24, 0.27],
-  [0.76, 0.27],
-  [0.5, 0.34],
-  [0.13, 0.42],
-  [0.87, 0.42],
-  [0.5, 0.5],
-  [0.08, 0.57],
-  [0.92, 0.57],
-  [0.38, 0.6],
-  [0.62, 0.6],
-  [0.34, 0.77],
-  [0.66, 0.77],
-  [0.3, 0.94],
-  [0.7, 0.94],
+  [0.5, 0.056],
+  [0.315, 0.204],
+  [0.685, 0.204],
+  [0.5, 0.305],
+  [0.18, 0.36],
+  [0.82, 0.36],
+  [0.5, 0.43],
+  [0.066, 0.47],
+  [0.934, 0.47],
+  [0.377, 0.59],
+  [0.623, 0.59],
+  [0.33, 0.732],
+  [0.67, 0.732],
+  [0.28, 0.922],
+  [0.72, 0.922],
 ];
+// ハの字の両端と判定に同じ一次式を使う。進入方向は問わない。
+function guideWidth(q, along) {
+  return q.hw * (1 + (q.flare * along) / q.reach);
+}
+function inGuide(q, x, y) {
+  const ax = x - q.cx,
+    ay = y - q.cy;
+  const along = ax * q.dx + ay * q.dy;
+  return Math.abs(ay * q.dx - ax * q.dy) / guideWidth(q, along);
+}
+function drawGuide(q) {
+  const L = q.reach,
+    left = guideWidth(q, -L),
+    right = guideWidth(q, L);
+  g.save();
+  g.translate(q.x + q.cx, q.y + q.cy);
+  g.rotate(Math.atan2(q.dy, q.dx));
+  g.beginPath();
+  g.moveTo(-L, -left);
+  g.lineTo(L, -right);
+  g.lineTo(L, right);
+  g.lineTo(-L, left);
+  g.closePath();
+  const tint = g.createLinearGradient(-L, 0, L, 0);
+  tint.addColorStop(0, "#67edff52");
+  tint.addColorStop(0.5, "#d6fbff40");
+  tint.addColorStop(1, "#67edff52");
+  g.fillStyle = tint;
+  g.fill();
+  g.beginPath();
+  for (const v of [-1, 1]) {
+    g.moveTo(-L, v * left);
+    g.lineTo(L, v * right);
+  }
+  g.lineCap = "round";
+  g.strokeStyle = "#021721bf";
+  g.lineWidth = 4.5;
+  g.stroke();
+  g.strokeStyle = "#c6fbff";
+  g.lineWidth = 2;
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-L, 0);
+  g.lineTo(L, 0);
+  g.strokeStyle = "#342203c0";
+  g.lineWidth = 3.5;
+  g.stroke();
+  g.strokeStyle = "#ffe177";
+  g.lineWidth = 1.7;
+  g.stroke();
+  for (const side of [-1, 1]) {
+    g.fillStyle = "#ffdc5a";
+    g.strokeStyle = "#362414";
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(side * (L - 13), 0);
+    g.lineTo(side * (L + 2), -6);
+    g.lineTo(side * (L + 2), 6);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  g.restore();
+}
+// ある軸へ射影した順に通れば、経路が交差しない。急な折り返しも避ける。
+function planRoute(count, w, h) {
+  let best,
+    score = -1;
+  for (let run = 0; run < 48; run++) {
+    const pool = JOINT.map(([x, y]) => [x * w, y * h]),
+      pts = [];
+    while (pool.length && pts.length < count) {
+      const p = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      if (pts.every((a) => hyp(p[0] - a[0], p[1] - a[1]) > h * 0.165))
+        pts.push(p);
+    }
+    if (pts.length !== count) continue;
+    const theta = rnd(0, TAU),
+      key = (p) => p[0] * Math.cos(theta) + p[1] * Math.sin(theta);
+    pts.sort((a, b) => key(a) - key(b));
+    let turn = 1,
+      span = 0;
+    for (let i = 1; i < count; i++) {
+      const a = pts[i - 1],
+        b = pts[i],
+        c = pts[i + 1],
+        x = a[0] - b[0],
+        y = a[1] - b[1],
+        d = hyp(x, y);
+      span += d;
+      if (c)
+        turn = Math.min(
+          turn,
+          1 -
+            (x * (c[0] - b[0]) + y * (c[1] - b[1])) /
+              (d * hyp(c[0] - b[0], c[1] - b[1])),
+        );
+    }
+    const rank =
+      turn +
+      Math.min(1, span / (h * 0.37 * (count - 1))) +
+      Math.random() * 0.36;
+    if (rank > score) {
+      best = pts;
+      score = rank;
+    }
+  }
+  return (
+    best ||
+    [0, 2, 5, 10, 11, 14]
+      .slice(0, count)
+      .map((i) => [w * JOINT[i][0], h * JOINT[i][1]])
+  ).map((p) => ({ p, d: 99, ok: false }));
+}
+function drawPoints(q) {
+  g.save();
+  g.translate(q.x, q.y);
+  g.lineJoin = g.lineCap = "round";
+  const current = q.pts[q.i],
+    next = q.pts[q.i + 1];
+  if (current && next) {
+    const [x, y] = current.p,
+      [u, v] = next.p,
+      d = hyp(u - x, v - y);
+    g.save();
+    g.translate(x, y);
+    g.rotate(Math.atan2(v - y, u - x));
+    const start = q.rad + 6,
+      end = d - q.rad - 6;
+    if (end > start + 5) {
+      g.beginPath();
+      g.moveTo(start, 0);
+      g.lineTo(end - 4, 0);
+      g.strokeStyle = "#101621dd";
+      g.lineWidth = 5;
+      g.stroke();
+      g.strokeStyle = "#82f6ff";
+      g.lineWidth = 2.4;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(end - 10, -5);
+      g.lineTo(end, 0);
+      g.lineTo(end - 10, 5);
+      g.strokeStyle = "#101621";
+      g.lineWidth = 6;
+      g.stroke();
+      g.strokeStyle = "#9cfcff";
+      g.lineWidth = 3;
+      g.stroke();
+    }
+    g.restore();
+  }
+  for (let i = q.pts.length - 1; i >= 0; i--) {
+    const p = q.pts[i],
+      [x, y] = p.p,
+      active = i === q.i,
+      soon = i === q.i + 1;
+    const r = p.ok
+      ? 8
+      : active
+        ? q.rad
+        : Math.max(13, q.rad * (soon ? 0.89 : 0.78));
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fillStyle = active ? "#ffcd41" : p.ok ? "#243e40" : "#131925";
+    g.fill();
+    g.strokeStyle = active
+      ? "#2d1904"
+      : soon
+        ? "#75f6ff"
+        : p.ok
+          ? "#77dac6"
+          : "#e5eaf6";
+    g.lineWidth = active || soon ? 2.6 : 1.6;
+    g.stroke();
+    if (p.ok) {
+      g.beginPath();
+      g.moveTo(x - 4, y);
+      g.lineTo(x - 1, y + 3);
+      g.lineTo(x + 4, y - 3);
+      g.strokeStyle = "#a2ffec";
+      g.lineWidth = 2;
+      g.stroke();
+      continue;
+    }
+    if (active) {
+      g.beginPath();
+      g.arc(x, y, r + 4 + (calm ? 0 : 1.2 * Math.sin(t * 6)), 0, TAU);
+      g.lineWidth = 2;
+      g.strokeStyle = "#fff8c0";
+      g.stroke();
+    }
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = active ? "#201306" : soon ? "#a2fbff" : "#fff";
+    g.font = "900 " + Math.round(r * 1.31) + "px Arial,sans-serif";
+    g.fillText(String(i + 1), x, y + 0.7);
+  }
+  g.restore();
+}
 /* ---------- 刹那：「斬れ！」が出てから、巻藁を斬り抜くまでの時間 ---------- */
 function ready() {
   const [w, h] = KIND.maki,
@@ -302,7 +502,9 @@ function trial() {
     X = { n: 0, phase: "next", t: 0.3, good: 0 };
     say(
       mode === "spot" ? "指定斬り" : "急所斬り",
-      mode === "spot" ? "光る帯の中を、ひと太刀で" : "一から順に、ひと筆で貫く",
+      mode === "spot"
+        ? "水色の線の間をひと太刀で"
+        : "黄色の番号から順に、指を離さずなぞる",
       1.5,
     );
   }
@@ -334,31 +536,32 @@ function nextTarget() {
     q.o = tobj(k, w, h, j, q.n % 4);
     q.x = (W - w) / 2;
     q.y = H * 0.5 - h / 2;
-    q.hw = Math.max(3.2, 32 * 0.87 ** q.n);
-    const m = q.n < 2 ? 0.25 : 1.15,
-      b = rnd(-m, m);
+    q.hw = 5.5 + 51.5 * 0.89 ** q.n;
+    q.flare = (q.n % 2 ? -1 : 1) * (0.06 + 0.2 * 0.84 ** q.n);
+    const m = Math.min(1.15, 0.37 + q.n * 0.085),
+      b = (Math.random() < 0.5 ? -1 : 1) * rnd(0.12, m);
     q.dx = Math.cos(b);
     q.dy = Math.sin(b);
     const e = rnd(-0.13, 0.13) * Math.min(w, h);
     q.cx = w / 2 - q.dy * e;
     q.cy = h / 2 + q.dx * e;
+    q.reach =
+      14 +
+      Math.max(
+        ...q.o.hull.map(([x, y]) =>
+          Math.abs((x - q.cx) * q.dx + (y - q.cy) * q.dy),
+        ),
+      );
     q.lim = Math.max(1.7, 4.2 - q.n * 0.12);
   } else {
     const ratio = KIND.doll[1] / KIND.doll[0],
-      h = Math.min(H * 0.54, W * 0.8 * ratio),
+      h = Math.min(H * 0.66, W * 0.84 * ratio, GY - 162),
       w = h / ratio;
-    q.o = tobj("doll", w, h, ["#dba964", "#7d5226"]);
+    q.o = tobj("doll", w, h, ["#e7f4ff", "#8fa6c5"]);
     q.x = (W - w) / 2;
     q.y = GY - h - 8;
     const k = Math.min(6, 2 + Math.floor(q.n / 3)),
-      l = [];
-    let g0 = 0;
-    while (l.length < k && g0++ < 200) {
-      const c = JOINT[(Math.random() * JOINT.length) | 0],
-        p = [c[0] * w, c[1] * h];
-      if (l.every((a) => hyp(a.p[0] - p[0], a.p[1] - p[1]) > h * 0.17))
-        l.push({ p, d: 99, ok: false });
-    }
+      l = planRoute(k, w, h);
     q.pts = l;
     q.i = 0;
     q.rad = Math.max(13, 25 - q.n * 0.7);
@@ -595,9 +798,7 @@ function trialPt(x, y) {
         ay = a[1] - q.y,
         e = ends(q.o.hull, ax, ay, dx, dy);
       if (!e) return;
-      const f = e.map((k) =>
-          Math.abs((ax + dx * k - q.cx) * -q.dy + (ay + dy * k - q.cy) * q.dx),
-        ),
+      const f = e.map((k) => inGuide(q, ax + dx * k, ay + dy * k)),
         w = Math.max(...f);
       marks.push({
         x: (a[0] + x) / 2,
@@ -608,7 +809,7 @@ function trialPt(x, y) {
         t: 0,
       });
       kind = soft(q.o) ? 0 : 1;
-      if (w <= q.hw) {
+      if (w <= 1) {
         slash(6);
         const c = { x: ax, y: ay, dx, dy };
         q.bits = chop(q.o, q.x, q.y, [c], false);
@@ -619,7 +820,7 @@ function trialPt(x, y) {
           b.w = v * 0.9;
         }
         spray(a, [x, y]);
-        hitTrial(w <= Math.max(2.6, q.hw * 0.24));
+        hitTrial(w <= 0.24);
       } else missTrial("はずれ");
     }
     return;
@@ -637,10 +838,12 @@ function trialPt(x, y) {
     s.any = true;
     q.i++;
     kind = 1;
-    slash(4, "wood");
+    slash(4, "hard");
+    nz("bandpass", 1060, 470, 4, 0.072, 0.52);
+    osc("sine", 364, 159, 0.102, 0.16);
     buzz(10);
-    shake = 5;
-    for (let i = 0; i < 8; i++)
+    shake = 2;
+    for (let i = 0; i < 4; i++)
       fx.push({
         x,
         y,
@@ -667,7 +870,7 @@ function pierce() {
       y: q.y + (a[1] + b[1]) / 2,
       dx: c[i - 1].dx,
       dy: c[i - 1].dy,
-      l: L * 0.5 + 120,
+      l: L * 0.5 + 14,
       t: 0,
     });
   }
@@ -681,7 +884,9 @@ function pierce() {
     b.w = rnd(-2, 2);
   }
   spray([q.x, q.y + q.o.h * 0.4], [q.x + q.o.w, q.y + q.o.h * 0.5]);
-  rubble(0.4, 0.8);
+  nz("bandpass", 3600, 680, 1.4, 0.12, 0.72);
+  osc("triangle", 267, 84, 0.21, 0.34);
+  nz("bandpass", 1240, 342, 4, 0.16, 0.47, 0.055);
   hitTrial(q.pts.every((p) => p.d < 7));
 }
 function spray(a, b) {
@@ -978,13 +1183,9 @@ function drawTrial() {
     g.arc(26 + i * 30, 46, 9, 0, TAU);
     g.fill();
   }
-  if (q.phase !== "next") lab(q.n + UNIT[mode], W / 2, 104, "44" + F1);
+  if (q.phase !== "next") lab(q.n + UNIT[mode], W / 2, 104, "800 37px " + F2);
   if (q.phase === "go" || q.phase === "miss") {
-    const a = 1;
     g.save();
-    g.translate(W / 2, q.y + q.o.h / 2);
-    g.scale(a, a);
-    g.translate(-W / 2, -q.y - q.o.h / 2);
     g.drawImage(q.o.tex[0], q.x, q.y, q.o.w, q.o.h);
     if (q.holes) {
       g.save();
@@ -992,72 +1193,7 @@ function drawTrial() {
       holes(g, q, q.o.hull);
       g.restore();
     }
-    if (mode === "spot") {
-      const X0 = q.x + q.cx,
-        Y0 = q.y + q.cy,
-        L = Math.max(q.o.w, q.o.h) * 0.62 + 20;
-      g.save();
-      g.translate(X0, Y0);
-      g.rotate(Math.atan2(q.dy, q.dx));
-      g.fillStyle = "rgba(12,11,16,.5)";
-      g.fillRect(-L * 1.2, -L * 2 - q.hw, 0, 0);
-      g.fillStyle =
-        "rgba(255,255,255," + (0.4 + (calm ? 0 : 0.12 * Math.sin(t * 9))) + ")";
-      g.fillRect(-L, -q.hw, L * 2, q.hw * 2);
-      g.strokeStyle = "#0c0b10";
-      g.lineWidth = 4;
-      g.strokeRect(-L, -q.hw, L * 2, q.hw * 2);
-      g.strokeStyle = "#fff";
-      g.lineWidth = 2;
-      g.strokeRect(-L, -q.hw, L * 2, q.hw * 2);
-      g.fillStyle = "#ffd84d";
-      const m = Math.max(1.2, Math.max(2.6, q.hw * 0.24));
-      g.globalAlpha = 0.85;
-      g.fillRect(-L, -m, 18, m * 2);
-      g.fillRect(L - 18, -m, 18, m * 2);
-      g.globalAlpha = 1;
-      g.fillStyle = "#251905";
-      g.fillRect(-L, -2.6, L * 2, 5.2);
-      g.fillStyle = "#ffdf56";
-      g.fillRect(-L, -1.35, L * 2, 2.7);
-      g.globalAlpha = 1;
-      g.restore();
-    } else {
-      g.lineCap = "round";
-      g.setLineDash([3, 9]);
-      g.strokeStyle = "#ffffffb0";
-      g.lineWidth = 3;
-      g.beginPath();
-      q.pts.forEach((p, i) =>
-        i
-          ? g.lineTo(q.x + p.p[0], q.y + p.p[1])
-          : g.moveTo(q.x + p.p[0], q.y + p.p[1]),
-      );
-      g.stroke();
-      g.setLineDash([]);
-      q.pts.forEach((p, i) => {
-        const x = q.x + p.p[0],
-          y = q.y + p.p[1],
-          on = i === q.i,
-          k = on && !calm ? 1 + 0.1 * Math.sin(t * 12) : 1;
-        g.fillStyle = "#0c0b10";
-        g.beginPath();
-        g.arc(x, y, q.rad * k + 3, 0, TAU);
-        g.fill();
-        g.fillStyle = p.ok ? "#5a5466" : on ? "#e8262a" : "#fff";
-        g.beginPath();
-        g.arc(x, y, q.rad * k, 0, TAU);
-        g.fill();
-        lab(
-          "一二三四五六"[i],
-          x,
-          y + q.rad * 0.42,
-          Math.round(q.rad * 1.15) + F1,
-          on || p.ok ? "#fff" : "#16121f",
-          0,
-        );
-      });
-    }
+    if (mode === "spot") drawGuide(q);
     g.restore();
     if (q.phase === "go") bar(1 - q.t / q.lim);
   } else if (q.phase === "cut") for (const b of q.bits) draw(b);

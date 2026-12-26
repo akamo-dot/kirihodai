@@ -746,21 +746,21 @@
     },
     {
       "id": "doll",
-      "name": "木の人形",
+      "name": "マネキン",
       "w": 140,
       "h": 245,
-      "sound": "wood",
+      "sound": "plastic",
       "group": "基本",
       "juice": [
-        "#dba964",
-        "#7d5226"
+        "#f1f8ff",
+        "#95a9c1"
       ],
       "giant": false,
-      "out": "art/doll_out.webp",
-      "in": "art/doll_in.webp",
+      "out": "art/mannequin.webp",
+      "in": "art/mannequin.webp",
       "sourceSize": [
-        402,
-        608
+        773,
+        1510
       ]
     },
     {

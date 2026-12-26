@@ -441,6 +441,13 @@ function render() {
     g.lineTo(b.x, b.y);
     g.stroke();
   }
+  if (
+    state === "trial" &&
+    mode === "point" &&
+    !X.done &&
+    (X.phase === "go" || X.phase === "miss")
+  )
+    drawPoints(X);
   g.restore();
   if (state !== "over" && !X?.done && !Z?.done && Z?.phase !== "foul") katana();
   if (state !== "play" && state !== "giant") {
