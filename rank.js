@@ -1,0 +1,12 @@
+'use strict';
+/* ---------- ランキング：モードごとに上位10人。端末に残す ---------- */
+const MODES=[['normal','斬り放題','光が消えるまで斬る'],['hard','ハード','ドクロは斬るな'],['setsuna','刹那','合図で巻藁を斬る'],['sen','千切り','キャベツを薄く均一に'],['spot','指定斬り','光る帯をひと太刀'],['point','急所斬り','点を順に貫く']],UNIT={normal:'斬',hard:'斬',sen:'点',spot:'本',point:'体'},asc=m=>m==='setsuna',fmt=(m,v)=>asc(m)?(v/1000).toFixed(3)+'秒':v+UNIT[m];
+let ranks={normal:[],hard:[],setsuna:[],sen:[],spot:[],point:[]},pend=null,tab='normal';
+try{const v=JSON.parse(localStorage.getItem('kirihodai-v1-rank'));for(const[k]of MODES)if(Array.isArray(v?.[k]))ranks[k]=v[k].filter(q=>Number.isFinite(q?.v)&&typeof q.n==='string').slice(0,10)}catch{}
+const placeOf=(m,v)=>ranks[m].filter(q=>asc(m)?q.v<=v:q.v>=v).length+1;
+function ending(v){resultValue=v;$('end').hidden=false;$('bg').hidden=true;if(!(v>0))return;const n=placeOf(mode,v);if(n>10)return;pend={m:mode,v};$('place').textContent=n+'位に入った';try{$('name').value=localStorage.getItem('kirihodai-v1-name')||''}catch{}$('entry').hidden=false}
+function showRank(m,me){tab=m;$('rank').hidden=false;[...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(MODES[i][0]===m)));const l=$('list');l.textContent='';if(!ranks[m].length){const q=document.createElement('p');q.textContent='まだ記録がない';l.append(q)}ranks[m].forEach((q,i)=>{const li=document.createElement('li');if(q===me)li.className='me';for(const[t,x]of[['b',i+1+'位'],['span',q.n],['em',fmt(m,q.v)]]){const e=document.createElement(t);e.textContent=x;li.append(e)}l.append(li)})}
+$('entry').addEventListener('submit',e=>{e.preventDefault();if(!pend)return;const n=$('name').value.trim().slice(0,8)||'名無し',q={n,v:pend.v},l=ranks[pend.m];l.splice(placeOf(pend.m,pend.v)-1,0,q);l.length=Math.min(10,l.length);try{localStorage.setItem('kirihodai-v1-name',n);localStorage.setItem('kirihodai-v1-rank',JSON.stringify(ranks))}catch{}$('name').blur();$('entry').hidden=true;showRank(pend.m,q);pend=null});
+MODES.forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>showRank(k);$('tabs').append(b)});
+$('close').onclick=()=>{$('rank').hidden=true};$('er').onclick=()=>showRank(mode);$('mr').onclick=()=>showRank(tab);$('em').onclick=toMenu;
+MODES.forEach(([k,n,d],i)=>{const b=document.createElement('button'),q=document.createElement('small');b.id='m'+i;b.textContent=n;q.textContent=d;b.append(q);b.disabled=true;b.onclick=()=>launch(k);$('modes').append(b)});

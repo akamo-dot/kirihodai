@@ -61,7 +61,7 @@ function move(e) {
   if (state === "menu") return;
   trail.push({ x, y, l: 0.22 });
   if (trail.length > 44) trail.shift();
-  if (!stroke) {
+  if(state==="setsuna"){duel(x,y,e.timeStamp);return}if(state==="trial"){trialMove(x,y);return} if (!stroke) {
     stroke = newS(x, y);
     for (const o of targets()) if (inside(o, x, y)) stroke.on.set(o, [x, y]);
     return;
@@ -86,7 +86,7 @@ cv.addEventListener("pointerdown", (e) => {
   trail = [];
   stroke = null;
   hold++;
-  holdN = 0;
+  holdN = 0;if(Z)Z.last=Z.in=null;
   if (state !== "menu" && state !== "over") drawSnd();
   move(e);
 });
@@ -100,7 +100,7 @@ const up = (e) => {
   inp.on = false;
   inp.id = null;
   if (state === "over") return;
-  if (stroke) flush(stroke.pts[stroke.pts.length - 1]);
+  if(state==="trial"){trialUp();stroke=null;return} if (stroke) flush(stroke.pts[stroke.pts.length - 1]);
   stroke = null;
   if (state === "play" && holdN > 0) sheathe(hold, holdN);
 };

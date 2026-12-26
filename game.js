@@ -1,5 +1,5 @@
 "use strict";
-let mode = "normal",
+let X=null,Z=null,resultValue=0,grace=0;let mode = "normal",
   combo = 0,
   maxc = 0,
   comboT = 0,
@@ -30,7 +30,7 @@ let mode = "normal",
   wreck = [],
   felled = [],
   top1 = 0,
-  recs = { normal: { n: 0, c: 0, g: 0 } },
+  recs = { hard:{n:0,c:0,g:0},normal: { n: 0, c: 0, g: 0 } },
   isNew = {};
 try {
   const v = JSON.parse(localStorage.getItem("kirihodai-v1-rec"));
@@ -54,7 +54,10 @@ try {
   best = +localStorage.getItem("kirihodai-v1-best") || 0;
   recs.normal.n = Math.max(recs.normal.n, best);
 } catch {}
+try{const hard=JSON.parse(localStorage.getItem('kirihodai-v1-hard'));if(Number.isFinite(hard?.n))recs.hard=hard}catch{}
 function clean() {
+ for(const q of [...(X?.bits||[]),...(Z?.bits||[])])recycle(q);
+ X=Z=null;grace=0;pend=null;resultValue=0;$('send').hidden=false;$('entry').hidden=true;$('rank').hidden=true;
   spark = flash = shake = ring = blade = dark = moved = 0;
   ts = 1;
   for (const q of [...q0, ...wreck, ...(R?.pieces || [])]) recycle(q);
@@ -88,21 +91,18 @@ function clean() {
   $("bg").hidden = false;
   say("", "");
 }
-function start() {
-  clean();
-  first = false;
-  state = "play";
-  say("斬りまくれ", "光が消えるまで斬る", 0.95);
+function start(m='normal'){
+ clean();mode=m;first=false;
+ if(m==='setsuna'){state='setsuna';ready();return}
+ if(['sen','spot','point'].includes(m)){state='trial';trial();return}
+ state='play';say(m==='hard'?'ハード':'斬りまくれ',m==='hard'?'白い光は斬れ。ドクロは斬るな':'光が消えるまで斬る',.95)
 }
 function toMenu() {
   clean();
   state = "menu";
   $("menu").hidden = false;
 }
-function ending() {
-  $("end").hidden = false;
-  $("bg").hidden = true;
-}
+
 function say(a, b, ms) {
   const m = $("msg");
   m.className = "";
@@ -168,11 +168,11 @@ function toss(k, x, y, vx, vy, z = 1) {
 }
 
 /* ---------- 降らせ方：一筆でまとめて斬れる並びを混ぜる ---------- */
-function wave() {
-  const k = waveOf();
-  sent++;
-  return k;
-}
+function wave(){const interval=waveOf();sent++;
+ if(mode==='hard'&&sent>2&&Math.random()<.5){
+ for(let i=0;i<(lv>2&&Math.random()<.35?2:1);i++){
+ const q=toss('bomb',rnd(W*.16,W*.84),-110-i*90,rnd(-26,26),95+lv*12);q.bomb=true;q.rad*=.84}}
+ return mode==='hard'?interval*.88:interval}
 function waveOf() {
   const m = W / 2,
     v = 60 + lv * 16,
@@ -317,7 +317,7 @@ function pop(q, n = 4) {
       c: q.o.juice[j % 2],
     });
 }
-function cutPiece(q, A, B) {
+function cutPiece(q, A, B) {if(q.bomb){bombHit(q);return true}
   const L = hyp(B[0] - A[0], B[1] - A[1]);
   if (L < 8) return false;
   const dx = (B[0] - A[0]) / L,
@@ -404,7 +404,7 @@ function blast(q) {
   ry = q.y;
   buzz([60, 20, 40]);
   fire(q.x, q.y, 0.9);
-  for (const o of [...q0]) {
+  for (const o of [...q0]) {if(o.bomb)continue;
     const d = hyp(o.x - q.x, o.y - q.y);
     if (d < 230 && q0.includes(o)) {
       if (o.o.explosive) {
@@ -657,7 +657,7 @@ function finish() {
     g: Math.max(rec.g, felled.length),
   };
   try {
-    localStorage.setItem("kirihodai-v1-rec", JSON.stringify(recs[mode]));
+    localStorage.setItem(mode==="hard"?"kirihodai-v1-hard":"kirihodai-v1-rec", JSON.stringify(recs[mode]));
     if (mode === "normal")
       localStorage.setItem("kirihodai-v1-best", recs.normal.n);
   } catch {}
@@ -813,7 +813,7 @@ function step(dt) {
   bump *= Math.exp(-9 * dt);
   if (ring) ring += dt;
   moved = Math.max(0, moved - dt);
-  if (state === "play" && combo) {
+  grace=Math.max(0,grace-dt);if(state==="setsuna")duelStep(dt);if(state==="trial")trialStep(dt);if (state === "play" && combo) {
     comboT -= dt;
     if (comboT <= 0) combo = 0;
   }

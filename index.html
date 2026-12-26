@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="./base.css" />
     <link rel="stylesheet" href="./ui.css" />
     <link rel="preload" href="./brush.ttf" as="font" crossorigin />
-  </head>
+  <link rel="stylesheet" href="./modes.css"></head>
   <body>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
     <button id="bg">背景</button><button id="snd">音 あり</button>
@@ -39,8 +39,7 @@
     <main id="menu">
       <h1>斬り放題</h1>
       <img src="./hero.webp" alt="" />
-      <p>光が消えるまで、指で斬れ。</p>
-      <button id="m0" disabled>はじめる</button>
+<div id="modes"></div><button id="mr">ランキング</button>
       <small id="hint">音を出して遊ぶ</small>
       <nav>
         <button id="share">
@@ -55,9 +54,11 @@
         </button>
       </nav>
     </main>
-    <div id="end" hidden>
+    <form id="entry" hidden autocomplete="off"><label for="name" id="place"></label><div><input id="name" maxlength="8" placeholder="名前" enterkeyhint="done"><button>のせる</button></div></form>
+<div id="rank" hidden><h2>ランキング</h2><div id="tabs"></div><ol id="list"></ol><button id="close">閉じる</button></div>
+<div id="end" hidden>
       <button id="again">もう一度</button><button id="send">共有</button
-      ><button id="em">題字へ</button>
+      ><button id="er">順位</button><button id="em">戻る</button>
     </div>
     <dialog id="help">
       <h2>ホーム画面に置く</h2>
@@ -79,6 +80,6 @@
     <script src="./input.js"></script>
     <script src="./giant.js"></script>
     <script src="./render.js"></script>
-    <script src="./app.js"></script>
+    <script src="./trials.js"></script><script src="./rank.js"></script><script src="./app.js"></script>
   </body>
 </html>
