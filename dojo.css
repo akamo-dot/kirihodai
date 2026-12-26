@@ -229,8 +229,7 @@
   color: #ffedcc;
 }
 #blade,
-#ken,
-#voices {
+#ken {
   background: #211d25;
   border: 1px solid #897457;
   border-radius: 6px;
@@ -243,22 +242,6 @@
 #ken[aria-pressed="true"] {
   background: #704517;
   border-color: #ffc365;
-}
-#voices {
-  grid-column: 1/-1;
-  display: flex;
-  background: #13111ce8;
-  border-color: #705787;
-}
-#voices button {
-  flex: 1;
-  background: transparent;
-  height: 34px;
-  font-size: 13px;
-  border-radius: 5px;
-}
-#voices [aria-pressed="true"] {
-  background: #654492;
 }
 #read {
   font-size: clamp(13px, 4.1vw, 18px);

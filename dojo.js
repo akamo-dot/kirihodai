@@ -16,7 +16,6 @@ window.matGame = (() => {
     swords,
     scene,
     controller,
-    choice = clamp(Math.round(Number(storage.get("voice")) || 0), 0, 2),
     blade,
     ken = false,
     epoch = 0;
@@ -27,10 +26,6 @@ window.matGame = (() => {
     $("blade").dataset.effect = blade.effect;
     $("ken").textContent = "剣豪 " + (ken ? "入" : "切");
     $("ken").setAttribute("aria-pressed", ken);
-    $("voices").hidden = blade.effect !== "beam";
-    Array.from($("voices").children).forEach((b, i) =>
-      b.setAttribute("aria-pressed", choice === i),
-    );
     $("matSound").textContent = mute ? "音 なし" : "音 あり";
   }
   function close() {
@@ -135,17 +130,6 @@ window.matGame = (() => {
     if (mute) blades.stop();
     settings();
   };
-  Array.from($("voices").children).forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        if (scene.locked) return;
-        audio();
-        choice = i;
-        storage.set("voice", i);
-        blades.select(i, true);
-        settings();
-      }),
-  );
   addEventListener("resize", () => scene?.resize());
   addEventListener("blur", () => {
     scene?.interrupt();
@@ -167,7 +151,6 @@ window.matGame = (() => {
           ),
         );
       blade = swords.find((s) => s.id === storage.get("sword")) || swords[0];
-      blades.select(choice, false);
       $("menu").hidden = $("snd").hidden = $("bg").hidden = true;
       $("practice").hidden = false;
       select();

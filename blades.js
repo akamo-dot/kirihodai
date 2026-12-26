@@ -50,14 +50,8 @@ const blades = (() => {
       );
   }
   const bank = {},
-    types = [
-      [58, 2.05, 320, [1, 0.87, 0.78, 0.53, 0.42, 0.29, 0.17, 0.12]],
-      [68, 2.5, 415, [1, 0.6, 0.92, 0.76, 0.58, 0.42, 0.26, 0.14]],
-      [79, 2.9, 465, [1, 0.93, 0.93, 0.82, 0.58, 0.41, 0.25]],
-    ];
+    deep = [58, 2.05, 320, [1, 0.87, 0.78, 0.53, 0.42, 0.29, 0.17, 0.12]];
   let voice,
-    preview,
-    choice = 0,
     last = -1,
     prev,
     when = -1;
@@ -103,7 +97,7 @@ const blades = (() => {
     prev = q;
   }
   function start() {
-    const [f, rate, cut, amps] = types[choice],
+    const [f, rate, cut, amps] = deep,
       a = ac.currentTime,
       filter = ac.createBiquadFilter(),
       lfo = ac.createOscillator(),
@@ -115,7 +109,7 @@ const blades = (() => {
     filter.Q.value = 0.82;
     lfo.frequency.value = rate;
     sw.gain.value = cut * 0.48;
-    depth.gain.value = choice === 1 ? 0.49 : 0.36;
+    depth.gain.value = 0.36;
     gain.gain.value = 0.57;
     lfo.connect(sw).connect(filter.frequency);
     lfo.connect(depth).connect(gain.gain);
@@ -162,18 +156,14 @@ const blades = (() => {
     };
   }
   function stop() {
-    clearTimeout(preview);
-    preview = null;
     voice?.end();
     voice = null;
   }
   function move(on, speed) {
     if (!on || !ac || mute) {
-      if (!preview || mute) stop();
+      stop();
       return;
     }
-    clearTimeout(preview);
-    preview = null;
     voice ??= start();
     voice.update(clamp(speed / 1750, 0, 1));
   }
@@ -182,17 +172,6 @@ const blades = (() => {
   }
   function beamOff() {
     stop();
-  }
-  function select(i, play) {
-    stop();
-    choice = i;
-    if (play) {
-      move(true, 240);
-      preview = setTimeout(() => {
-        preview = null;
-        stop();
-      }, 1450);
-    }
   }
   return {
     click,
@@ -204,7 +183,6 @@ const blades = (() => {
     beamOff,
     hit,
     move,
-    select,
     stop,
     get loaded() {
       return [bank.katana?.length, bank.beam?.length];
