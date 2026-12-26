@@ -43,165 +43,120 @@ const brand = (() => {
   const logo = $("logo"),
     ctx = logo.getContext("2d"),
     layer = make(1400, 600);
-  let seed = 723;
-  function random() {
-    return (seed = (seed * 16807) % 2147483647) / 2147483647;
-  }
-  function stamp(c, key, x, y, k, rot, heavy) {
-    c.save();
-    c.translate(x, y);
-    c.rotate(rot);
-    c.transform(k, 0, (heavy ? -0.19 : -0.3) * k, k, 0, 0);
-    const path = new Path2D(glyph[key]);
-    const ink = c.createLinearGradient(0, 0, 0, 100);
-    ink.addColorStop(0, "#fff");
-    ink.addColorStop(0.7, "#f6fbff");
-    ink.addColorStop(1, heavy ? "#93c3e8" : "#c1e6ff");
-    c.lineJoin = "round";
-    c.strokeStyle = "#020817";
-    c.lineWidth = heavy ? 12 : 9;
-    c.save();
-    c.translate(2, 4);
-    c.stroke(path);
-    c.restore();
-    c.stroke(path);
-    c.fillStyle = ink;
-    c.strokeStyle = ink;
-    c.lineWidth = heavy ? 5 : 2;
-    c.stroke(path);
-    c.fill(path);
-    for (let i = 0; i < 20; i++) {
-      const a = random() * 96,
-        b = random() * 94;
-      if (key === "！" && a > 25) continue;
-      c.fillRect(a, b, 0.4 + random() * 0.9, random() * 4);
-    }
-    c.globalCompositeOperation = "destination-out";
-    c.clip(path);
-    for (let i = 0; i < 70; i++) {
-      const a = random() * 100,
-        b = random() * 100;
-      c.globalAlpha = 0.22 + random() * 0.42;
-      c.beginPath();
-      c.moveTo(a, b);
-      c.lineTo(a + random() * 1.65, b + random() * 2);
-      c.lineTo(a - 3 - random() * 12, b + 3 + random() * 6);
-      c.fill();
-    }
-    c.restore();
-  }
-const beats = [0, 178, 305, 399, 473];
-  const clamp = v => Math.max(0, Math.min(1, v));
-  // Each group is cut along the very same axis as its light trail.
-  const groups = [
-    [10,176,213,57,658,[ [ "ズ",73,48,1.41,-.15 ] ]],
-    [164,143,416,72,796,[["バ",207,53,1.02,-.12],["バ",309,41,1.14,-.06]]],
-    [373,149,685,39,912,[["バ",416,37,1.01,-.12],["バ",526,28,1.24,-.07]]],
-    [6,281,313,151,1550,[["バ",61,149,1.34,-.13],["バ",197,161,1.14,-.07]]],
-    [274,267,448,160,1575,[["バ",304,146,1.26,-.04],["ー",391,150,.93,-.1]]],
-    [406,277,694,120,1600,[["ン",491,117,1.54,.01],["！",610,109,1.56,.025]]],
-  ];
-  let index = 0;
-  const pieces = groups.map(([x,y,X,Y,start,chars],i)=>{
-    const source = layer, p=source.getContext("2d");
-    p.setTransform(2,0,0,2,0,0);
-    const letters=chars.map(([key,a,b,k,r])=>{
-      const im=make(480,480), g=im.getContext("2d");
-      g.scale(2,2);
-      stamp(g,key,60,24,k,r,i>=3);
-      return {im,a,b,t:beats[index++]};
-    });
-    const angle=Math.atan2(Y-y,X-x),len=Math.hypot(X-x,Y-y);
-    function ink(ms){
-      p.clearRect(0,0,700,300);
-      for(const {im,a,b,t} of letters){
-        const u=i>=3?1:clamp((ms-t)/145);
-        if(!u)continue;
-        p.save();
-        p.globalAlpha=clamp(u*4);
-        p.translate(a+43,b+58);
-        const k=1+.72*(1-u)**2;
-        p.scale(k,k);
-        p.drawImage(im,-103,-82,240,240);
-        p.restore();
-      }
-    }
-    ink(999);
-    const left=Math.max(0,x-66), top=i<3?0:76;
-    const width=Math.min(700-left,X-left+70),height=i<3?216:224;
-    const shards=[-1,1].map(sign=>{
-      const im=make(width*2,height*2),g=im.getContext("2d");
-      g.scale(2,2);
-      g.translate(x-left,y-top);
-      g.rotate(angle);
+  // Independent ink strokes for the title, drawn once at twice display size.
+  const beats = [0,178,305,399,473];
+  const clamp = x => Math.max(0,Math.min(1,x));
+  const marks = "M58 9L72 1 79 22 70 27 67 22 67 25Z M76 4L92 -2 96 19 86 22Z";
+  const strokes = {
+    ズ:"M-1 23L6 25 53 14 67 29 54 55Q88 66 111 100L89 91 96 100 73 91 43 67Q19 92 -22 104L-7 93 -21 98Q17 70 33 40L5 51Z"+marks,
+    バ:"M14 31L25 31 46 40Q30 87 -13 99L-4 92 -17 97 4 76 -4 82Q14 55 14 31M48 33L57 27Q89 44 99 82L91 78 96 87 72 99 70 90 68 94Q67 64 48 33Z"+marks,
+    ー:"M-4 39L5 45 103 29 93 34 106 34 86 54 63 55 77 57 4 68Z",
+    ン:"M-2 11Q18 13 46 26L31 54 3 24 12 27ZM-5 71L4 73Q52 65 105 2L90 32 104 18Q85 70 9 102L12 96 5 99Z",
+    "！":"M14 3L50 -6 23 65 4 69ZM1 77L24 71 18 94 -6 100Z"
+  };
+  let seed = 841;
+  const random = () => (seed = seed*16807%2147483647)/2147483647;
+  function stamp(key, red) {
+    const image = make(400,320), g = image.getContext("2d");
+    g.setTransform(2,0,-.32,2,108,40);
+    const p = new Path2D(strokes[key]);
+    const ink = g.createLinearGradient(0,0,0,104);
+    ink.addColorStop(0,red?"#ff6334":"#fffef8");
+    ink.addColorStop(.45,red?"#ff3620":"#fffdfa");
+    ink.addColorStop(1,red?"#c6110d":"#e7e6db");
+    g.lineJoin="round";
+    g.strokeStyle="#090709";
+    g.lineWidth=red?9:7;
+    g.stroke(p);
+    g.fillStyle=g.strokeStyle=ink;
+    g.lineWidth=red?3:1;
+    g.stroke(p);
+    g.fill(p);
+    g.clip(p);
+    g.globalCompositeOperation="destination-out";
+    for(let i=0;i<230;i++){
+      const x=random()*115-12,y=random()*111;
+      g.globalAlpha=.24+random()*.75;
       g.beginPath();
-      g.rect(-300,0,900,sign*400);
-      g.clip();
+      g.moveTo(x,y);
+      g.lineTo(x+(random()-.4)*1.8,y+random()*1.35);
+      g.lineTo(x-2-random()**4*18,y+random()**3*8);
+      g.fill();
+    }
+    return image;
+  }
+  const rows=[
+    ["ズババババ",[[96,26,1.32,-.085],[214,36,1.05,-.09],[313,36,.94,-.05],[405,24,1.1,-.06],[516,14,1.18,.015]]],
+    ["バババーン！",[[67,148,1.37,-.07],[192,142,1.22,-.07],[301,138,1.27,-.045],[403,126,.94,-.085],[497,116,1.37,-.02],[612,107,1.5,.045]]]
+  ].map(([text,pos],row)=>Array.from(text,(ch,i)=>({image:stamp(ch,row),pos:pos[i]})));
+  function row(g,n,ms){
+    rows[n].forEach(({image,pos:[x,y,k,r]},i)=>{
+      const u=clamp((ms-(n?1550:beats[i]))/150);
+      if(!u)return;
       g.save();
-      g.rotate(-angle);
-      g.translate(-x,-y);
-      g.drawImage(source,0,0,700,300);
+      g.translate(x+38*k,y+52*k);
+      g.rotate(r);
+      const scale=k*(1+.56*(1-u)**3);
+      g.scale(scale,scale);
+      g.globalAlpha=Math.min(1,u*4);
+      g.drawImage(image,-92,-72,200,160);
       g.restore();
-      g.globalCompositeOperation="source-atop";
-      const edge=g.createLinearGradient(0,0,0,sign*19);
-      edge.addColorStop(0,"#eaffff");
-      edge.addColorStop(.12,"#25daff");
-      edge.addColorStop(.29,"#0065fc");
-      edge.addColorStop(1,"#007aff00");
-      g.fillStyle=edge;
-      g.fillRect(-300,0,900,sign*19);
-      return im;
     });
-    return ms=>{
-      if(i>=3 && ms<1550)return;
-      const split=1-(1-clamp((ms-1550)/145))**3;
-      ctx.save();
-      if(i>=3){
-        const k=1+.54*(1-clamp((ms-1550)/155))**2;
-        ctx.translate(350,215);
-        ctx.scale(k,k);
-        ctx.translate(-350,-215);
-      }
-      if(!split){
-        ink(ms);
-        ctx.drawImage(source,0,0,700,300);
-      }else{
-        shards.forEach((im,j)=>{
-          const d=(j?1:-1)*split;
-          ctx.drawImage(im,left+(i%2?4:-5)*d,top+(i%2?3:7)*d,width,height);
-        });
-      }
-      const u=clamp((ms-start)/128);
-      if(u){
-        ctx.translate(x,y);
-        ctx.rotate(angle);
-        const power=1-clamp((ms-start-120)/210);
-        function blade(l,r,h,w,color){
-          ctx.beginPath();
-          ctx.moveTo(l,h);
-          ctx.lineTo(l+(r-l)*.56,h-w);
-          ctx.lineTo(r,h);
-          ctx.lineTo(l+(r-l)*.46,h+w);
-          ctx.fillStyle=color;
-          ctx.fill();
-        }
-        const end=len*u;
-        blade(0,end,0,9+power*5,"#005fff44");
-        blade(0,end,0,4+power*3,"#007aff");
-        blade(0,end,0,2.7+power,"#3ceaff");
-        blade(0,end,0,1.4+power,"#ffffff");
-        blade(end*.56,end*1.01,-10,1.4,"#57dfff");
-        blade(3,end*.34,8,1,"#18bcff");
-        }
-      ctx.restore();
-    };
-  });
+  }
+  const paper=layer.getContext("2d");
+  const bottom=make(1400,600), base=bottom.getContext("2d");
+  base.scale(2,2);
+  row(base,1,2000);
+  // One shared blade plane for the two displaced pieces and the edge highlight.
+
   function draw(ms){
+    paper.setTransform(2,0,0,2,0,0);
+    paper.clearRect(0,0,700,300);
+    row(paper,0,ms);
     ctx.setTransform(2,0,0,2,0,0);
     ctx.clearRect(0,0,700,300);
-    ctx.translate(10,5);
-    ctx.scale(.97,.96);
-    for(const paint of pieces) paint(ms);
+    const split=1-(1-clamp((ms-1550)/135))**3;
+    for(const sign of [-1,1]){
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0,161);
+      ctx.lineTo(700,62);
+      ctx.lineTo(700,sign<0?0:300);
+      ctx.lineTo(0,sign<0?0:300);
+      ctx.closePath();
+      ctx.translate(sign*6*split,sign*4*split);
+      ctx.clip();
+      ctx.drawImage(layer,0,0,700,300);
+      ctx.restore();
+    }
+    if(ms>1550){
+      const k=1+.49*(1-clamp((ms-1550)/150))**3;
+      ctx.save();
+      ctx.translate(350,211);
+      ctx.scale(k,k);
+      ctx.drawImage(bottom,-350,-211,700,300);
+      ctx.restore();
+    }
+    if(ms>658){
+      const u=clamp((ms-658)/380), v=clamp((ms-1550)/250);
+      ctx.save();
+      ctx.translate(0,161);
+      ctx.rotate(Math.atan2(-99,700));
+      const end=700*u;
+      function stroke(x,y,w,color){
+        ctx.fillStyle=color;
+        ctx.beginPath();
+        ctx.moveTo(x,0);
+        ctx.lineTo((x+y)*.5,-w);
+        ctx.lineTo(y,0);
+        ctx.lineTo((x+y)*.4,w);
+        ctx.fill();
+      }
+      stroke(0,end,8,"#09070bee");
+      stroke(0,end,6-4*v,"#34ccff");
+      stroke(12,end,2.6-1.7*v,"#edffff");
+      ctx.restore();
+    }
   }
 
   let frame = 0,

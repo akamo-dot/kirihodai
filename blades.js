@@ -57,7 +57,7 @@ const blades = (() => {
     when = -1;
   function loadSnd() {
     if (!ac) return;
-    for (const k of ["katana", "beam"]) {
+    for (const k of ["beam"]) {
       if (bank[k]) continue;
       bank[k] = [];
       for (let i = 1; i <= 5; i++)
@@ -74,7 +74,7 @@ const blades = (() => {
       L = bank[k] || [];
     if (now - when < 0.03) return;
     when = now;
-    if (k === "katana" && cutAccent()) return;
+    if (k === "katana") return edgeSound(k);
     if (!L.length) {
       if (k === "beam") beamOn();
       else slash(5);

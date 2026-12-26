@@ -216,3 +216,50 @@
 @media (orientation:landscape) and (max-height:570px) {
   #menu #feelSettings {left:23%;top:3px}
 }
+
+#playHome, #titleBack, #practiceHome {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  position:absolute;
+  top:12px;
+  left:10px;
+  z-index:2;
+  height:44px;
+  padding:0 10px;
+  border:1px solid #bfa47b66;
+  background:#16131ce8;
+  border-radius:24px;
+  font:700 13px/1 var(--action-face);
+  color:#fff5dd;
+}
+.toHome svg {width:16px;height:16px;stroke-linejoin:round}
+#playHome {
+  position:fixed;
+  top:auto;
+  bottom:calc(var(--b) + 12px);
+  left:calc(var(--l) + 10px);
+}
+#matActions #leave {
+  position:static;
+  padding:0;
+  background:#211d25;
+  border:1px solid #897457;
+  border-radius:6px;
+  font-size:14px;
+}
+@media (min-height:511px) {
+  #arena #matActions {grid-template-columns:1.4fr 1fr .85fr}
+  #matActions #blade {grid-column:span 2}
+  #matActions #new {font-size:clamp(15px,4.5vw,20px)}
+}
+@media (max-height:510px) {
+  #arena #matActions {grid-template-columns:1.45fr 1fr 1.4fr 1fr .7fr}
+}
+@media (max-width:410px) {
+  #senActions {left:calc(50% + 42px);gap:6px}
+  #senActions #senAgain {width:clamp(124px,35vw,136px);font-size:13px}
+  #senActions #senFinish {min-width:66px}
+}
+#stageRack {max-width:510px}

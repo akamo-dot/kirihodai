@@ -10,7 +10,7 @@ function makeDesk(target, images, host) {
   function cutSnd() {
     if(target.surprise && specialWeapons[sword]) return specialWeapons[sword].hit(1);
     if(target.id==="pillow" || target.id==="pudding")return;
-    if (sword === "beam" || sword === "katana") blades.hit(sword);
+    if (sword === "beam") blades.hit(sword);
     else edgeSound(sword);
   }
   function humStep(dt) {
@@ -84,14 +84,18 @@ function makeDesk(target, images, host) {
         c.height = Math.ceil(h * k);
         const b = c.getContext("2d");
         b.scale(k, k);
-        b.drawImage(images[o[key]], 0, 0, w, h);
+        b.drawImage(images[key==="off"?o.out:o[key]], 0, 0, w, h);
         if (key !== "in") {
+          if(key==="off"){ b.fillStyle=o.labels?"#080d14":"#090c11bc"; b.fillRect(2,2,w-4,h-7) }
           if (o.labels) {
             const [mail, due, ...notes] = o.labels;
             if (key === "out") {
-              T(b, mail, 15, 22, 10, "#172d44");
+              b.fillStyle="#09253dcb";b.beginPath();b.roundRect(8,9,74,20,4);b.fill();
+              T(b, mail, 15, 22, 10, "#f3fcff");
+              b.fillStyle="#f7fafdf2";b.beginPath();b.roundRect(62,45,74,25,4);b.fill();
               T(b, due, 99, 62, 13, "#a01e18", "center");
             }
+            [19,45,126].forEach((x,i)=>{b.fillStyle=["#f4e797","#a0dcc8","#ffbc9c"][i];b.fillRect(x-11,77,22,18)});
             notes.forEach((v, i) =>
               T(b, v, [19, 45, 126][i], 89, 7, "#291a11", "center"),
             );

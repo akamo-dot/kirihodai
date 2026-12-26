@@ -16,7 +16,7 @@ async function readPhoto(path) {
 async function loadPhotos() {
   const { objects } = await (await fetch("./objects.json")).json();
   for (const item of objects) catalog.set(item.id, item);
-  const opening = ["daruma", "tai", "robo", "apple", "tank"];
+  const opening = ["daruma", "tai", "melon", "apple", "tank"];
   if (
     catalog.has(firstId) &&
     !["bomb", "training", "cabbage", "tank"].includes(firstId)

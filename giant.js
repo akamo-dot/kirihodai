@@ -100,7 +100,7 @@ function giantCut(a, b) {
   brand.hit(R.o.t, stroke);
   tally(Math.max(1, c));
   sound(R.o);
-  openToy(R.o,a[0]+dx*(lo+hi)/2,a[1]+dy*(lo+hi)/2);
+
   feedback.emit("cut", gear.id, dx, dy);
   for (let i = 0; i < 8; i++) {
     const q = rnd(lo, hi);

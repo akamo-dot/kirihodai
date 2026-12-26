@@ -12,22 +12,12 @@
   {
     "id": "katana",
     "name": "日本刀",
-    "description": "鋭い金属音が尾を引く",
+    "description": "一振りで鋭く薙ぎ払う",
     "access": "paid",
     "price": null,
     "effect": "katana",
     "sound": "katana",
     "weight": 1
-  },
-  {
-    "id": "dao",
-    "name": "青龍刀",
-    "description": "大きな曲刃で薙ぎ払う",
-    "access": "paid",
-    "price": null,
-    "effect": "dao",
-    "sound": "dao",
-    "weight": 1.4
   },
   {
     "id": "axe",
@@ -50,29 +40,19 @@
     "weight": 1
   },
   {
-    "id": "knife",
-    "name": "ナイフ",
-    "description": "タップやなぞりで連続突き",
-    "access": "paid",
-    "price": null,
-    "effect": "knife",
-    "sound": "knife",
-    "weight": 0.55
-  },
-  {
-    "id": "piko",
-    "name": "ピコハン",
-    "effect": "piko",
-    "access": "free",
-    "practice": true,
-    "description": "なぞって連打し、へこませる"
-  },
-  {
     "id": "ice",
     "name": "氷結刀",
     "effect": "ice",
     "access": "free",
     "practice": true,
     "description": "斬り筋から凍らせて砕く"
+  },
+  {
+    "id": "fire",
+    "name": "極炎刀",
+    "effect": "fire",
+    "access": "free",
+    "practice": true,
+    "description": "斬り口から燃え広がり、灰になる"
   }
 ]

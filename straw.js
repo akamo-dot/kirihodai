@@ -9,7 +9,7 @@ function makeStraw(target, images, host) {
   const { ready, chin, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd() {
     if (images.candy) return snapCandy();
-    if (sword === "beam" || sword === "katana") blades.hit(sword);
+    if (sword === "beam") blades.hit(sword);
     else edgeSound(sword);
   }
   function humStep(dt) {

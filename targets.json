@@ -38,9 +38,9 @@
       },
       {
         "n": "drawer",
-        "x": 62,
+        "x": 66,
         "y": 15,
-        "w": 98,
+        "w": 94,
         "h": 155,
         "layer": 1,
         "mat": "metal",
@@ -56,7 +56,7 @@
         "w": 348,
         "h": 15,
         "layer": 3,
-        "mat": "wood",
+        "mat": "metal",
         "dens": 0.0016,
         "out": "art/desk_board_out.webp",
         "in": "art/desk_board_in.webp"
@@ -148,9 +148,9 @@
       },
       {
         "n": "monitor",
-        "x": -85,
+        "x": -89,
         "y": -136,
-        "w": 148,
+        "w": 156,
         "h": 96,
         "layer": 1,
         "mat": "glass",
@@ -169,9 +169,9 @@
       },
       {
         "n": "pc",
-        "x": 98,
+        "x": 103,
         "y": -132,
-        "w": 64,
+        "w": 53,
         "h": 132,
         "layer": 1,
         "mat": "metal",
@@ -287,262 +287,5 @@
     "card": "art/card_desk.webp",
     "price": null,
     "description": "机ごと斬って崩せる夜のオフィス"
-  },
-  {
-    "id": "ame",
-    "type": "cylinder",
-    "access": "free",
-    "name": "きょとん飴",
-    "card": "art/card_ame.webp"
-  },
-  {
-    "id": "vending",
-    "name": "自販機",
-    "type": "assembly",
-    "access": "free",
-    "surprise": true,
-    "background": "art/office.webp",
-    "card": "art/card_vending.webp",
-    "parts": [
-      {
-        "n": "vending",
-        "w": 270,
-        "h": 480,
-        "x": -135,
-        "y": -480,
-        "mat": "metal",
-        "floor": true,
-        "layer": 1,
-        "dens": 0.0015,
-        "out": "art/vending.webp",
-        "in": "art/vending_in.webp",
-        "off": "art/vending_off.webp",
-        "elec": 1
-      }
-    ],
-    "extra": [
-      "art/can0.webp",
-      "art/can1.webp",
-      "art/can2.webp",
-      "art/can3.webp",
-      "art/can4.webp",
-      "art/can5.webp"
-    ]
-  },
-  {
-    "id": "pillow",
-    "name": "羽毛まくら",
-    "type": "assembly",
-    "access": "free",
-    "surprise": true,
-    "background": "art/office.webp",
-    "card": "art/card_pillow.webp",
-    "parts": [
-      {
-        "n": "plinth",
-        "w": 335,
-        "h": 78,
-        "x": -167.5,
-        "y": -78,
-        "mat": "wood",
-        "floor": true,
-        "layer": 1,
-        "dens": 0.0015,
-        "out": "art/plinth.webp",
-        "in": "art/plinth_in.webp"
-      },
-      {
-        "n": "pillow",
-        "w": 300,
-        "h": 120,
-        "x": -150,
-        "y": -198,
-        "mat": "cloth",
-        "floor": false,
-        "layer": 1,
-        "dens": 0.0015,
-        "out": "art/pillow.webp",
-        "in": "art/pillow_in.webp"
-      },
-      {
-        "n": "pillow",
-        "w": 300,
-        "h": 120,
-        "x": -150,
-        "y": -318,
-        "mat": "cloth",
-        "floor": false,
-        "layer": 1,
-        "dens": 0.0015,
-        "out": "art/pillow.webp",
-        "in": "art/pillow_in.webp"
-      },
-      {
-        "n": "pillow",
-        "w": 300,
-        "h": 120,
-        "x": -150,
-        "y": -438,
-        "mat": "cloth",
-        "floor": false,
-        "layer": 1,
-        "dens": 0.0015,
-        "out": "art/pillow.webp",
-        "in": "art/pillow_in.webp"
-      }
-    ]
-  },
-  {
-    "id": "safe",
-    "name": "金庫",
-    "type": "assembly",
-    "access": "free",
-    "surprise": true,
-    "background": "art/office.webp",
-    "card": "art/card_safe.webp",
-    "parts": [
-      {
-        "n": "safe",
-        "w": 300,
-        "h": 320,
-        "x": -150,
-        "y": -320,
-        "mat": "metal",
-        "floor": true,
-        "layer": 1,
-        "dens": 0.0015,
-        "out": "art/safe.webp",
-        "in": "art/safe_in.webp"
-      }
-    ]
-  },
-  {
-    "id": "pudding",
-    "name": "巨大プリン",
-    "type": "assembly",
-    "access": "free",
-    "surprise": true,
-    "background": "art/office.webp",
-    "card": "art/card_pudding.webp",
-    "parts": [
-      {
-        "n": "plate",
-        "w": 360,
-        "h": 74,
-        "x": -180,
-        "y": -74,
-        "mat": "glass",
-        "floor": true,
-        "layer": 1,
-        "dens": 0.0015,
-        "out": "art/plate.webp",
-        "in": "art/plate.webp",
-        "pts": [
-          [
-            -180,
-            -43
-          ],
-          [
-            -142,
-            -58
-          ],
-          [
-            0,
-            -66
-          ],
-          [
-            142,
-            -58
-          ],
-          [
-            180,
-            -43
-          ],
-          [
-            148,
-            -8
-          ],
-          [
-            0,
-            0
-          ],
-          [
-            -148,
-            -8
-          ]
-        ]
-      },
-      {
-        "n": "pudding",
-        "w": 300,
-        "h": 318,
-        "x": -150,
-        "y": -380,
-        "mat": "jelly",
-        "floor": false,
-        "layer": 1,
-        "dens": 0.0015,
-        "out": "art/pudding.webp",
-        "in": "art/pudding_in.webp",
-        "pts": [
-          [
-            -109,
-            -347
-          ],
-          [
-            -98,
-            -363
-          ],
-          [
-            -69,
-            -375
-          ],
-          [
-            0,
-            -380
-          ],
-          [
-            69,
-            -375
-          ],
-          [
-            98,
-            -363
-          ],
-          [
-            109,
-            -347
-          ],
-          [
-            150,
-            -100
-          ],
-          [
-            137,
-            -76
-          ],
-          [
-            93,
-            -66
-          ],
-          [
-            0,
-            -62
-          ],
-          [
-            -93,
-            -66
-          ],
-          [
-            -137,
-            -76
-          ],
-          [
-            -150,
-            -100
-          ]
-        ]
-      }
-    ]
   }
 ]

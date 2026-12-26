@@ -67,8 +67,7 @@ window.matGame = (() => {
     $("choiceStatus").textContent = "準備中…";
     try {
       let images = {};
-      if (t.id === "ame") images = candyArt();
-      else if (t.type === "cylinder") {
+      if (t.type === "cylinder") {
         await ensurePhoto(t.id);
         images = photos.get(t.id).images;
       } else
@@ -82,7 +81,7 @@ window.matGame = (() => {
       $("arena").hidden = false;
       subject = t.id === "desk" ? "本日締切" : t.name;
       $("picker").hidden = true;
-      $("new").textContent = t.surprise || t.id==="ame" ? "やり直す" : "新しい" + t.name;
+      $("new").textContent = "新しい" + t.name;
       $("mat").setAttribute("aria-label", t.name + "をなぞって斬る");
       settings();
       const host = {
@@ -109,12 +108,13 @@ window.matGame = (() => {
     }
   }
   $("leave").onclick = select;
-  $("titleBack").onclick = () => {
+  $("practiceHome").onclick = $("titleBack").onclick = () => {
     close();
     $("tune").open = false;
     document.body.append($("tune"));
     $("practice").hidden = true;
-    $("menu").hidden = $("bg").hidden = $("snd").hidden = false;
+    toMenu();
+    $("snd").hidden = false;
     $("snd").textContent = mute ? "音 なし" : "音 あり";
   };
   $("new").onclick = () => {

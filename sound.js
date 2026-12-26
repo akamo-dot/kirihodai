@@ -15,7 +15,6 @@ function audio() {
     const context = ac;
     lastCutAccent = lastArrival = lastHit = -1;
     edgeWhen = -1;
-    previousCutGain = null;
     blades.resetAudio();
     ac.onstatechange = () => {
       if (ac === context && !document.hidden && ac.state === "interrupted")
@@ -125,103 +124,8 @@ function arrivalSound(weight = 1) {
   nz("bandpass", 440 / k, 190 / k, 3, 0.19, 0.51, 0.038, false, 0.003);
   nz("bandpass", 1780, 830, 2, 0.055, 0.18, 0.039, false, 0.001);
 }
-// 一巡ごとに3音を使い切る。巡の境目でも直前の音を避ける。
-let previousCutGain = null;
-function playCutClip(now) {
-  const bank = samples.get("bladeCuts");
-  if (!bank || bank.clips.length !== 3) return false;
-  if (!bank.remaining?.length) bank.remaining = [0, 1, 2];
-  const options = bank.remaining.filter((i) => i !== bank.last);
-  const index = any(options);
-  bank.remaining.splice(bank.remaining.indexOf(index), 1);
-  bank.last = index;
-  if (previousCutGain) previousCutGain.gain.setTargetAtTime(0, now, 0.028);
-  const src = ac.createBufferSource(),
-    gain = ac.createGain();
-  src.buffer = bank.clips[index];
-  src.playbackRate.value = rnd(0.975, 1.025);
-  gain.gain.value = [0.84, 0.66, 0.76][index];
-  src.connect(gain).connect(master);
-  src.start(now);
-  previousCutGain = gain;
-  return true;
-}
-function cutAccent() {
-  if (!ac || mute || ac.currentTime - lastCutAccent < 0.07) return true;
-  lastCutAccent = ac.currentTime;
-  if (playCutClip(lastCutAccent)) return true;
-  nz("bandpass", 2950, 960, 1.45, 0.035, 0.21, 0, false, 0.001);
-  nz("lowpass", 670, 85, 1.4, 0.135, 0.48, 0.005, false, 0.002);
-  nz("bandpass", 305, 145, 3.8, 0.165, 0.32, 0.009, false, 0.002);
-}
-function slash(n, material = kind ? "metal" : "wet") {
-  if(material==="bamboo" || material==="paper"){
-    nz("highpass",5200,1000,.8,.16,material==="paper"?.44:.25);
-    for(let i=0;i<4;i++)nz("bandpass",2300-i*170,570,4,.05,.24,i*.026);
-  }
-  if (gear.id !== "katana") {
-    edgeSound(gear.id);
-    return;
-  }
-  if (cutAccent()) {
-    const [grain, body, tail, resonance] = profiles[material] || profiles.hard;
-    nz("bandpass", grain, body, resonance, tail, 0.32, 0.008, false, 0.002);
-    return;
-  }
-  if (recording(material)) return;
-  const [grain, body, tail, resonance] = profiles[material] || profiles.hard;
-  const jitter = rnd(0.935, 1.065);
-  nz(
-    "bandpass",
-    grain * jitter,
-    body * 1.4,
-    resonance,
-    tail,
-    0.62,
-    0,
-    false,
-    0.001,
-    true,
-  );
-  nz(
-    "lowpass",
-    body * 1.6 * jitter,
-    85,
-    0.85,
-    tail * 1.35,
-    0.59,
-    0.006,
-    false,
-    0.002,
-    true,
-  );
-  if (material === "wet" || material === "crisp")
-    nz("highpass", 2300, 850, 0.65, 0.08, 0.18, 0.026, false, 0.008);
-  if (material === "metal" || material === "ceramic")
-    nz("bandpass", 4900 * jitter, 2550, 5, 0.12, 0.5, 0.012, true, 0.001);
-
-  const j = rnd(0.88, 1.14),
-    big = 1 + Math.min(0.35, n * 0.02);
-  /* ザ：細かい粒の連なり */
-  const m = kind ? 4 : 5;
-  for (let i = 0; i < m; i++)
-    nz(
-      "bandpass",
-      (kind ? rnd(1300, 3000) : rnd(650, 2000)) * j,
-      kind ? 900 : 420,
-      0.9,
-      rnd(0.022, 0.045),
-      rnd(0.55, 0.85) * big,
-      i * rnd(0.009, 0.014),
-      false,
-      0.0015,
-      true,
-    );
-  /* シュ：刃が抜ける */
-  nz("bandpass", 4800 * j, 1300 * j, 0.8, 0.2, 0.7 * big, 0.045, false, 0.018);
-  nz("bandpass", 6500, 3800, 0.9, 0.09, 0.14, 0.05, false, 0.012);
-  /* 手応え */
-  nz("lowpass", 620 * j, 110, 0.8, 0.085, 0.85 * big, 0, false, 0.002, true);
+function slash() {
+  edgeSound(gear.id);
 }
 function click() {
   if (recording("click")) return;
@@ -331,20 +235,6 @@ function hit(m) {
 
 
 // 粒の中心周波数、低域、長さ、フィルターの鋭さ
-const profiles = {
-  wet: [1450, 410, 0.105, 1.3],
-  crisp: [4400, 800, 0.064, 1.1],
-  soft: [850, 230, 0.09, 0.6],
-  hard: [1650, 530, 0.108, 2.3],
-  hollow: [620, 285, 0.135, 3.5],
-  ceramic: [6200, 1400, 0.11, 4.2],
-  wood: [2200, 520, 0.075, 3],
-  straw: [5500, 1100, 0.14, 0.8],
-  metal: [3650, 650, 0.15, 3.3],
-  stone: [940, 260, 0.165, 1.1],
-  snow: [3100, 660, 0.128, 0.45],
-  rubber: [700, 350, 0.078, 4],
-};
 const samples = new Map();
 async function loadRecordings() {
   try {

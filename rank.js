@@ -60,6 +60,7 @@ function offerPlayers() {
 function ending(v) {
   brand.show();
   resultValue = v;
+  $("playHome").hidden = true;
   $("end").hidden = false;
   $("bg").hidden = true;
   if (!(v > 0)) return;
@@ -136,7 +137,7 @@ $("close").onclick = () => {
 };
 $("er").onclick = () => showRank(mode);
 $("mr").onclick = () => showRank(tab);
-$("em").onclick = toMenu;
+$("playHome").onclick = $("em").onclick = toMenu;
 MODES.forEach(([k, n, d], i) => {
   const b = document.createElement("button"),
     q = document.createElement("small");

@@ -66,6 +66,7 @@ function clean() {
   feedback.emit("reset");
   brand.reset();
   blades.stop();
+  $("playHome").hidden = true;
   $("senActions").hidden = true;
   for (const q of [...(X?.bits || []), ...(Z?.bits || [])]) recycle(q);
   X = Z = null;
@@ -112,6 +113,7 @@ function clean() {
 }
 function start(m = "normal") {
   clean();
+  $("playHome").hidden = false;
   mode = m;
   first = false;
   if (m === "setsuna") {
@@ -393,16 +395,6 @@ function pop(q, n = 4) {
       c: q.o.juice[j % 2],
     });
 }
-function openToy(o,x,y){
-  if(o.opened || (o.t!=="kasa" && o.t!=="chochin")) return;
-  o.opened=true;
-  if(o.t==="chochin"){
-    fx.push({wisp:true,x,y,vx:rnd(-28,28),vy:-104,g:-74,l:1.6});
-  }else for(let i=0;i<11;i++){
-    const a=TAU*i/11;
-    fx.push({rib:a,x,y,vx:Math.cos(a)*126,vy:Math.sin(a)*148-144,g:630,l:1.12});
-  }
-}
 function cutPiece(q, A, B) {
   if (q.bomb) {
     bombHit(q);
@@ -444,7 +436,7 @@ function cutPiece(q, A, B) {
   const cs = Math.cos(q.r),
     sn = Math.sin(q.r);
   feedback.emit("cut", gear.id, dx, dy);
-  openToy(q.o,q.x,q.y);
+
   const children = q.planes ? q.o.tube.divide(q, a, b) : null;
   for (const [p, s] of [
     [P, 1],

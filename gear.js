@@ -184,7 +184,7 @@ const gear = (() => {
     const rail = $(id),
       parent = rail.parentElement;
     rail.replaceChildren();
-    parent.classList.toggle("allItems", unlocked);
+    parent.classList.toggle("allItems", unlocked || id === "cards");
     for (const o of items) {
       const b = document.createElement("button"),
         name = document.createElement("strong"),
@@ -213,16 +213,6 @@ const gear = (() => {
       };
       rail.append(b);
     }
-    if (id === "cards" && !unlocked)
-      for (let i = 0; i < 2; i++) {
-        const box = document.createElement("div");
-        box.className = "tile future";
-        box.innerHTML =
-          "<b>＋</b><strong>追加予定</strong><small>ステージ " +
-          (items.length + i + 1) +
-          "</small>";
-        rail.append(box);
-      }
     if (!parent.querySelector(".arrows")) {
       const nav = document.createElement("div");
       nav.className = "arrows";
@@ -363,10 +353,7 @@ function edgeSound(id) {
     blades.hit(id);
     return;
   }
-  if (id === "katana") {
-    cutAccent();
-    return;
-  }
+
   const now = ac.currentTime;
   if (now - edgeWhen < 0.042) return;
   edgeWhen = lastCutAccent = now;
@@ -390,7 +377,7 @@ function edgeSound(id) {
         false,
         0.001,
       );
-  } else if (id === "dao") {
+  } else if (id === "katana") {
     nz("bandpass", 2300, 440, 1, 0.23, 0.81, 0, false, 0.008, true);
     nz("lowpass", 580, 62, 1, 0.235, 0.87, 0.014, false, 0.002);
     for (const f of [740, 1165, 1890])

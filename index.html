@@ -43,7 +43,7 @@
     />
     <meta
       property="og:image"
-      content="https://akamo-dot.github.io/kirihodai/preview.png?v=25"
+      content="https://akamo-dot.github.io/kirihodai/preview.png?v=29"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="./app.webmanifest?v=22" />
@@ -60,6 +60,7 @@
   </head>
   <body>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
+    <button class="toHome" id="playHome" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button>
     <div id="senActions" hidden>
       <button id="senAgain">もう一回ズバる</button
       ><button id="senFinish">終了</button>
@@ -108,7 +109,7 @@
     </main>
     <section id="practice" hidden>
       <div id="picker">
-        <button id="titleBack">‹ 題字へ</button>
+        <button id="titleBack" class="toHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button>
         <div>
           <span>試し斬り</span>
           <h2 id="choiceStatus">斬る物を選ぶ</h2>
@@ -121,12 +122,12 @@
       <div id="arena" hidden>
         <canvas id="mat" aria-label="巻藁をなぞって斬る"></canvas>
         <div id="read" role="status">0 太刀</div>
-        <button id="leave">‹ 選び直す</button
+        <button id="practiceHome" class="toHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button
         ><button id="matSound">音 あり</button>
         <div id="matActions">
           <button id="blade"></button><button id="ken"></button
           ><button id="new">新しい巻藁</button
-          ><button id="matShare">共有</button>
+          ><button id="leave">選び直す</button><button id="matShare">共有</button>
         </div>
       </div>
     </section>
@@ -153,7 +154,7 @@
     </div>
     <div id="end" hidden>
       <button id="again">もう一回ズバる</button><button id="send">共有</button
-      ><button id="er">順位</button><button id="em">戻る</button>
+      ><button id="er">順位</button><button id="em">ホーム</button>
     </div>
     <dialog id="help">
       <h2>ホーム画面に置く</h2>
@@ -193,8 +194,7 @@
     <script src="./feedback.js"></script>
     <script src="./gallery.js"></script>
     <script src="./matter.js"></script>
-    <script src="./surprise.js"></script>
-    <script src="./cylinder.js"></script>
+<script src="./cylinder.js"></script>
     <script src="./practice.js"></script>
     <script src="./blades.js"></script>
     <script src="./desk.js"></script>

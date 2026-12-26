@@ -21,6 +21,14 @@ function paintSpecial(id, b, grad) {
     "#f89909",
     "#a4430a",
   );
+  if (id==="fire"){
+    path("M0 -10H97V10H0Z",grad(0,-10,0,10,"#1c1617","#8f4423","#170e0d"));
+    for(let i=2;i<92;i+=12)path("M"+i+" 0l6 -8 6 8 -6 8Z","#f78627");
+    path("M94 -32L113 -19 107 0 115 19 94 32 89 0Z",handle);
+    path("M106 -12 Q260 -7 342 -26 Q327 7 275 9 L106 13Z",grad(0,-14,0,13,"#ffd086","#46130c","#190f16","#f44605","#ffec7a"));
+    path("M110 10L186 3 180 7 247 0 239 5 316 -6Q285 9 110 10","#ffd36b");
+    return;
+  }
   if (id === "piko") {
     path("M9 -9H258V9H9Q-6 0 9 -9", handle);
     for (let x = 8; x < 86; x += 8) {
@@ -137,13 +145,18 @@ const specialWeapons = {
     lift: squeak,
     mark: hammerMark,
   },
+  fire: {
+    touch:()=>nz("lowpass",650,135,.8,.22,.76),
+    hit:()=>nz("bandpass",3400,220,1,.21,.85),
+    trace:elementalTrace,release:fireStep,remains:showIce,spacing:6,mark:iceMark,
+  },
   ice: {
     touch: crystal,
     hit: () => {
       nz("highpass", 7200, 1400, 0.7, 0.18, 0.28);
       nz("bandpass", 9600, 3100, 8, 0.205, 0.79);
     },
-    trace: veins,
+    trace: elementalTrace,
     release: iceStep,
     remains: showIce,
     spacing: 6,
@@ -245,7 +258,7 @@ function attachSpecial(base, host) {
       ? "なぞって離す"
       : mode === "piko"
         ? "なぞって叩く"
-        : "なぞって凍らせる";
+        : mode==="fire"?"なぞって燃やす":"なぞって凍らせる";
   }
   function phase(name) {
     s.phase = name;
@@ -770,99 +783,110 @@ function iceMark(s, h) {
   }
   if (s.hits.length < 500) s.hits.push(h);
 }
-function veins(s, g) {
-  if (s.phase === "idle") return;
-  const t = s.phase === "release" ? Math.min(0.6, s.age) : s.age;
-  const broken = s.phase === "fall" || s.phase === "rest";
-  const h = s.H,
-    w = s.W,
-    f = broken ? Math.max(0.06, 0.35 - t * 0.44) : 1;
+const materials = {};
+for (const name of ["carbon","glacier","flame","vapor"]) {
+  const im = new Image();
+  im.onload = () => {
+    if (name==="carbon" || name==="glacier") { materials[name]=im; return; }
+    const c=mk(384,384), b=c.getContext("2d");
+    b.drawImage(im,0,0,384,384);
+    b.globalCompositeOperation="destination-in";
+    for(const grad of [b.createLinearGradient(0,0,384,0),b.createLinearGradient(0,0,0,384)]){
+      for(const [t,a] of [[0,0],[.16,1],[name==="flame"?.66:.83,1],[1,0]]) grad.addColorStop(t,"rgba(0,0,0,"+a+")");
+      b.fillStyle=grad;b.fillRect(0,0,384,384);
+    }
+    materials[name]=c;
+  };
+  im.src="./public/art/"+name+".webp";
+}
+function elementalTrace(s,g){
+  if (s.phase==="idle" || s.phase==="rest") return;
+  const hot=s.mode==="fire",fall=s.phase==="fall",t=s.time;
   g.save();
-  g.globalAlpha = f;
-  const edge = g.createLinearGradient(0, 0, w, 0);
-  for (const [p, c] of [
-    [0, "#defaff88"],
-    [0.073, "#dfffff0a"],
-    [0.25, "#ffffff00"],
-    [0.75, "#ffffff00"],
-    [0.927, "#dfffff0a"],
-    [1, "#defaff88"],
-  ])
-    edge.addColorStop(p, c);
-  g.fillStyle = edge;
-  g.fillRect(0, 0, w, h);
-  if (!broken) {
-    for (const l of s.lines) {
-      g.beginPath();
-      g.moveTo(l[0].x - 1, l[0].y);
-      for (const a of l) g.lineTo(a.x, a.y);
-      g.lineCap = "round";
-      for (const [width, c] of [
-        [12, "#229dff5c"],
-        [6, "#5eeaffab"],
-        [2, "#f2ffff"],
-      ]) {
-        g.lineWidth = width;
-        g.strokeStyle = c;
-        g.stroke();
-      }
-      for (let i = 1; i < l.length; i += 2) {
-        const a = l[i],
-          r = i % 4 === 1 ? 1 : -1;
-        g.beginPath();
-        g.moveTo(a.x, a.y);
-        g.lineTo(a.x - 3, a.y + r * 9);
-        g.lineTo(a.x + 2, a.y + r * 5);
-        g.fillStyle = "#d8fcff";
-        g.fill();
-      }
+  g.globalCompositeOperation="screen";
+  if(!fall){
+    g.beginPath();
+    for(const line of s.lines){
+      g.moveTo(line[0].x,line[0].y);
+      for(const p of line)g.lineTo(p.x,p.y);
+    }
+    for(const [width,color] of [[13,hot?"#ff34002c":"#39bcff2a"],[4,hot?"#ff5400b0":"#30ccffab"],[1.35,hot?"#fff395":"#efffff"]]){
+      g.lineWidth=width;g.strokeStyle=color;g.stroke();
+    }
+    if(!hot){
+      const v=g.createLinearGradient(0,0,s.W,0);
+      for(const a of [0,.11,.89,1])v.addColorStop(a,a===0||a===1?"#b3e2ff52":"#b3e2ff00");
+      g.fillStyle=v;g.fillRect(0,0,s.W,s.H);
+    }
+  }
+  const haze=materials.vapor,fire=materials.flame;
+  if(!hot && haze){
+    const time=s.phase==="release"&&s.age>=.6?t-s.age+.6:t;
+    for(let i=0;i<5;i++){
+      g.globalAlpha=fall?.42*clamp((2.5-s.age)*1.8,0,1):.16;
+      g.drawImage(haze,s.W*(i/5-.2)+23*Math.sin(i+time),fall?s.floor-96+i*6:s.H*.22+(time*40+i*129)%(s.H*.55),205,fall?125:168)
+    }
+  }
+  if(hot && (fall||s.phase==="release")){
+    const fade=fall?Math.max(0,1-s.age*1.2):Math.min(1,s.age*5);
+    const b=s.bounds;
+    if(!b)return g.restore();
+    if(haze)for(let i=0;i<4;i++){
+      g.globalAlpha=.36*clamp(fall?2.5-s.age:fade,0,1);
+      g.drawImage(haze,b.l+b.w*(i+.5)/4-110+26*Math.sin(t+i),b.t-215-40*Math.sin(2*t+i)+(fall?s.age*58:0),220,326)
+    }
+    if(fire && fade>0)for(let i=0;i<13;i++){
+      const h=s.sources[i],phase=i*4.62+t*(4+i%4);
+      const power=fade*clamp((fall?1:s.age)*4-i*.13,0,1);
+      if(!power)continue;
+      const height=(134+42*Math.sin(phase)+i%3*41)*power;
+      g.save();g.translate(h.x,h.y+(fall?Math.min(s.floor-h.y,660*s.age*s.age):0));
+      g.scale(i%2?1:-1,1);
+      g.globalAlpha=.78*power;
+      const width=75+44*Math.sin(i*17)**2;
+      g.transform(1,.19*Math.sin(i*24+t),.15*Math.sin(phase),1,0,0);
+      g.drawImage(fire,-width/2,-height*.88,width,height);
+      g.restore();
+    }
+  }
+  if((fall && s.age<(hot?1.6:1)) || hot && s.phase==="release"){
+    for(let i=0;i<85;i++){
+      let age=hot?(t*.85+i*.173)%1:s.age;
+      const a=s.hits[i%s.hits.length];
+      const x=a.x+Math.sin(i*39)*age*(hot?56:282),y=a.y-age*(hot?245:248)*(.64+.55*Math.sin(i*75))+(hot?0:585*age*age);
+      g.globalAlpha=clamp((1-age)*(fall&&hot?1-s.age*.64:1),0,1);
+      g.fillStyle=hot?i%3?"#ff6b0d":"#ffe680":"#d8faff";
+      if(y<s.floor)g.fillRect(x,y,1.35,1+i%4);
     }
   }
   g.restore();
-  if (!s.mist) {
-    s.mist = mk(170, 96);
-    const c = s.mist.getContext("2d");
-    for (let i = 0; i < 24; i++) {
-      const x = rnd(30, 140),
-        y = rnd(22, 74),
-        r = rnd(9, 23),
-        grad = c.createRadialGradient(x, y, 0, x, y, r);
-      grad.addColorStop(0, "#cefcff54");
-      grad.addColorStop(1, "#bfe9ff00");
-      c.fillStyle = grad;
-      c.fillRect(x - r, y - r, 2 * r, 2 * r);
-    }
+}
+function fireStep(s,dt){
+  if(s.phase==="fall"){iceStep(s,dt);return}
+  if(!s.frozen){
+    frost(s);
+    const b=s.bounds;
+    s.sources=Array.from({length:13},(_,i)=>{
+      if(i<4)return s.hits[Math.floor(s.hits.length*i/4)];
+      const x=b.l+b.w*((i*5)%9+.5)/9;
+      let y=b.t+b.h*(.12+.85*((i*7)%9)/8);
+      const start=y;
+      while(y>b.t && !layerAt(s,x,y))y-=4;
+      if(y<=b.t){y=start;while(y<b.t+b.h&&!layerAt(s,x,y))y+=4;}
+      if(!layerAt(s,x,y))return s.hits[i%s.hits.length];
+      return {x,y};
+    });
+    nz("lowpass",1100,125,.8,1.66,1.28);
+    nz("bandpass",440,95,1,1.3,.84);
+    s.next=0;
   }
-  g.save();
-  if (!broken) {
-    const time =
-      s.phase === "beat"
-        ? s.time - s.age
-        : s.phase === "release"
-          ? s.time - Math.max(0, s.age - 0.6) - 0.45 * (s.ken ? 1 : 0)
-          : s.time;
-    for (let i = 0; i < 10; i++) {
-      g.globalAlpha = 0.38;
-      g.drawImage(
-        s.mist,
-        (i % 2 ? w : 0) - 90,
-        ((i * 127 + time * 89) % (h + 128)) - 128,
-        180,
-        124,
-      );
-    }
-  } else
-    for (let i = 0; i < 7; i++) {
-      g.globalAlpha = 0.62;
-      g.drawImage(
-        s.mist,
-        (w * i) / 6 - 115 + Math.sin(i + t * 2) * 19,
-        s.floor - 69 + 14 * Math.sin(i + t),
-        230,
-        89,
-      );
-    }
-  g.restore();
+  if(s.age>s.next){nz("bandpass",rnd(1300,4500),500,1,.05,.38);s.next=s.age+rnd(.04,.12)}
+  if(s.age>.67&&!s.shards.length)fractureIce(s);
+  if(s.age>.94){
+    for(const l of s.lines)s.note();
+    s.phase="fall";s.age=0;
+    nz("lowpass",810,90,1,.51,1.1);
+  }
 }
 function polygon(c, P) {
   c.beginPath();
@@ -879,56 +903,26 @@ function frost(s) {
   g.setTransform(k, 0, 0, k, -x * k, -y * k);
   for (const o of s.layers) paintLayer(g, o);
   g.globalCompositeOperation = "source-atop";
-  const tint = g.createLinearGradient(x, y, x + w, y + h);
-  tint.addColorStop(0, "#c5fbffc7");
-  tint.addColorStop(0.42, "#36baff8f");
-  tint.addColorStop(0.72, "#99eaffc4");
-  tint.addColorStop(1, "#216ad196");
-  g.fillStyle = tint;
-  g.fillRect(x, y, w + 48, h + 48);
-  for (let i = 0; i < 320; i++) {
-    const X = rnd(l, l + w),
-      Y = rnd(t, t + h),
-      d = rnd(7, 57);
-    g.fillStyle = i % 3 ? "#edffff31" : "#188add31";
-    g.beginPath();
-    g.moveTo(X, Y);
-    g.lineTo(X + d * 0.56, Y - d);
-    g.lineTo(X - d * 0.35, Y + d * 0.58);
-    g.fill();
+  const hot=s.mode==="fire", texture=materials[hot?"carbon":"glacier"];
+  s.bounds={l,t,w,h};
+  g.fillStyle=hot?"#130e09d6":"#85d5f977";
+  g.fillRect(x,y,w+48,h+48);
+  const d=Math.max(w,h)+48;
+  if(texture){
+    g.globalAlpha=hot?.92:.65;
+    g.drawImage(texture,x,y,d,d);
+    g.globalAlpha=1;
   }
-  for (let i = 0; i < 115; i++) {
-    const X = rnd(l, l + w),
-      Y = rnd(t, t + h),
-      a = rnd(0, 6),
-      d = rnd(6, 29);
-    g.save();
-    g.translate(X, Y);
-    g.rotate(a);
-    g.beginPath();
-    for (let j = 0; j < 6; j++) {
-      g.moveTo(0, 0);
-      g.lineTo(d, 0);
-      for (let z = 0.32; z < 0.83; z += 0.19)
-        for (const m of [-1, 1]) {
-          g.moveTo(d * z, 0);
-          g.lineTo(d * (z + 0.16), m * d * 0.15);
-        }
-      g.rotate(Math.PI / 3);
+  if(!hot){
+    // Refract light along short branching fissures seeded on the actual cuts.
+    for(let i=0;i<52;i++){
+      let {x:X,y:Y}=s.hits[i%s.hits.length],a=i*2.4;
+      g.beginPath();g.moveTo(X,Y);
+      for(let j=0;j<6;j++){
+        a+=rnd(-.7,.7);X+=9*Math.cos(a);Y+=9*Math.sin(a);g.lineTo(X,Y);
+      }
+      g.lineWidth=.35+i%3*.24;g.strokeStyle="#ebffffaa";g.stroke();
     }
-    g.strokeStyle = "#ebffff9c";
-    g.lineWidth = 0.68;
-    g.stroke();
-    g.restore();
-  }
-  for (const o of s.layers) {
-    polygon(g, o.P);
-    g.lineWidth = 5;
-    g.strokeStyle = "#8aeaffbc";
-    g.stroke();
-    g.lineWidth = 1.8;
-    g.strokeStyle = "white";
-    g.stroke();
   }
   s.frozen = { c, k, x, y };
   s.radius = 0;
@@ -941,12 +935,25 @@ function frost(s) {
 }
 function showIce(s, g) {
   if (["fall", "rest"].includes(s.phase)) {
+    if(s.mode==="fire"){
+      g.save();
+      g.globalAlpha=Math.min(1,s.age*1.5);
+      for(let i=0;i<400;i++){
+        const x=s.W*(.5+.21*Math.sin(i*69)+.16*Math.cos(i*23));
+        g.fillStyle=["#302c29","#79736d","#1b1716","#aaa598"][i%4];
+        g.fillRect(x,s.floor-6+Math.sin(i*12)*7-(i%13)*Math.cos(x*.044)**2,2+i%7,1+i%3);
+      }
+      g.restore();
+    }
     for (const q of s.shards) {
       g.save();
       g.translate(q.x, q.y);
       g.rotate(q.a);
       g.scale(0.8 + 0.2 * Math.cos(q.a * 1.7), 1);
-      g.globalAlpha = 0.9;
+      if(s.mode==="fire"){
+        const size=clamp(1.27-s.age*(.87+.18*Math.cos(q.spin)),0,1);
+        g.scale(size,size);
+      }else g.globalAlpha=.83+.15*Math.cos(q.a*2);
       g.drawImage(q.c, q.ox, q.oy, q.c.width / q.k, q.c.height / q.k);
       g.restore();
     }
@@ -1037,32 +1044,21 @@ function fractureIce(s) {
       top = b.t - 4;
     g.setTransform(k, 0, 0, k, -left * k, -top * k);
     polygon(g, P);
-    g.strokeStyle = "#3e92b9";
-    g.lineWidth = 4;
-    g.stroke();
+    const hot=s.mode==="fire";
+    const rim=g.createLinearGradient(b.l,b.t,b.r,b.b);
+    rim.addColorStop(0,hot?"#de4308":"#d3fcff");
+    rim.addColorStop(.43,hot?"#200d04":"#3385a0");
+    rim.addColorStop(.8,hot?"#0d0c0e":"#0b344b");
+    rim.addColorStop(1,hot?"#a8310a":"#96ebff");
+    g.strokeStyle=rim;g.lineWidth=hot?1:2.1;g.stroke();
     g.clip();
-    paintLayer(g, s.frozen);
-    g.globalAlpha = 0.32;
-    for (const o of s.layers)
-      if (o.b.l <= b.r && o.b.r >= b.l && o.b.t <= b.b && o.b.b >= b.t)
-        paintLayer(g, o);
-    g.globalAlpha = 1;
-    const fade = g.createLinearGradient(b.l, b.t, b.r, b.b);
-    fade.addColorStop(0, "#fff");
-    fade.addColorStop(0.32, "#b9fcff40");
-    fade.addColorStop(0.65, "#186db338");
-    fade.addColorStop(1, "#f5ffffcf");
-    g.fillStyle = fade;
-    g.fill();
-    g.strokeStyle = "#e9ffff";
-    g.lineWidth = 3;
-    g.stroke();
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(...P[0]);
-    g.lineTo(...P[1]);
-    g.fillStyle = "#f6ffff6e";
-    g.fill();
+    paintLayer(g,s.frozen);
+    if(!hot){
+      const glint=g.createLinearGradient(b.l,b.b,b.r,b.t);
+      glint.addColorStop(0,"#00182c70");glint.addColorStop(.63,"#a3ebff14");glint.addColorStop(1,"#efffffaa");
+      g.fillStyle=glint;g.fill();
+      g.strokeStyle="#d9ffff80";g.lineWidth=.6;g.stroke();
+    }
     return {
       x,
       y,
@@ -1071,8 +1067,8 @@ function fractureIce(s) {
       k,
       ox: left - x,
       oy: top - y,
-      vx: rnd(-205, 205) + (x - mid.x) * 1.25,
-      vy: rnd(-275, -40),
+      vx: hot?rnd(-65,65):rnd(-205, 205) + (x - mid.x) * 1.25,
+      vy: hot?rnd(-25,55):rnd(-275, -40),
       spin: rnd(-7, 7),
       r: Math.sqrt(area(P)) * 0.45,
       p: P.map(([a, b]) => [a - x, b - y]),
@@ -1118,7 +1114,7 @@ function iceStep(s, dt) {
     for (const p of q.p) bottom = Math.max(bottom, p[0] * sa + p[1] * ca);
     if (q.y + bottom >= q.floor) {
       q.y = q.floor - bottom;
-      if (q.vy > 200 && s.age > (s.tinkle || 0)) {
+      if (s.mode!=="fire" && q.vy > 200 && s.age > (s.tinkle || 0)) {
         crackle(0.28);
         s.tinkle = s.age + 0.056;
       }

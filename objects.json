@@ -272,13 +272,13 @@
         "#ffffff",
         "#ffcf3a"
       ],
-      "out": "art/bellcat_out.webp",
-      "in": "art/bellcat_in.webp",
-      "bigOut": "art/bellcat_bigOut.webp",
-      "bigIn": "art/bellcat_bigIn.webp",
+      "out": "art/neko_out.webp",
+      "in": "art/neko_in.webp",
+      "bigOut": "art/neko_big_out.webp",
+      "bigIn": "art/neko_big_in.webp",
       "sourceSize": [
-        520,
-        664
+        954,
+        1276
       ]
     },
     {
@@ -359,69 +359,6 @@
       "sourceSize": [
         560,
         560
-      ]
-    },
-    {
-      "id": "robo",
-      "name": "ブリキの巨大ロボ",
-      "group": "道具と玩具",
-      "w": 130,
-      "h": 250,
-      "sound": "metal",
-      "giant": true,
-      "juice": [
-        "#99bfcc",
-        "#ce873d"
-      ],
-      "out": "art/robo_out.webp",
-      "in": "art/robo_in.webp",
-      "bigOut": "art/robo_big_out.webp",
-      "bigIn": "art/robo_big_in.webp",
-      "sourceSize": [
-        520,
-        1000
-      ]
-    },
-    {
-      "id": "kasa",
-      "name": "から傘おばけ",
-      "group": "道具と玩具",
-      "w": 150,
-      "h": 236,
-      "sound": "bamboo",
-      "giant": true,
-      "juice": [
-        "#f9d894",
-        "#b87941"
-      ],
-      "out": "art/kasa_out.webp",
-      "in": "art/kasa_in.webp",
-      "bigOut": "art/kasa_big_out.webp",
-      "bigIn": "art/kasa_big_in.webp",
-      "sourceSize": [
-        600,
-        944
-      ]
-    },
-    {
-      "id": "chochin",
-      "name": "ちょうちんおばけ",
-      "group": "道具と玩具",
-      "w": 110,
-      "h": 230,
-      "sound": "paper",
-      "giant": true,
-      "juice": [
-        "#f9d894",
-        "#b87941"
-      ],
-      "out": "art/chochin_out.webp",
-      "in": "art/chochin_in.webp",
-      "bigOut": "art/chochin_big_out.webp",
-      "bigIn": "art/chochin_big_in.webp",
-      "sourceSize": [
-        440,
-        920
       ]
     },
     {
@@ -859,38 +796,6 @@
         264,
         606
       ]
-    }
-  ],
-  "practiceOnly": [
-    {
-      "id": "ame",
-      "name": "きょとん飴",
-      "skin": "つやのある赤白縞の直立した太い棒飴",
-      "cut": "巻藁の投影を用い、縦割りを含む全ての切断面に点の目と小さな口の同じ顔。斜めは顔も伸びる。パキッと割れ床でカラカラ"
-    },
-    {
-      "id": "vending",
-      "name": "自販機",
-      "skin": "架空の飲料を並べた少し古い発光する自販機",
-      "cut": "明かりがちらついて消え、缶が雪崩れ出る。缶を斬ると飲料が噴き出す。ガラガラガラッ"
-    },
-    {
-      "id": "pillow",
-      "name": "羽毛まくら",
-      "skin": "台に白いふっくらした枕を3つ重ねる",
-      "cut": "軽いスパッという音の後は静かに、切り口から羽が舞い床に積もる"
-    },
-    {
-      "id": "safe",
-      "name": "金庫",
-      "skin": "丸いダイヤルと取っ手がある鉄製",
-      "cut": "斬るごとに中の小さな金庫を出し、最後は飴玉1個。ガギンッから高く軽い音に変わる"
-    },
-    {
-      "id": "pudding",
-      "name": "巨大プリン",
-      "skin": "皿と艶のあるカラメル",
-      "cut": "ぷるんと揺れて0.3秒後にずれ、カラメルが垂れる。プルッ、ベチャッ"
     }
   ],
   "future": [
