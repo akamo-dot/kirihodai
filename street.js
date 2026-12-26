@@ -61,7 +61,8 @@ function streetScene(canvas) {
  in float light;
  out vec4 color;
  void main(){
-   float id=uv.z;
+   // Texture array layers are discrete even under perspective interpolation.
+   float id=floor(uv.z+.5);
    vec4 tex;
    if(id>59.5){
      vec2 sky=vec2(.5+(uv.x-.5)*.86,min(1.,uv.y/.45));
@@ -363,7 +364,17 @@ function streetScene(canvas) {
     for (let j = -3; j < 79; j++) {
       const z = j * 8;
       range(z);
-      ground(-2.57, 2.57, z, z + 8, 0, 36);
+      // Match both ends of the wet and dry road textures across each join.
+      ground(
+        -2.57,
+        2.57,
+        z,
+        z + 8,
+        0,
+        36,
+        1,
+        j % 2 ? [0, 1, 1, 0] : [0, 0, 1, 1],
+      );
       for (const s of [-1, 1]) {
         for (let d = 0; d < 8; d += 2) {
           ground(
