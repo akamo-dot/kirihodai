@@ -6,9 +6,9 @@ const MODES = [
     ["setsuna", "刹那", "合図で巻藁を斬る"],
     ["sen", "千切り", "キャベツを薄く均一に"],
     ["spot", "指定斬り", "水色の線の間を斬る"],
-    ["point", "急所斬り", "点線に沿ってひと太刀"],
+    ["point", "急所斬り", "少ない太刀で赤い的を正確に"],
   ],
-  UNIT = { normal: "斬", hard: "斬", sen: "点", spot: "本", point: "体" },
+  UNIT = { normal: "斬", hard: "斬", sen: "点", spot: "本", point: "点" },
   asc = (m) => m === "setsuna",
   fmt = (m, v) => (asc(m) ? (v / 1000).toFixed(3) + "秒" : v + UNIT[m]);
 let ranks = { normal: [], hard: [], setsuna: [], sen: [], spot: [], point: [] },
@@ -16,6 +16,8 @@ let ranks = { normal: [], hard: [], setsuna: [], sen: [], spot: [], point: [] },
   tab = "normal";
 try {
   const v = JSON.parse(localStorage.getItem("kirihodai-v1-rank"));
+  if(v?.point?.length&&!v.pointScored){ranks.pointLegacy=v.point;v.point=[]}
+  else if(v?.pointLegacy)ranks.pointLegacy=v.pointLegacy;
   for (const [k] of MODES)
     if (Array.isArray(v?.[k]))
       ranks[k] = v[k]
@@ -119,7 +121,7 @@ function saveRank(n) {
   l.length = Math.min(10, l.length);
   try {
     if (!isGuest(n)) localStorage.setItem("kirihodai-v1-name", n);
-    localStorage.setItem("kirihodai-v1-rank", JSON.stringify(ranks));
+    localStorage.setItem("kirihodai-v1-rank", JSON.stringify({...ranks,pointScored:true}));
     localStorage.setItem(playerKey, JSON.stringify(players));
   } catch {}
   $("name").blur();

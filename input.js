@@ -159,6 +159,7 @@ const up = (e) => {
   inp.id = null;
   if (state === "over") return;
   if (state === "trial") {
+    if(mode==="point"&&stroke&&e.type==="pointerup")trialMove(...toW(e));
     trialUp();
     stroke = null;
     return;
