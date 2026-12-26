@@ -224,6 +224,29 @@
           line-height: 1.4;
         }
       }
+      #hp .lid { background:#f6d35e }
+      #total {display:block; font-weight:900; font-size:15px; color:#ffeeb5}
+      #hud #meter {position:static;display:block;width:min(100px,26vw);height:5px;margin:8px 0 4px;}
+      #meter::-webkit-progress-value {background:#ffe074}
+      section:has(#choices button) {width:min(100%,490px);padding:16px 12px;}
+      #choices:not(:empty){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 18px}
+      #choices .skill{display:flex;align-items:center;justify-content:center;text-align:center;gap:6px;
+        border-color:var(--rim);background:linear-gradient(154deg,var(--wash),#091521 85%);padding:13px 1px;margin:0;box-shadow:inset 0 1px #ffffff33;}
+      .tone0{--rim:#ffa793;--wash:#972c21}
+      .tone1{--rim:#96deff;--wash:#12598e}
+      .tone2{--rim:#ffdf74;--wash:#936008}
+      .skill svg{color:var(--rim);width:83%;max-width:96px;filter:drop-shadow(0 3px 3px #0006)}
+      .skill span{color:var(--rim);font:bold 13px Arial}
+      .skill strong{font-size:clamp(15px,4.4vw,20px)}
+      .skill small{font-size:clamp(11px,3vw,14px);line-height:1.45;color:white;min-height:2.9em;display:grid;place-items:center;}
+      @media(max-height:480px){
+        section:has(#choices button){padding:6px 10px;}
+        #choices .skill{padding:5px 0;gap:1px}
+        #choices .skill svg{width:48px}
+        .skill small{min-height:1.45em}
+        #choices:not(:empty){margin:6px 0;}
+        #menu:has(.skill) #sub {display:none}
+      }
     </style>
   </head>
   <body>
@@ -231,14 +254,14 @@
     <canvas id="c" aria-label="迫る物を指でなぞって斬る"></canvas>
     <header hidden id="hud">
       <progress id="bar" max="500" value="0"></progress>
-      <div><b id="num"></b><span id="hp"></span><span id="place"></span></div>
+      <div><b id="num"></b><span id="hp"></span><progress aria-label="奥義" id="meter" value="0" max="250"></progress><span id="place"></span><span id="total"></span></div>
       <button id="pause">一時停止</button><button id="quit">やめる</button>
     </header>
     <main id="menu">
       <section>
         <div id="tag">街　0 — 500 m</div>
         <h1 id="ttl">疾走</h1>
-        <p id="sub">迫る物をなぞって斬る<br />3回ぶつかると終了</p>
+        <p id="sub">スワイプで斬る。正面で3回ぶつかると終了<br />道端の物を斬ると奥義が早くたまる</p>
         <div id="choices"></div>
         <button id="go" disabled>準備中…</button>
         <nav>

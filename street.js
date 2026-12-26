@@ -26,7 +26,7 @@ function streetScene(canvas) {
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 atlas;
  layout(location=2) in float brightness;
- uniform vec3 eye;
+ uniform vec3 eye; uniform float pull;
  uniform vec4 frame;
  out vec3 uv;
  out float light;
@@ -35,7 +35,7 @@ function streetScene(canvas) {
  void main(){
    pos=position;
    vec3 rel=position-eye;
-   depth=rel.z;
+   depth=rel.z; if(atlas.z>=44. || (atlas.z<0.&&abs(brightness-.065)<.001)|| (atlas.z<0.&&brightness>.09))rel.x-=position.x*pull*(1.-smoothstep(6.,20.,depth));
    uv=atlas;
    light=brightness;
    if(atlas.z>59.5){gl_Position=vec4(position.xy,.99999,1.);return;}
@@ -54,7 +54,7 @@ function streetScene(canvas) {
  uniform vec3 fog;
  uniform vec3 grade;
  uniform vec4 times;
- uniform float blur;
+ uniform float blur; uniform vec2 curse;
  in vec3 pos;
  in float depth;
  in vec3 uv;
@@ -104,7 +104,7 @@ function streetScene(canvas) {
      float line=1.-smoothstep(.043,.058,abs(x-2.38));
      float center=(1.-smoothstep(.049,.058,x))*(1.-smoothstep(1.48,1.51,abs(mod(z,8.)-4.)));
      rgb=mix(rgb,vec3(.94,.93,.86),max(line,center)*(.42+.55*wear));
-     float crosswalk=(1.-smoothstep(1.64,1.7,abs(mod(z+4.,125.)-121.)))*(1.-smoothstep(.166,.18,abs(mod(pos.x+.28,.56)-.28)))*(1.-smoothstep(2.12,2.18,x));
+     float crosswalk=(1.-smoothstep(1.64,1.7,min(abs(mod(z+4.,125.)-121.),min(abs(z-285.),abs(z-350.)))))*(1.-smoothstep(.166,.18,abs(mod(pos.x+.28,.56)-.28)))*(1.-smoothstep(2.12,2.18,x));
      rgb=mix(rgb,vec3(.89,.885,.81),crosswalk*(.31+.51*wear));
      float trees=smoothstep(.03,.085,abs(mod(z+pos.x*.46,16.)-1.));
      float wire=smoothstep(.002,.035,abs(mod(z+pos.x*.46,16.)-1.64));
@@ -120,6 +120,21 @@ function streetScene(canvas) {
    if(times.z>.0 && id>=0. && id<36.){
      float sodium=pow(max(0.,cos((pos.z+pos.x*.68)*.393)),4.);
      rgb+=times.z*vec3(.33,.158,.055)*sodium*exp(-.42*abs(pos.y-2.));
+   }
+   if(curse.x>.5){
+     if(id==54. && uv.y<.37){
+        vec2 p=(uv.xy-vec2(.5,.116))*vec2(.468,1.);
+        float lens=length(vec2(mod(p.x+.077,.154)-.077,p.y));
+        rgb=mix(rgb,vec3(.78,.24,1.),1.-smoothstep(.042,.066,lens));
+        rgb+=vec3(.45,.16,.65)*(1.-smoothstep(.01,.092,lens));
+     }
+     if(id==51.||id==45.)rgb*=.69+.39*sin(3.7*curse.y+pos.z)+.17*sin(10.*curse.y+pos.z*.7);
+     if(id==49.&&uv.x>.13&&uv.x<.82&&uv.y>.15&&uv.y<.72){
+       vec2 glyph=fract(uv.xy*vec2(4.,6.));
+       float rune=min(abs(glyph.x-.5),abs(glyph.y-fract(glyph.x+floor(uv.y*6.)*.23)));
+       rgb=mix(vec3(.09,.06,.13),vec3(.79,.5,1.),1.-smoothstep(.024,.085,rune));
+     }
+     rgb=mix(rgb,rgb*vec3(1.,.77,1.07),.68);
    }
    float mist=.85*smoothstep(9.,67.,depth)+.15*smoothstep(0.,42.,depth);
    color=vec4(mix(rgb*grade*light,fog,clamp(mist,0.,1.)),1.);
@@ -155,6 +170,8 @@ function streetScene(canvas) {
       af.TEXTURE_MAX_ANISOTROPY_EXT,
       Math.min(4, gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
     );
+  const pull = uniform("pull"),
+    curse = uniform("curse");
   const buf = gl.createBuffer(),
     data = [],
     ranges = [];
@@ -213,6 +230,14 @@ function streetScene(canvas) {
     }
     erase(p.start, p.end);
     if (p.previous) erase(p.previous.wire, p.previous.end);
+  }
+  function snip(p) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferSubData(
+      gl.ARRAY_BUFFER,
+      p.wire * 4,
+      new Float32Array(p.end - p.wire),
+    );
   }
   function reset() {
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -324,7 +349,10 @@ function streetScene(canvas) {
     let dp = z + 1.13 + v2 * 3.45;
     const crossing = Math.round((z + 4 + 8) / 125) * 125 - 8;
     // The light faces approaching traffic across the zebra crossing.
-    const station = crossing + (s > 0 ? 3.6 : -7.2);
+    const station =
+      s > 0 && z <= 353.6 && z + 8 > 353.6
+        ? 353.6
+        : crossing + (s > 0 ? 3.6 : -7.2);
     if (station >= z && station < z + 8) {
       dp = station;
       deco = s > 0 ? 54 : 55;
@@ -336,6 +364,7 @@ function streetScene(canvas) {
     else if (j % 13 === 3 && s < 0 && scene !== 2) deco = 56;
     else if (j % 11 === 7 && s > 0 && scene === 0) deco = 57;
     else if (scene === 1 && v > 0.65) deco = 49;
+    else if (scene === 3 && j % 3 === (s > 0 ? 1 : 0)) deco = 49;
     else if (scene === 0 && v > 0.76) deco = 51;
     const high = [
       1.05, 1.72, 1.02, 0.83, 1.08, 1.1, 1.1, 4.2, 8, 1.9, 4.35, 2.4, 1.4, 2.6,
@@ -402,6 +431,7 @@ function streetScene(canvas) {
         end: data.length,
         previous: poles.get(s),
       };
+      if (pole.previous) pole.previous.nextPole = pole;
       poles.set(s, pole);
       props.push(pole);
     }
@@ -487,7 +517,24 @@ function streetScene(canvas) {
     [0.72, 0.81, 0.98],
     [0.956, 0.91, 1.008],
   ];
-  function draw(D, W, H, F, CX, HY, cam, sx, sy, speed, calm) {
+  function draw(
+    D,
+    W,
+    H,
+    F,
+    CX,
+    HY,
+    cam,
+    sx,
+    sy,
+    speed,
+    calm,
+    magnet = 0,
+    haunted = false,
+    time = 0,
+  ) {
+    gl.uniform1f(pull, magnet);
+    gl.uniform2f(curse, haunted ? 1 : 0, time);
     const a = Math.max(0, Math.min(3, (D + 21) / 125)),
       i = Math.floor(a);
     let u = Math.min(1, ((a - i) * 125) / 42);
@@ -571,5 +618,5 @@ function streetScene(canvas) {
     gl.generateMipmap(T);
     build();
   }
-  return { load, draw, props, pictures, cut, reset };
+  return { load, draw, props, pictures, cut, snip, reset };
 }

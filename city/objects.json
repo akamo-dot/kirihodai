@@ -524,5 +524,135 @@
       1287,
       1178
     ]
+  },
+  {
+    "id": "pot",
+    "key": "pot",
+    "mat": "metal",
+    "out": "wet",
+    "height_m": 0.67,
+    "big": 0,
+    "elec": false,
+    "stick": false
+  },
+  {
+    "id": "kotatsu",
+    "key": "kotatsu",
+    "mat": "wood",
+    "out": "saw",
+    "height_m": 1.22,
+    "big": 0,
+    "elec": false,
+    "stick": false
+  },
+  {
+    "id": "fridge",
+    "key": "fridge",
+    "mat": "metal",
+    "out": "spark2",
+    "height_m": 2.34,
+    "big": 1,
+    "elec": true,
+    "stick": false
+  },
+  {
+    "id": "bath",
+    "key": "bath",
+    "mat": "ceramic",
+    "out": "wet",
+    "height_m": 1.32,
+    "big": 0,
+    "elec": false,
+    "stick": false
+  },
+  {
+    "id": "desk",
+    "key": "desk",
+    "mat": "metal",
+    "out": "spark2",
+    "height_m": 1.79,
+    "big": 1,
+    "elec": true,
+    "stick": false
+  },
+  {
+    "id": "chair",
+    "key": "chair",
+    "mat": "cloth",
+    "out": "fiber",
+    "height_m": 1.45,
+    "big": 0,
+    "elec": false,
+    "stick": false
+  },
+  {
+    "id": "piano",
+    "key": "piano",
+    "mat": "wood",
+    "out": "saw",
+    "height_m": 2.31,
+    "big": 1,
+    "elec": false,
+    "stick": false
+  },
+  {
+    "id": "soda",
+    "key": "soda",
+    "mat": "metal",
+    "out": "wet",
+    "height_m": 0.44,
+    "big": 0,
+    "elec": false,
+    "stick": false
+  },
+  {
+    "id": "letters",
+    "key": "letters",
+    "mat": "paper",
+    "out": "letter",
+    "height_m": 0.55,
+    "big": 0,
+    "elec": false,
+    "stick": false
+  },
+  {
+    "id": "mailbeast",
+    "key": "mailbeast",
+    "mat": "metal",
+    "out": "letter",
+    "height_m": 2,
+    "big": 1,
+    "elec": false,
+    "stick": false
+  },
+  {
+    "id": "dispenser",
+    "key": "dispenser",
+    "mat": "metal",
+    "out": "can",
+    "height_m": 2.66,
+    "big": 1,
+    "elec": true,
+    "stick": false
+  },
+  {
+    "id": "aid",
+    "key": "aid",
+    "mat": "paper",
+    "out": "foam",
+    "height_m": 0.65,
+    "big": 0,
+    "elec": false,
+    "stick": false
+  },
+  {
+    "id": "lid",
+    "key": "lid",
+    "mat": "metal",
+    "out": "metal",
+    "height_m": 0.66,
+    "big": 0,
+    "elec": false,
+    "stick": false
   }
 ]

@@ -31,6 +31,7 @@
     verb,
     noise,
     lastHit = 0;
+  let tone;
   function audio() {
     if (ac) {
       if (ac.state !== "running") ac.resume();
@@ -40,7 +41,10 @@
       ac = new (window.AudioContext || window.webkitAudioContext)();
       const c = ac.createDynamicsCompressor();
       c.threshold.value = -14;
-      c.connect(ac.destination);
+      tone = ac.createBiquadFilter();
+      tone.type = "lowpass";
+      tone.frequency.value = 21000;
+      c.connect(tone).connect(ac.destination);
       master = ac.createGain();
       master.gain.value = mute ? 0 : 0.9;
       master.connect(c);
@@ -588,11 +592,11 @@
     );
     if (phase === "load")
       $("go").textContent =
-        "準備中　" + Math.floor((++loaded / 131) * 100) + "%";
+        "準備中　" + Math.floor((++loaded / 170) * 100) + "%";
     return im;
   };
   async function art() {
-    const list = await jsonAsset("./city/objects.json?run=2");
+    const list = await jsonAsset("./city/objects.json?run=3");
     const tasks = [];
     for (const [arr, n, prefix] of [[chips, 9, "chip"]])
       for (let j = 0; j < n; j++)
@@ -848,7 +852,10 @@
           o.vy = 0.4;
           o.cut = true;
         }
-    if (first) onCut(q);
+    if (first) {
+      if (q.bonus) pickup(q);
+      else onCut(q);
+    }
     return true;
   }
   const at3 = (q, m) => {
@@ -1109,6 +1116,7 @@
     best1 = 0;
   const ZONE = ["住宅街", "商店街", "工事中", "駅前"];
   function onCut(q) {
+    if (q.side) course.gauge += rules.sideBonus;
     num++;
     if (mode === 1 && !over) {
       const b = DEF[q.n].big || 0;
@@ -1130,17 +1138,20 @@
         !q.side
       ) {
         near++;
-        speed = dist < 100 ? speed : Math.min(17, speed + 0.85);
+
         say("間一髪！");
       }
     }
     cuts++;
     combo++;
-    comboT = 1.4;
+    comboT = rules.comboTime;
+    if (skills[5] && combo % rules.streak === 0 && course.rush <= 0) {
+      course.rush = rules.frenzy[skills[5]];
+      say("疾風");
+    }
     strokeN++;
     shake = Math.max(shake, q.side ? 2 : mode ? 6 : 3);
     if (mode > 0) {
-      speed = dist < 100 ? speed : Math.min(17, speed + 0.14);
       if (q.n !== "cone") flash = Math.max(flash, calm ? 0 : 0.1);
     }
     if (mode === 0 && strokeN >= 6) say("一閃 " + strokeN + "本！");
@@ -1150,37 +1161,9 @@
   const say = (s) => {
     big = { s, l: 1 };
   };
-  function thrown(n, z, o = {}) {
-    const d = DEF[n],
-      mid = (d.b[1] + d.b[3]) / 2,
-      X1 = o.x ?? rnd(-0.55, 0.55),
-      yT = -rnd(1.1, 1.7) - mid;
-    items.push(
-      make(n, o.top ? X1 : X1 * rnd(1.5, 4), z, {
-        fl: {
-          z0: z,
-          X0: o.top ? X1 : X1 + rnd(-2.6, 2.6),
-          X1,
-          y0: (o.top ? -7.5 : -rnd(0.6, 3.4)) - mid,
-          yT,
-          arc: o.top ? 0 : rnd(0.6, 2),
-          vz: 0,
-          top: o.top,
-        },
-        spin: d.stick ? 0 : rnd(-3.4, 3.4),
-        flap: rnd(0, 6),
-      }),
-    );
-  }
-  const DROP = {
-    0: ["pants", "vase", "test", "pants", "bucket"],
-    1: ["flyer", "bucket", "bucket", "flyer", "vase"],
-    2: ["wood", "bucket", "wood", "bucket"],
-    3: ["test", "flyer", "test", "bucket"],
-  };
-  const toss = (n, z) => thrown(n, z, { top: n === "vase" });
   let cur = { w: 0 };
   function start() {
+    newRun();
     $("bar").value = 0;
 
     strokeN = 0;
@@ -1213,8 +1196,8 @@
     $("quit").hidden = false;
 
     stepN = 0;
-    speed = 11;
-    hp = 3;
+    speed = rules.speeds[0];
+    hp = rules.lives;
     zone = 0;
     hitT = 9;
 
@@ -1233,62 +1216,176 @@
       [1, 2, 3]
         .map((i) => '<i class="' + (i <= hp ? "on" : "") + '"></i>')
         .join("") + '<i class="iron"></i>'.repeat(shield);
+    if (course.lid) $("hp").innerHTML += '<i class="lid"></i>';
+    $("hud").classList.toggle("danger", hp === 1);
+    if (tone)
+      tone.frequency.setTargetAtTime(
+        hp === 1 ? 1650 : 21000,
+        ac.currentTime,
+        0.06,
+      );
     $("hp").setAttribute("aria-label", "残り " + hp + " 回");
     $("num").textContent = Math.floor(dist) + " m";
     $("place").textContent = ZONE[zone];
   }
   const zoneAt = (d) => Math.min(3, Math.floor(d / 125));
 
-  // Absolute stations in metres. The first number after a name is lateral
-  // placement, the second is its longitudinal offset in the group.
-  const waves = [
-    [31, "car:-.44"],
-    [47.5, "bike:.56"],
-    [64, "pants:.28"],
-    [80.5, "car:.76"],
-    [97, "bike:-.79"],
-    [114, "bike:.51 flyer:-.94:3"],
-    [133, "car:-.62"],
-    [151, "bike:1.15 test:-.52:4"],
-    [170, "car:.5 flyer:-1.55:3"],
-    [190, "bike:-.25"],
-    [207, "bike:1.23 car:-.88:4"],
-    [230, "test:.6 flyer:-.87:3"],
-    [256, "cone:1.76 truck:.37:5"],
-    [275, "drum:-1.93 cone:-1.45:2 bike:.74:5"],
-    [296, "wood:1.54 drum:.65:2.6 cone:1.86:5"],
-    [316, "truck:-.46 cone:1.46:2"],
-    [338, "cone:-.74 drum:-1.65:2.4 bike:.6:4"],
-    [357, "wood:1.94 cone:1.34:3 bucket:1.87:5"],
-    [379, "bike:-.98 car:.94:5"],
-    [407, "car:-.87 bike:1.15:2 flyer:-.43:5 test:.67:8"],
-    [431, "truck:.46 bike:-1.41:3 flyer:-.65:6 pants:.91:8 test:.1:10"],
-    [455, "bike:.41 car:-.86:4 bike:1.47:6 test:-1.44:8"],
-    [478, "car:.82 bike:-1.08:3 flyer:-.45:5 test:.69:7 bike:-.2:10"],
-  ].map(([at, s]) => {
-    const entries = s.split(" ").map((v) => {
-      const [n, x, z = 0] = v.split(":");
+  // Course balance. Distances in metres, times in seconds. Each schedule
+  // entry is [activation, encounter station, targets with x and depth offsets].
+  const rules = {
+    end: 500,
+    speeds: [10, 11, 12, 13, 14],
+    section: 100,
+    lives: 3,
+    immunity: 1.6,
+    reach: 16,
+    meter: 250,
+    perMetre: 1,
+    sideBonus: 3,
+    increment: 20,
+    rest: 1.5,
+    cap: 3,
+    echoDelay: 0.12,
+    extension: [0, 0.25, 0.5, 0.8],
+    recharge: [0, 400, 300, 200],
+    reflex: [0, 12, 9, 6],
+    focusTime: 0.5,
+    focusRate: 0.23,
+    trigger: 4.7,
+    attraction: [0, 0.17, 0.32, 0.46],
+    frenzy: [0, 1.5, 2, 3],
+    streak: 50,
+    comboTime: 1.55,
+    change: 400,
+    signal: 1.2,
+    vendingHealth: 3,
+    repeatHit: 0.095,
+    canSpeed: 5,
+    canCount: 16,
+    poleTime: 0.86,
+    med: 440,
+    lid: 177,
+    schedule: [
+      [60, 77, "bike"],
+      [77, 95, "car"],
+      [100, 116, "flyer"],
+      [116.5, 132.5, "test"],
+      [133, 149, "pants"],
+      [149.5, 165.5, "vase"],
+      [166, 182, "bucket"],
+      [182.5, 198.5, "pot"],
+      [200, 209, "bike:.65 cone:-1.26"],
+      [208, 215, "kotatsu"],
+      [270, 285, "fridge"],
+      [285, 299, "truck:-.3 drum:1.22:1"],
+      [300, 315, "bath"],
+      [312, 328, "car:-.76 bike:.77:2"],
+      [325, 345, "desk:-.27 chair:1.04:1 car:-.55:4"],
+      [345, 363, "bike:.62 drum:-1.3:1 cone:-1.68:3"],
+      [360, 380, "piano"],
+      [379, 395, "bike:-.46 car:.66:3"],
+      [415, 427, "fallpole"],
+      [430, 444, "mailbeast"],
+      [450, 464, "mailbeast:-1.04 mailbeast:1.04"],
+      [470, 498, "dispenser"],
+    ],
+  };
+  const waves = rules.schedule.map(([start, at, names]) => {
+    const entries = names.split(" ").map((s) => {
+      const [n, x = 0, z = 0] = s.split(":");
       return { n, x: +x, z: +z };
     });
-    return [at, entries.map((v) => v.n), entries];
+    return [start, entries.map((e) => e.n), entries, at];
   });
-  function releaseRow([at, , entries], prev) {
+  const airborne = new Set(["pants", "test", "flyer", "pot", "vase", "bucket"]);
+  const enemies = new Set(["fallpole", "mailbeast", "dispenser"]);
+  const course = {};
+  function newRun() {
+    Object.assign(course, {
+      gauge: 0,
+      need: rules.meter,
+      rest: 0,
+      lid: false,
+      armorAt: Infinity,
+      focus: 0,
+      cool: 0,
+      rush: 0,
+      med: false,
+      lidGiven: false,
+      streak: 0,
+      portal: 0,
+      echoes: [],
+      effects: [],
+      wires: new Set(),
+      pulse: 0,
+      lastX: null,
+    });
+  }
+  const easeIn = (x) => {
+    const u = clamp(x, 0, 1);
+    return u * u * (3 - 2 * u);
+  };
+  function releaseRow([start, , entries, at], prev) {
     for (const { n, x, z } of entries) {
       const depth = at + z - prev;
-      if (["flyer", "test", "pants"].includes(n)) thrown(n, depth, { x });
-      else
-        items.push(
-          make(n, x, depth, { fixed: !["car", "bike", "truck"].includes(n) }),
-        );
+      const q = make(n, x, depth, {
+        start,
+        station: at + z,
+        origin: x,
+        enemy: enemies.has(n),
+        air: airborne.has(n),
+        age0: 0,
+        health: n === "dispenser" ? rules.vendingHealth : 1,
+        lastStrike: -10,
+      });
+      if (q.air) q.direction = next % 2 ? 1 : -1;
+      if (n === "fallpole") {
+        const p = world.props.find((p) => p.id === 52 && p.z === at);
+        if (p) {
+          world.cut(p);
+          cleared.add(p);
+          items = items.filter((o) => o.side !== p || o.cut);
+        }
+      }
+      items.push(q);
     }
   }
+  function spawnLoot(n, at, x, prev) {
+    items.push(
+      make(n, x, at - prev, {
+        bonus: true,
+        y: -0.66,
+        start: dist,
+        station: at,
+      }),
+    );
+  }
+  function pickup(q) {
+    if (q.n === "aid") {
+      hp = Math.min(rules.lives, hp + 1);
+      say("応急手当");
+    } else {
+      course.lid = true;
+      say("鍋のふた");
+    }
+    osc("sine", 460, 820, 0.13, 0.32);
+    hud();
+  }
   const perks = [
-    ["二の太刀", "ひと振りにもう一筋、刃が走る"],
-    ["長刀", "なぞった線が両端に伸びる"],
-    ["衝撃波", "さらに4m奥まで届く"],
-    ["爆ぜ斬り", "飛んだ破片で次の物も斬れる"],
-    ["鉄の額", "衝突を1回防ぐ"],
-    ["磁石", "物が道の中央に寄ってくる"],
+    ["二の太刀", "追撃が出る"],
+    ["長刀", "斬撃が伸びる"],
+    ["鉄の額", "一度防ぐ"],
+    ["見切り", "直前に減速"],
+    ["磁石", "左右を引き寄せる"],
+    ["疾風", "50連斬で無敵"],
+  ];
+  const icons = [
+    '<path d="M8 56 60 7 34 44ZM32 58 74 20 57 49Z"/>',
+    '<path d="M16 47Q48 32 74 4 59 31 24 53ZM8 57l12-10 3 4-12 11Z"/><path d="m12 42 15 16" fill="none"/>',
+    '<path d="M40 5 68 15V33Q67 51 40 62 13 51 12 33V15Z" fill="none"/><path d="M40 13 59 20V33Q56 46 40 53Z"/>',
+    '<path d="M5 34Q39-5 75 34 39 72 5 34Z" fill="none"/><circle cx="40" cy="34" r="12"/><path d="M40 1V8M40 58V65" fill="none"/>',
+    '<path d="M14 12V35a26 26 0 0 0 52 0V12H51V35a11 11 0 0 1-22 0V12Z" fill="none"/><path d="M16 13h12v10H16zM52 13h12v10H52z"/>',
+    '<path d="M36 7h29L42 28h23L18 61l14-24H16Z"/><path d="M5 16h20M2 27h12M4 47h13" fill="none"/>',
   ];
   function clearInput() {
     inp.on = false;
@@ -1311,38 +1408,63 @@
     $("quit2").hidden = state !== "pause" && state !== "pick";
   }
   function pickSkill() {
-    chosen++;
+    const end = dist >= rules.end;
+    if (!end) {
+      course.gauge -= course.need;
+      course.need += rules.increment;
+      chosen++;
+    }
     panel(
       "pick",
       "奥義",
-      Math.floor(dist) + " m　通過",
+      end ? "500 m　妖怪街への門" : Math.floor(dist) + " m　通過",
       "ひとつ選んでください",
       "",
     );
-    const pool = skills.map((_, i) => i).filter((i) => skills[i] < 5);
-    for (let i = 0; i < 3; i++) {
-      const id = pool.splice(Math.floor(Math.random() * pool.length), 1)[0],
-        b = document.createElement("button");
+    for (const [group, index] of [
+      [0, 0],
+      [1, 2],
+      [2, 4],
+    ]) {
+      let ids = [index, index + 1].filter((id) => skills[id] < rules.cap);
+      if (!ids.length) continue;
+      let id = group === 1 && hp === 1 && ids.includes(2) ? 2 : pick(ids);
+      const b = document.createElement("button");
+      b.className = "skill tone" + group;
       b.innerHTML =
+        '<svg aria-hidden="true" viewBox="0 0 80 68" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="3">' +
+        icons[id] +
+        "</svg><strong>" +
         perks[id][0] +
-        "　Lv." +
-        (skills[id] + 1) +
-        "<small>" +
+        "</strong><small>" +
         perks[id][1] +
-        "</small>";
+        "</small><span>Lv." +
+        skills[id] +
+        "</span>";
       b.onclick = () => {
         skills[id]++;
-        if (id === 4) shield++;
+        if (id === 2) {
+          shield = 1;
+          course.armorAt = Infinity;
+        }
         ready();
-        if (chosen === 2) {
+        if (end) {
           mine = cuts;
           result();
-        } else resume();
+          return;
+        }
+        course.rest = rules.rest;
+        course.echoes = [];
+        resume();
       };
       $("choices").append(b);
     }
   }
   function result() {
+    skills.fill(0);
+    newRun();
+    shield = 0;
+    if (tone) tone.frequency.setTargetAtTime(21000, ac.currentTime, 0.06);
     let best = 0;
     const m = Math.floor(dist);
     try {
@@ -1416,50 +1538,293 @@
     }
     big = { s: "バババーン！", l: 1.5 };
   }
-  function sweep(q, a, b) {
-    const dx = b[0] - a[0],
-      dy = b[1] - a[1],
-      len = hyp(dx, dy);
-    if (!split(q, a, b) || !skills[0] || len < 0.03) return;
-    for (let i = 1; i <= skills[0]; i++) {
-      const offset = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.185;
-      for (const k of items.slice())
-        if (k.root === q.root && k.cut) {
-          const X = (-dy / len) * offset,
-            Y = (dx / len) * offset;
-          split(k, [a[0] + X, a[1] + Y], [b[0] + X, b[1] + Y]);
-        }
+  function safeHit(q) {
+    if (safe > 0 || course.rest > 0 || course.rush > 0) return;
+    safe = rules.immunity;
+    if (course.lid) {
+      course.lid = false;
+      say("ふたで防いだ");
+      chin();
+    } else if (shield) {
+      shield = 0;
+      course.armorAt = dist + rules.recharge[skills[2]];
+      say("鉄の額");
+      chin();
+    } else {
+      hp--;
+      combo = 0;
+      hitT = 0;
+      shake = calm ? 0 : 8;
+      nz("lowpass", 420, 50, 1.4, 0.28, 1.15, 0, true, 0.001, true);
+      if (DEF[q.n].stick) {
+        mask = { tex: q.tex, l: 0.32, r: 0.26 };
+        say("ペタッ");
+      } else say("ゴンッ！");
+      if (!hp) finish(true);
     }
+    hud();
   }
-  function chain() {
-    if (!skills[3]) return;
-    for (const a of items.slice()) {
-      if (!a.free || a.chain || !a.cut) continue;
-      const x = a.X + a.c[0] + a.x,
-        y = a.c[1] + a.y;
-      const b = items.find(
-        (q) =>
-          !q.cut &&
-          q.z > a.z &&
-          q.z - a.z < 1.5 * skills[3] &&
-          Math.abs(x - q.X) < DEF[q.n].w * 0.55 &&
-          y > q.y - DEF[q.n].h &&
-          y < q.y,
-      );
-      if (b) {
-        a.chain = true;
-        split(b, [-3, y - b.y - 0.4], [3, y - b.y + 0.4]);
+  function shot(q, n, dir) {
+    const can = n === "soda";
+    const round = make(n, q.X, q.z - 0.14, {
+      bullet: true,
+      owner: q.id,
+      source: q.X,
+      aim: dir,
+      y: can ? -1.23 : -1.16,
+      range: q.z,
+      flySpeed: can ? rules.canSpeed : 3,
+      spin2: dir < 0 ? -4 : 4,
+    });
+    items.push(round);
+    nz("bandpass", can ? 1030 : 590, 132, 0.9, 0.23, 0.56);
+  }
+  function tickObject(q, dt) {
+    const d = DEF[q.n];
+    if (q.side) {
+      q.X =
+        q.side.x *
+        (1 - (rules.attraction[skills[4]] || 0) * easeIn((20 - q.z) / 14));
+      return;
+    }
+    if (q.bonus) {
+      q.y = -0.7 - 0.055 * Math.sin(t * 4);
+      return;
+    }
+    if (q.bullet) {
+      q.z -= dt * q.flySpeed;
+      const u = clamp(1 - q.z / q.range, 0, 1);
+      q.X = q.source * (1 - u) + q.aim * u;
+      q.y = -1.14 - 0.32 * Math.sin(Math.PI * u) + 0.085 * u;
+      return;
+    }
+    const u = clamp((dist - q.start) / (q.station - q.start), 0, 1);
+    q.age0 += dt;
+    if (q.air) {
+      q.X = q.direction * (1 - u) * (0.75 + 0.56 * Math.sin(Math.PI * u));
+      q.y = -1.38 + d.h * 0.5 - 0.92 * Math.sin(Math.PI * u);
+      q.r =
+        Math.sin(t * 5) * 0.18 +
+        (d.stick ? 0.38 : 1) * u * Math.PI * 2 * q.direction;
+    }
+    if (q.n === "fridge") q.X = 1.43 * (1 - u) - 0.12;
+    if (q.n === "piano") q.y = -7.8 * (1 - clamp((u - 0.29) / 0.46, 0, 1) ** 2);
+    if (q.n === "piano" && !q.landed && q.y === 0) {
+      q.landed = true;
+      rubble(0.31, 0.36);
+    }
+    if (q.n === "fallpole") {
+      const a = easeIn(q.age0 / rules.poleTime) * 1.25;
+      q.r = -a;
+      q.X = 2.83 - 4 * Math.sin(a);
+      q.y = 4 * (1 - Math.cos(a));
+    }
+    if (q.n === "mailbeast") {
+      q.X = q.origin * (1 - 0.82 * easeIn(u));
+      if (!q.fired && q.age0 >= 0.31) {
+        q.fired = true;
+        shot(q, "letters", q.origin * 0.18);
+      }
+    }
+    if (q.n === "dispenser") {
+      q.r = -1.55 * (1 - easeIn(q.age0 / 0.58));
+      q.y = (d.h / 2) * (1 - Math.cos(q.r));
+      q.X = (-d.h / 2) * Math.sin(-q.r);
+      if (!q.fired && q.age0 >= rules.signal) {
+        q.fired = true;
+        shot(q, "soda", 0);
       }
     }
   }
+  function strike(q, a, b) {
+    if (q.health > 1) {
+      if (t - q.lastStrike < rules.repeatHit) return false;
+      q.lastStrike = t;
+      q.health--;
+      q.scars ??= [];
+      q.scars.push([a, b]);
+      cutSnd();
+      nz("bandpass", 720, 120, 0.6, 0.18, 0.61);
+      return false;
+    }
+    if (q.n === "dispenser" && t - q.lastStrike < rules.repeatHit) return false;
+    if (q.n === "dispenser") {
+      for (let i = 0; i < rules.canCount; i++)
+        fx.push({
+          k: "spill",
+          X: q.X + rnd(-0.5, 0.5),
+          Y: -rnd(0.25, 1.54),
+          z: q.z,
+          vx: rnd(-4, 4),
+          vy: -rnd(0.4, 3.2),
+          w: rnd(-11, 11),
+          r: rnd(0, 6),
+          l: 0.72,
+          s: 0.32,
+        });
+    }
+    return split(q, a, b);
+  }
+  function sweep(q, a, b) {
+    if (q.cut || q.life || (q.n === "piano" && q.y < -4)) return;
+    strike(q, a, b);
+  }
+  function wireHit(a, b) {
+    if (!a || !b) return;
+    const cross = (u, v, w) =>
+      (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]);
+    for (const p of world.props) {
+      if (
+        !p.wire ||
+        p.z + 16 < dist + 1 ||
+        p.z > dist + reach() ||
+        cleared.has(p) ||
+        cleared.has(p.nextPole) ||
+        course.wires.has(p)
+      )
+        continue;
+      for (const [dx, h] of [
+        [-0.83, 7.76],
+        [0.83, 7.76],
+        [0.27, 7.13],
+      ]) {
+        let l = null;
+        for (let k = 0; k <= 8; k++) {
+          const z = p.z + k * 2 - dist;
+          if (z < 0.5) continue;
+          const r = toS(
+            (p.x + dx) *
+              (1 - (rules.attraction[skills[4]] || 0) * easeIn((20 - z) / 14)),
+            -h + 0.39 * Math.sin((Math.PI * k) / 8),
+            z,
+          );
+          if (
+            l &&
+            cross(a, b, l) * cross(a, b, r) < 0 &&
+            cross(l, r, a) * cross(l, r, b) < 0
+          ) {
+            world.snip(p);
+            course.wires.add(p);
+            onCut({ n: "sign", side: p, X: p.x, z });
+            cutSnd();
+            return;
+          }
+          l = r;
+        }
+      }
+    }
+  }
+  function updateSkills(dt) {
+    course.focus = Math.max(0, course.focus - dt);
+    course.cool = Math.max(0, course.cool - dt);
+    course.rush = Math.max(0, course.rush - dt);
+    if (!shield && skills[2] && dist >= course.armorAt) {
+      shield = 1;
+      course.armorAt = Infinity;
+      hud();
+    }
+    if (
+      skills[3] &&
+      course.cool <= 0 &&
+      safe <= 0 &&
+      !course.rest &&
+      !course.rush &&
+      items.some(
+        (q) =>
+          !q.cut && !q.side && !q.bonus && q.z > 1.15 && q.z < rules.trigger,
+      )
+    ) {
+      course.focus = rules.focusTime;
+      course.cool = rules.reflex[skills[3]];
+      say("見切り");
+    }
+    while (course.echoes.length && course.echoes[0].due <= t) {
+      const { a, b, path } = course.echoes.shift();
+      extraStroke(a, b, path);
+    }
+    course.effects = course.effects.filter((e) => (e.life -= dt) > 0);
+  }
+  function extraStroke(a, b, path) {
+    course.effects.push({ a, b, life: 0.1 });
+    for (const q of items.slice()) {
+      if (q.cut || q.z > reach() || q.z < 0.8 || (q.n === "piano" && q.y < -4))
+        continue;
+      let first = path.get(q),
+        m = Math.max(1, Math.ceil(hyp(b[0] - a[0], b[1] - a[1]) / 3));
+      for (let j = 0; j <= m; j++) {
+        const p = [
+          a[0] + ((b[0] - a[0]) * j) / m,
+          a[1] + ((b[1] - a[1]) * j) / m,
+        ];
+        if (inside(q, p)) {
+          if (!first) {
+            first = toL(q, a);
+            path.set(q, first);
+          }
+        } else if (first) {
+          path.delete(q);
+          strike(q, first, toL(q, b));
+          break;
+        }
+      }
+    }
+  }
+  function chooseWhenReady() {
+    if (over || phase !== "run") return;
+    if (dist >= rules.end) {
+      dist = rules.end;
+      pickSkill();
+      return;
+    }
+    if (
+      course.gauge + 1e-6 < course.need ||
+      course.rest ||
+      dist > rules.end - 3
+    )
+      return;
+    if (
+      items.some(
+        (q) =>
+          !q.cut &&
+          (q.enemy || q.bullet || (!q.side && !q.bonus && q.z < rules.trigger)),
+      )
+    )
+      return;
+    pickSkill();
+  }
   function advance(dt) {
-    const adv = over ? 0 : Math.min(speed * dt, (chosen + 1) * 250 - dist);
+    const adv = over ? 0 : Math.min(speed * dt, rules.end - dist);
     const prev = dist;
     dist += adv;
+    course.gauge += adv * rules.perMetre;
+    $("meter").value = course.gauge;
+    $("meter").max = course.need;
+    $("total").textContent = combo > 1 ? combo + " 連斬" : "";
+    if (!over && !course.lidGiven && dist >= rules.lid - 15) {
+      course.lidGiven = true;
+      spawnLoot("lid", rules.lid, -1.68, prev);
+    }
+    if (
+      !over &&
+      !course.med &&
+      hp < rules.lives &&
+      dist >= rules.med - 13 &&
+      dist < rules.med - 2
+    ) {
+      course.med = true;
+      spawnLoot("aid", rules.med, 1.71, prev);
+      items.push(
+        make("bike", -0.27, rules.med - prev, {
+          start: dist,
+          station: rules.med,
+          aidGuard: true,
+        }),
+      );
+    }
 
     if (!over) {
       addSides(prev);
-      while (next < waves.length && waves[next][0] <= dist + 46)
+      while (next < waves.length && waves[next][0] <= dist + 1e-7)
         releaseRow(waves[next++], prev);
       if (focusRow < 0 || dist > waves[focusRow][0] + 5) {
         focusRow = Math.min(waves.length - 1, focusRow + 1);
@@ -1484,11 +1849,6 @@
     cam.x = calm ? 0 : Math.sin(dist * 0.14) * 0.035;
     $("num").textContent = Math.floor(dist) + " m";
     $("bar").value = dist;
-    if (!over && dist >= (chosen + 1) * 250) {
-      dist = (chosen + 1) * 250;
-      big = null;
-      pickSkill();
-    }
     return adv;
   }
 
@@ -1524,11 +1884,11 @@
         return true;
     return false;
   };
-  const reach = () => 16 + skills[2] * 4;
+  const reach = () => rules.reach;
   function pt(p) {
     const R = reach();
     for (const q of items.slice()) {
-      if (q.cut) continue;
+      if (q.cut || (q.n === "piano" && q.y < -4)) continue;
       if (q.z > R || q.z < 0.8) {
         q.in = null;
         continue;
@@ -1547,6 +1907,8 @@
     const p = toW(e);
     trail.push({ x: p[0], y: p[1], l: 0.075 });
     if (!inp.l) {
+      inp.anchor = p;
+      inp.paths = Array.from({ length: skills[0] }, () => new WeakMap());
       pt(p);
       return;
     }
@@ -1554,30 +1916,53 @@
       d = hyp(p[0] - l[0], p[1] - l[1]),
       n = Math.max(1, Math.ceil(d / 2.5)),
       sx = Math.sign(p[0] - l[0]);
+    if (
+      d > 2 &&
+      (p[0] - l[0]) * (l[0] - inp.anchor[0]) +
+        (p[1] - l[1]) * (l[1] - inp.anchor[1]) <
+        0
+    )
+      inp.anchor = l;
     if (sx && d > 2 && sx !== inp.sx) {
       trail = trail.slice(-2);
       inp.sx = sx;
       strokeN = 0;
     }
-    if (skills[1] && d > 2) {
-      const f = (skills[1] * 19) / d,
-        X = p[0] - l[0],
-        Y = p[1] - l[1];
-      for (let i = 0; i <= skills[1] * 19; i += 2.5)
-        pt([l[0] - X * (f - i / d), l[1] - Y * (f - i / d)]);
+
+    if (d > 2) {
+      wireHit(l, p);
+      for (let i = 1; i <= skills[0]; i++) {
+        const off = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 15,
+          dx = (-(p[1] - l[1]) / d) * off,
+          dy = ((p[0] - l[0]) / d) * off;
+        course.echoes.push({
+          path: inp.paths[i - 1],
+          a: [l[0] + dx, l[1] + dy],
+          b: [p[0] + dx, p[1] + dy],
+          due: t + rules.echoDelay * i,
+        });
+      }
+      if (skills[0]) course.echoes.sort((a, b) => a.due - b.due);
     }
     inp.len += d;
     inp.at = t;
     for (let i = 1; i <= n; i++)
       pt([l[0] + ((p[0] - l[0]) * i) / n, l[1] + ((p[1] - l[1]) * i) / n]);
     if (skills[1] && d > 2) {
-      for (let i = 1; i < skills[1] * 19; i += 2.5)
-        pt([p[0] + ((p[0] - l[0]) * i) / d, p[1] + ((p[1] - l[1]) * i) / d]);
-      inp.l = p;
+      const f = rules.extension[skills[1]] * 0.5,
+        dx = (p[0] - inp.anchor[0]) * f,
+        dy = (p[1] - inp.anchor[1]) * f;
+      extraStroke(
+        inp.anchor,
+        [inp.anchor[0] - dx, inp.anchor[1] - dy],
+        new WeakMap(),
+      );
+      extraStroke(p, [p[0] + dx, p[1] + dy], new WeakMap());
     }
   }
   cv.addEventListener("pointerdown", (e) => {
-    if (phase !== "run" || inp.on || mode < 0 || over) return;
+    if (course.rest > 0 || phase !== "run" || inp.on || mode < 0 || over)
+      return;
     audio();
     loadSnd();
     inp.on = true;
@@ -1617,7 +2002,12 @@
   cv.addEventListener("pointerup", up);
   cv.addEventListener("pointercancel", up);
   function step(dt0) {
+    if (course.rest > 0) {
+      course.rest = Math.max(0, course.rest - dt0);
+      return;
+    }
     t += dt0;
+    updateSkills(dt0);
     shake *= Math.exp(-8 * dt0);
     flash = Math.max(0, flash - dt0 * 3.5);
     for (const p of trail) p.l -= dt0;
@@ -1627,7 +2017,7 @@
       inp.len *= Math.exp(-6 * dt0);
       strokeN = 0;
     }
-    let dt = dt0;
+    let dt = course.focus > 0 ? dt0 * rules.focusRate : dt0;
     if (stopT > 0 && !over) {
       stopT -= dt0;
       dt = 0;
@@ -1652,19 +2042,17 @@
         if ($("time").textContent != s) hud();
         if (left <= 0) return finish();
       }
-      safe -= dt0;
+      safe = Math.max(0, safe - dt0);
       if (mask && (mask.l -= dt0) <= 0) mask = null;
       comboT -= dt0;
       if (comboT <= 0) combo = 0;
     }
     hitT += dt0;
-    speed += (11 + Math.max(0, dist - 100) / 90 - speed) * dt0 * 0.12;
+    speed =
+      rules.speeds[
+        Math.min(rules.speeds.length - 1, Math.floor(dist / rules.section))
+      ];
     const adv = advance(dt);
-    if (skills[5])
-      for (const q of items)
-        if (!q.cut && !q.side && !q.fixed && !q.fl)
-          q.X *= Math.exp(-dt * 0.42 * skills[5]);
-    chain();
     for (const q of items) {
       if (q.life) {
         q.age += dt0;
@@ -1676,29 +2064,7 @@
         continue;
       }
       q.z -= adv;
-      if (!q.cut && dt > 0 && mode >= 0) {
-        if (q.vz) {
-          q.z -= q.vz * dt;
-          if (!q.honk && q.z < 20) {
-            q.honk = 1;
-            nz("bandpass", 150, 330, 1.6, 0.9, 0.5, 0, false, 0.5, true);
-          }
-        }
-        if (q.fl) {
-          const F1 = q.fl;
-          q.z -= F1.vz * dt;
-          /* 真上から落ちる物は、近づいてから落ち始める */ const u = F1.top
-            ? clamp((9 - q.z) / 7.4, 0, 1) ** 1.5
-            : clamp((F1.z0 - q.z) / (F1.z0 - 1.3), 0, 1);
-          q.X = F1.X0 + (F1.X1 - F1.X0) * u;
-          q.y = F1.y0 + (F1.yT - F1.y0) * u - F1.arc * 4 * u * (1 - u);
-          q.r = q.spin ? q.r + q.spin * dt : Math.sin(t * 5 + q.flap) * 0.35;
-        }
-      }
-      if (!q.cut && q.tilt != null) {
-        q.r = Math.sin(t * 3 + q.tilt) * 0.13;
-        q.y = -(DEF[q.n].fly || 0) - Math.abs(Math.sin(t * 4 + q.tilt)) * 0.28;
-      }
+      if (!q.cut && !over) tickObject(q, dt);
       if (q.spin2 && !q.cut) q.r += q.spin2 * dt;
       if (
         phase === "run" &&
@@ -1706,57 +2072,11 @@
         !over &&
         !q.cut &&
         q.z < 1.15 &&
-        Math.abs(q.X - cam.x) <
-          (DEF[q.n].cw || DEF[q.n].w) / 2 + (dist < 250 ? 0.16 : 0.3) &&
         !q.side &&
-        q.n !== "arch" &&
-        (!q.fl || Math.abs(q.c[1] + q.y + EYE) < 1.1)
+        !q.bonus
       ) {
-        if (DEF[q.n].stick) {
-          q.z = 0.3;
-          if (t < stickT) continue;
-          stickT = t + 6;
-          mask = { tex: q.tex, l: 0.32, r: rnd(-0.25, 0.25) };
-          nz("highpass", 1400, 700, 0.7, 0.12, 0.6, 0, false, 0.001);
-          say("ペタッ");
-          continue;
-        }
-        if (safe > 0 || (mode === 1 && cur.w === 4)) {
-          if (cur.w === 4 && mode === 1) {
-            split(q, [-3, -1.3], [3, -1]);
-          }
-          continue;
-        }
-        if (shield) {
-          shield--;
-          safe = 1.6;
-          q.cut = true;
-          hud();
-          say("鉄の額");
-          continue;
-        }
-        hp--;
-        safe = 1.6;
-        hud();
-        if (hp <= 0) {
-          q.cut = true;
-          hitT = 0;
-          shake = calm ? 0 : 20;
-          nz("lowpass", 420, 50, 1.4, 0.45, 1.5, 0, true, 0.001, true);
-          say("ゴンッ！");
-          finish(true);
-          continue;
-        }
+        safeHit(q);
         q.cut = true;
-        q.hit = true;
-        speed = dist < 100 ? 10.6 : Math.max(9, speed * 0.76);
-        combo = 0;
-        hitT = 0;
-        shake = calm ? 0 : 18;
-        nz("lowpass", 420, 60, 1.4, 0.3, 1.3, 0, true, 0.001, true);
-        say("ゴンッ！");
-        const y = -1.3;
-        split(q, [-3, y], [3, y + 0.4]);
       }
     }
     for (const q of items)
@@ -1814,6 +2134,7 @@
     }
     fx = fx.filter((f) => f.l > 0 && f.z > 0.5);
     if (fx.length > limit) fx.splice(0, fx.length - limit);
+    chooseWhenReady();
   }
   function debris(f, p, k) {
     g.save();
@@ -1906,6 +2227,152 @@
     g.restore();
   }
 
+  function details(q, d, k) {
+    if (q.cut) return;
+    const w = d.w,
+      h = d.h;
+    if (q.bonus) {
+      g.save();
+      g.lineWidth = 1.5 / k;
+      g.shadowColor = "#d5f4ff";
+      g.shadowBlur = 9;
+      g.strokeStyle = "#fff";
+      g.beginPath();
+      g.arc(0, -h / 2, Math.max(w, h) * 0.72 + 4 / k, 0, TAU);
+      g.stroke();
+      g.restore();
+    }
+    if (q.n === "bath") {
+      for (let i = 0; i < 10; i++) {
+        const u = (t * 0.68 + i * 0.37) % 1,
+          r = 0.17 + 0.34 * u,
+          x = w * 0.34 * Math.sin(i * 3.83) + 0.09 * Math.sin(u * 4 + i),
+          y = -h * 0.89 - u * 0.91;
+        const v = g.createRadialGradient(x, y, 0, x, y, r);
+        v.addColorStop(0, "rgba(246,251,255," + 0.24 * (1 - u) + ")");
+        v.addColorStop(1, "#e8fcff00");
+        g.fillStyle = v;
+        g.fillRect(x - r, y - r, 2 * r, 2 * r);
+      }
+    }
+    if (q.n === "mailbeast") {
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      g.fillStyle = "#e972352d";
+      g.fillRect(-0.28 * w, -0.78 * h, 0.56 * w, 0.105 * h);
+      g.restore();
+    }
+    if (q.n === "dispenser") {
+      if (!q.fired) {
+        g.save();
+        g.globalCompositeOperation = "lighter";
+        const alpha = 0.5 + 0.22 * Math.sin(q.age0 * 10);
+        const v = g.createRadialGradient(
+          0,
+          -h * 0.48,
+          0,
+          0,
+          -h * 0.48,
+          w * 0.71,
+        );
+        v.addColorStop(0, "rgba(255,110,35," + alpha + ")");
+        v.addColorStop(1, "#ff480000");
+        g.fillStyle = v;
+        g.fillRect(-w, -h, w * 2, h);
+        g.strokeStyle = "#ffdf86";
+        g.lineWidth = 3 / k;
+        g.beginPath();
+        g.arc(
+          0,
+          -h * 0.49,
+          w * 0.28,
+          -Math.PI / 2,
+          (q.age0 / rules.signal) * TAU - Math.PI / 2,
+        );
+        g.stroke();
+        g.restore();
+      }
+      for (let i = 0; i < rules.vendingHealth; i++) {
+        g.fillStyle = i < q.health ? "#ffeeaa" : "#361e34";
+        g.fillRect((i - 1.5) * 0.37, -h - 0.2, 0.31, 0.095);
+      }
+      for (const [a, b] of q.scars || []) {
+        g.beginPath();
+        g.moveTo(...a);
+        g.lineTo(...b);
+        g.lineWidth = 0.059;
+        g.strokeStyle = "#21171a";
+        g.stroke();
+        g.lineWidth = 0.014;
+        g.strokeStyle = "#fff2ae";
+        g.stroke();
+      }
+    }
+  }
+  function overlay() {
+    g.save();
+    for (const e of course.effects) {
+      g.strokeStyle = "rgba(143,222,255," + e.life * 8 + ")";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(...e.a);
+      g.lineTo(...e.b);
+      g.stroke();
+    }
+    if (hp === 1 || course.rush > 0 || course.focus > 0) {
+      g.strokeStyle =
+        course.rush > 0 ? "#ffc636" : course.focus > 0 ? "#9aeaff" : "#e43132";
+      g.lineWidth = 6;
+      g.strokeRect(1, 1, W - 2, H - 2);
+    }
+    if (hp === 1) {
+      g.strokeStyle = "#ef3428";
+      g.lineWidth = 2;
+      g.strokeRect(1, 1, W - 2, H - 2);
+    }
+    if (course.rest > 0) {
+      g.fillStyle = "#071521bb";
+      g.fillRect(CX - 76, HY - 36, 152, 42);
+      g.fillStyle = "#fff";
+      g.font = "bold 16px sans-serif";
+      g.textAlign = "center";
+      g.fillText("再開まで " + course.rest.toFixed(1) + " 秒", CX, HY - 10);
+    }
+    g.restore();
+  }
+  function gate() {
+    if (dist < 489) return;
+    const z = Math.max(0.46, rules.end - dist),
+      k = sc(z),
+      p = toS(0, -1.5, z),
+      r = 2.49 * k;
+    g.save();
+    g.translate(...p);
+    g.globalAlpha = easeIn((dist - 489) / 8);
+    const color = g.createRadialGradient(0, 0, r * 0.24, 0, 0, r);
+    color.addColorStop(0, "#1c113e22");
+    color.addColorStop(0.82, "#6730b298");
+    color.addColorStop(1, "#e1ceffbb");
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(0, 0, r, 0, TAU);
+    g.fill();
+    g.shadowBlur = 18;
+    g.shadowColor = "#b482ff";
+    g.strokeStyle = "#f1ebff";
+    g.lineWidth = 3;
+    g.stroke();
+    g.rotate(t * 0.4);
+    for (let i = 0; i < 12; i++) {
+      g.rotate(TAU / 12);
+      g.beginPath();
+      g.arc(0, 0, r * 1.06, 0.05, 0.405);
+      g.lineWidth = 1.5;
+      g.strokeStyle = i % 2 ? "#d7acff" : "#96ecff";
+      g.stroke();
+    }
+    g.restore();
+  }
   function drawQ(q) {
     const k = sc(q.z),
       al = q.life
@@ -1923,7 +2390,16 @@
     g.scale(k, k);
     g.translate(-q.c[0], -q.c[1]);
     if (q.sp) g.drawImage(q.sp.c, q.sp.x, q.sp.y, q.sp.w, q.sp.h);
-    else g.drawImage(detail(q), d.b[0], d.b[1], d.w, d.h);
+    else {
+      if (q.n === "mailbeast" && q.age0 < 0.27) {
+        const open = easeIn((q.age0 - 0.06) / 0.21);
+        g.globalAlpha = al * (1 - open);
+        g.drawImage(TEX.post[0], d.b[0], d.b[1], d.w, d.h);
+        g.globalAlpha = al * open;
+      }
+      g.drawImage(detail(q), d.b[0], d.b[1], d.w, d.h);
+      details(q, d, k);
+    }
     g.restore();
   }
   function render() {
@@ -1945,13 +2421,18 @@
       sy,
       speed,
       calm,
+      rules.attraction[skills[4]] || 0,
+      dist >= rules.change,
+      t,
     );
     g.save();
     g.translate(sx, sy);
     const m = mode < 0 ? lastM : mode;
     lastM = m;
+    gate();
     for (const q of items) {
       if (q.side && !q.cut) continue;
+      if (course.rest > 0 && !q.cut) continue;
       if (!q.cut) {
         const [x, y] = toS(q.X, 0, q.z),
           k = sc(q.z),
@@ -1993,6 +2474,15 @@
     for (const f of fx) {
       const p = toS(f.X, f.Y, f.z),
         k = sc(f.z);
+      if (f.k === "spill") {
+        g.save();
+        g.translate(...p);
+        g.rotate(f.r);
+        g.globalAlpha = clamp(f.l * 4, 0, 1);
+        g.drawImage(DEF.soda.far, -k * 0.1, -k * 0.2, k * 0.2, k * 0.4);
+        g.restore();
+        continue;
+      }
       if (f.k === "fire") {
         g.save();
         g.globalCompositeOperation = "lighter";
@@ -2021,6 +2511,7 @@
       }
       debris(f, p, k);
     }
+    overlay();
     if (mask) {
       const z = 330,
         q = mask.tex,
@@ -2150,6 +2641,8 @@
       for (const q of items) if (q.side) q.side = remap(q.side);
       const past = Array.from(cleared, remap);
       cleared.clear();
+      for (const p of course.wires) world.snip(remap(p));
+      course.wires = new Set(Array.from(course.wires, remap));
       for (const p of past) {
         world.cut(p);
         cleared.add(p);
@@ -2172,6 +2665,9 @@
       $("go").disabled = false;
       $("go").textContent = "ズバる";
       zone = 0;
+      newRun();
+      DEF.fallpole = DEF.pole;
+      TEX.fallpole = TEX.pole;
       render();
       requestAnimationFrame(loop);
     })
