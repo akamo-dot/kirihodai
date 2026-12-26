@@ -7,8 +7,8 @@ const JOINT = [
   [0.18, 0.36],
   [0.82, 0.36],
   [0.5, 0.43],
-  [0.066, 0.47],
-  [0.934, 0.47],
+  [0.125, 0.47],
+  [0.875, 0.47],
   [0.377, 0.59],
   [0.623, 0.59],
   [0.33, 0.732],
@@ -554,10 +554,10 @@ function nextTarget() {
       );
     q.lim = Math.max(1.7, 4.2 - q.n * 0.12);
   } else {
-    const ratio = KIND.doll[1] / KIND.doll[0],
+    const ratio = KIND.training[1] / KIND.training[0],
       h = Math.min(H * 0.66, W * 0.84 * ratio, GY - 162),
       w = h / ratio;
-    q.o = tobj("doll", w, h, ["#e7f4ff", "#8fa6c5"]);
+    q.o = tobj("training", w, h, ["#b97a46", "#fbd094"]);
     q.x = (W - w) / 2;
     q.y = GY - h - 8;
     const k = Math.min(6, 2 + Math.floor(q.n / 3)),

@@ -155,6 +155,10 @@ function cutAccent() {
   nz("bandpass", 305, 145, 3.8, 0.165, 0.32, 0.009, false, 0.002);
 }
 function slash(n, material = kind ? "metal" : "wet") {
+  if(material==="bamboo" || material==="paper"){
+    nz("highpass",5200,1000,.8,.16,material==="paper"?.44:.25);
+    for(let i=0;i<4;i++)nz("bandpass",2300-i*170,570,4,.05,.24,i*.026);
+  }
   if (gear.id !== "katana") {
     edgeSound(gear.id);
     return;

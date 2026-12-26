@@ -374,7 +374,21 @@ function render() {
     );
   }
   for (const f of fx)
-    if (f.puff) {
+    if (f.wisp || f.rib!=null) {
+      g.save();g.translate(f.x,f.y);g.globalAlpha=clamp(f.l*2,0,1);
+      if(f.wisp){
+        g.translate(13*Math.sin(f.l*8),0);
+        const halo=g.createRadialGradient(0,0,3,0,0,42);
+        halo.addColorStop(0,"#ffffff");halo.addColorStop(.3,"#50ebff");halo.addColorStop(1,"#087cff00");
+        g.fillStyle=halo;g.fillRect(-42,-42,84,84);
+        g.fillStyle="#e4ffff";g.beginPath();g.arc(0,0,9,0,TAU);g.fill();
+        g.beginPath();g.moveTo(-7,0);g.quadraticCurveTo(-8,-15,8*Math.cos(f.l*10),-25);g.lineTo(8,0);g.fill();
+      }else{
+        g.rotate(f.rib+3*(1-f.l));g.fillStyle="#763910";g.fillRect(0,-2,63,4);
+        g.fillStyle="#ffdc83";g.fillRect(0,-1,62,1.7);
+      }
+      g.restore();
+    } else if (f.puff) {
       const a = clamp(f.l / f.m, 0, 1);
       g.fillStyle = f.dust
         ? "rgba(244,234,216," + a * 0.7 + ")"

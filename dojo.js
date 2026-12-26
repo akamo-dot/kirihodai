@@ -23,11 +23,11 @@ window.matGame = (() => {
     $("blade").textContent = blade.name + "  ▾";
     $("blade").setAttribute("aria-label", blade.name + "。武器を持ち替える");
     $("blade").dataset.effect = blade.effect;
-    $("ken").disabled = blade.id === "knife";
-    $("ken").title = blade.id === "knife" ? "ナイフは連続突き専用" : "";
+    $("ken").disabled = false;
+    $("ken").title = "";
     $("ken").textContent =
-      blade.id === "knife" ? "連続突き" : "剣豪 " + (ken ? "入" : "切");
-    $("ken").setAttribute("aria-pressed", ken && blade.id !== "knife");
+       "剣豪 " + (ken ? "入" : "切");
+    $("ken").setAttribute("aria-pressed", ken);
     $("matSound").textContent = mute ? "音 なし" : "音 あり";
   }
   function close() {
@@ -66,12 +66,13 @@ window.matGame = (() => {
     $("choiceStatus").textContent = "準備中…";
     try {
       let images = {};
-      if (t.type === "cylinder") {
+      if (t.id === "ame") images = candyArt();
+      else if (t.type === "cylinder") {
         await ensurePhoto(t.id);
         images = photos.get(t.id).images;
       } else
         await Promise.all(
-          [t.background, ...t.parts.flatMap((o) => [o.in, o.out, o.off])]
+          [t.background, ...(t.extra || []), ...t.parts.flatMap((o) => [o.in, o.out, o.off])]
             .filter(Boolean)
             .map(async (f) => (images[f] = await readPhoto(f))),
         );
@@ -80,7 +81,7 @@ window.matGame = (() => {
       $("arena").hidden = false;
       subject = t.id === "desk" ? "本日締切" : t.name;
       $("picker").hidden = true;
-      $("new").textContent = "新しい" + t.name;
+      $("new").textContent = t.surprise || t.id==="ame" ? "やり直す" : "新しい" + t.name;
       $("mat").setAttribute("aria-label", t.name + "をなぞって斬る");
       settings();
       const host = {

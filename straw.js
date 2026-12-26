@@ -8,6 +8,7 @@ function makeStraw(target, images, host) {
     rect;
   const { ready, chin, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd() {
+    if (images.candy) return snapCandy();
     if (sword === "beam" || sword === "katana") blades.hit(sword);
     else edgeSound(sword);
   }
@@ -138,6 +139,7 @@ function makeStraw(target, images, host) {
         density: 0.001,
       },
     );
+    if(images.candy) q.body.collisionFilter={group:0,category:q.fixed?2:4,mask:q.fixed?2:5};
     M.Body.setPosition(q.body, { x: q.x, y: q.y });
     M.Body.setAngle(q.body, q.r);
     if (!q.fixed && q.v) {
@@ -184,7 +186,9 @@ function makeStraw(target, images, host) {
     if (Math.abs(dx) < 0.01) dx = 0.01;
     const a = clamp(dy / dx, -14, 14),
       mx = (p0[0] + p1[0]) / 2;
-    return plane((p0[1] + p1[1]) / 2 - a * mx, a, Math.max(0, Math.cos(q.r)));
+    const section = plane((p0[1] + p1[1]) / 2 - a * mx, a, Math.max(0, Math.cos(q.r)));
+    if (images.candy) section.b = .68 * Math.hypot(1,a);
+    return section;
   }
   function halves(q, p, min) {
     const U = make(q.T, [...q.B, p], q, false),
@@ -217,6 +221,8 @@ function makeStraw(target, images, host) {
         v = 60 + 145 / l;
       U.wait = 0.07;
       U.v = [(d * v) / l, (a * d * v) / l, 0];
+      if(images.candy && Math.abs(a)<=2) U.v=[d*195,-112,d*.95];
+      if (images.candy && Math.abs(a)>2) U.v=[Math.sign(a)*315,-55,Math.sign(a)*.28];
       embody(L);
     } else {
       /* 倒れた破片や、落ちている途中の破片：勢いを引き継いで、左右に少し離れる */ const n =
@@ -252,7 +258,8 @@ function makeStraw(target, images, host) {
     };
     cutSnd();
     if (sword === "beam") sizzle(0.3, 0.3);
-    if (U.wait) scrapeAt = 0.1;
+    if (images.candy) candyRoll();
+    else if (U.wait) scrapeAt = 0.1;
     shake = 8;
     flash = calm ? 0 : 0.3;
     buzz(20);
@@ -263,7 +270,7 @@ function makeStraw(target, images, host) {
         y: A[1] + (Z[1] - A[1]) * u,
         vx: ux * rnd(20, 330) + rnd(-60, 60),
         vy: uy * rnd(20, 260) - rnd(0, 170),
-        l: rnd(0.4, 1.1),
+        l: images.candy ? rnd(1.6,2.5) : rnd(0.4, 1.1),
         r: rnd(2, 7),
         w: rnd(-9, 9),
         a: rnd(0, 3),
@@ -456,8 +463,8 @@ function makeStraw(target, images, host) {
     slow = 0.12;
     shake = calm ? 0 : 12;
     flash = calm ? 0 : 0.35;
-    rubble(1.3, 0.75);
-    scrape(0.45);
+    if (images.candy) snapCandy(); else rubble(1.3, 0.75);
+    if (images.candy) candyRoll(); else scrape(0.45);
     buzz([20, 40, 60]);
     for (const c of K.cuts)
       for (let k = 0; k < 5 && c.L.length; k++) {
@@ -467,7 +474,7 @@ function makeStraw(target, images, host) {
           y: p[1],
           vx: rnd(-150, 150),
           vy: -rnd(0, 170),
-          l: rnd(0.4, 1.1),
+          l: images.candy ? rnd(1.6,2.5) : rnd(0.4, 1.1),
           r: rnd(2, 7),
           w: rnd(-9, 9),
           a: rnd(0, 3),
@@ -630,7 +637,7 @@ function makeStraw(target, images, host) {
         0.35;
     inp.ts = nw;
     inp.at = t;
-    if (sword === "knife") {
+    if (sword === "knife" && !kengo && !target.surprise) {
       stampLine(inp, x, y, (X, Y) => {
         const q = parts
           .slice()
@@ -662,7 +669,7 @@ function makeStraw(target, images, host) {
     loadSnd();
     inp.stab = null;
     host.beginSwing?.();
-    if (kengo && sword !== "knife") {
+    if (kengo) {
       if (K && (K.ph !== "fall" || K.t < 0.7)) return;
       kBegin();
     }
@@ -762,9 +769,16 @@ function makeStraw(target, images, host) {
       f.vx *= 1 - 1.5 * dt;
       f.x += f.vx * dt;
       f.y += f.vy * dt;
+      if (images.candy && f.y>GY+12){
+        f.y=GY+12;
+        if(f.vy>115 && t-thud>.055){osc("triangle",1500+f.r*64,710,.038,.08);thud=t}
+        f.vy*=-.42;
+        f.w=f.vx/Math.max(2,f.r);
+      }
       f.a += f.w * dt;
     }
     fx = fx.filter((f) => f.l > 0);
+    if(images.candy && fx.length>120) fx.splice(0,fx.length-120);
   }
   function paintBase(g) {
     g.drawImage(bgc, -5, -5, W + 10, H + 10);
@@ -921,12 +935,12 @@ function makeStraw(target, images, host) {
     // 390×844 の巻藁を基準に、台から上の長さと直径を同比率で変える。
     const length = Math.max(1, Math.min(578, GY - Math.max(104, 72 / S)));
     TOP = GY - length;
-    R = (length * 50) / 578;
+    R = (length * (images.candy ? 75 : 50)) / 578;
     art();
     fresh();
   }
   function label() {
-    if (sword === "knife") {
+    if (sword === "knife" && !kengo && !target.surprise) {
       $("read").textContent = count + " 突き";
       return;
     }

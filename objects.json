@@ -272,13 +272,13 @@
         "#ffffff",
         "#ffcf3a"
       ],
-      "out": "art/neko_out.webp",
-      "in": "art/neko_in.webp",
-      "bigOut": "art/neko_big_out.webp",
-      "bigIn": "art/neko_big_in.webp",
+      "out": "art/bellcat_out.webp",
+      "in": "art/bellcat_in.webp",
+      "bigOut": "art/bellcat_bigOut.webp",
+      "bigIn": "art/bellcat_bigIn.webp",
       "sourceSize": [
-        954,
-        1276
+        520,
+        664
       ]
     },
     {
@@ -343,85 +343,85 @@
       "skin": "art/bamboo_skin.webp"
     },
     {
-      "id": "kokeshi",
-      "name": "こけし",
-      "group": "縁起物と和の物",
-      "w": 88,
-      "h": 176,
+      "id": "koma",
+      "name": "木のコマ",
+      "group": "道具と玩具",
+      "w": 140,
+      "h": 140,
       "sound": "wood",
       "giant": false,
       "juice": [
         "#f0cf98",
         "#d8322f"
       ],
-      "out": "art/kokeshi_out.webp",
-      "in": "art/kokeshi_in.webp",
+      "out": "art/koma_out.webp",
+      "in": "art/koma_in.webp",
       "sourceSize": [
-        237,
-        603
+        560,
+        560
       ]
     },
     {
-      "id": "liberty",
-      "name": "自由の女神",
-      "group": "名所と大きな物",
+      "id": "robo",
+      "name": "ブリキの巨大ロボ",
+      "group": "道具と玩具",
       "w": 130,
       "h": 250,
       "sound": "metal",
       "giant": true,
       "juice": [
-        "#8fd0b8",
-        "#c47a3c"
+        "#99bfcc",
+        "#ce873d"
       ],
-      "out": "art/liberty_out.webp",
-      "in": "art/liberty_in.webp",
-      "bigOut": "art/liberty_big_out.webp",
-      "bigIn": "art/liberty_big_in.webp",
+      "out": "art/robo_out.webp",
+      "in": "art/robo_in.webp",
+      "bigOut": "art/robo_big_out.webp",
+      "bigIn": "art/robo_big_in.webp",
       "sourceSize": [
-        905,
-        1738
+        520,
+        1000
       ]
     },
     {
-      "id": "pagoda",
-      "name": "五重塔",
-      "group": "名所と大きな物",
+      "id": "kasa",
+      "name": "から傘おばけ",
+      "group": "道具と玩具",
       "w": 150,
       "h": 236,
-      "sound": "wood",
+      "sound": "bamboo",
       "giant": true,
       "juice": [
-        "#c0532f",
-        "#e9c98f"
+        "#f9d894",
+        "#b87941"
       ],
-      "out": "art/pagoda_out.webp",
-      "in": "art/pagoda_in.webp",
-      "bigOut": "art/pagoda_big_out.webp",
-      "bigIn": "art/pagoda_big_in.webp",
+      "out": "art/kasa_out.webp",
+      "in": "art/kasa_in.webp",
+      "bigOut": "art/kasa_big_out.webp",
+      "bigIn": "art/kasa_big_in.webp",
       "sourceSize": [
-        1043,
-        1260
+        600,
+        944
       ]
     },
     {
-      "id": "pisa",
-      "name": "ピサの斜塔",
-      "group": "名所と大きな物",
+      "id": "chochin",
+      "name": "ちょうちんおばけ",
+      "group": "道具と玩具",
       "w": 110,
       "h": 230,
-      "sound": "stone",
+      "sound": "paper",
       "giant": true,
       "juice": [
-        "#f3ead6",
-        "#b9a88a"
+        "#f9d894",
+        "#b87941"
       ],
-      "out": "art/pisa_out.webp",
-      "in": "art/pisa_in.webp",
-      "bigOut": "art/pisa_big_out.webp",
-      "bigIn": "art/pisa_big_in.webp",
+      "out": "art/chochin_out.webp",
+      "in": "art/chochin_in.webp",
+      "bigOut": "art/chochin_big_out.webp",
+      "bigIn": "art/chochin_big_in.webp",
       "sourceSize": [
-        610,
-        1208
+        440,
+        920
       ]
     },
     {
@@ -745,22 +745,22 @@
       ]
     },
     {
-      "id": "doll",
-      "name": "マネキン",
+      "id": "training",
+      "name": "訓練用の木製ロボ",
       "w": 140,
       "h": 245,
-      "sound": "plastic",
-      "group": "基本",
+      "sound": "wood",
+      "group": "急所斬り",
       "juice": [
-        "#f1f8ff",
-        "#95a9c1"
+        "#f9d894",
+        "#b87941"
       ],
       "giant": false,
-      "out": "art/mannequin.webp",
-      "in": "art/mannequin.webp",
+      "out": "art/training_out.webp",
+      "in": "art/training_in.webp",
       "sourceSize": [
-        773,
-        1510
+        560,
+        980
       ]
     },
     {
@@ -860,5 +860,47 @@
         606
       ]
     }
+  ],
+  "practiceOnly": [
+    {
+      "id": "ame",
+      "name": "きょとん飴",
+      "skin": "つやのある赤白縞の直立した太い棒飴",
+      "cut": "巻藁の投影を用い、縦割りを含む全ての切断面に点の目と小さな口の同じ顔。斜めは顔も伸びる。パキッと割れ床でカラカラ"
+    },
+    {
+      "id": "vending",
+      "name": "自販機",
+      "skin": "架空の飲料を並べた少し古い発光する自販機",
+      "cut": "明かりがちらついて消え、缶が雪崩れ出る。缶を斬ると飲料が噴き出す。ガラガラガラッ"
+    },
+    {
+      "id": "pillow",
+      "name": "羽毛まくら",
+      "skin": "台に白いふっくらした枕を3つ重ねる",
+      "cut": "軽いスパッという音の後は静かに、切り口から羽が舞い床に積もる"
+    },
+    {
+      "id": "safe",
+      "name": "金庫",
+      "skin": "丸いダイヤルと取っ手がある鉄製",
+      "cut": "斬るごとに中の小さな金庫を出し、最後は飴玉1個。ガギンッから高く軽い音に変わる"
+    },
+    {
+      "id": "pudding",
+      "name": "巨大プリン",
+      "skin": "皿と艶のあるカラメル",
+      "cut": "ぷるんと揺れて0.3秒後にずれ、カラメルが垂れる。プルッ、ベチャッ"
+    }
+  ],
+  "future": [
+    "ガチャの機械",
+    "パンパンのスーツケース",
+    "ピアノ",
+    "ペンキ缶",
+    "プチプチの巻物",
+    "0点のテスト",
+    "積んだ皿",
+    "タンス"
   ]
 }

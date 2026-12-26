@@ -16,10 +16,10 @@ async function readPhoto(path) {
 async function loadPhotos() {
   const { objects } = await (await fetch("./objects.json")).json();
   for (const item of objects) catalog.set(item.id, item);
-  const opening = ["daruma", "tai", "liberty", "apple", "tank"];
+  const opening = ["daruma", "tai", "robo", "apple", "tank"];
   if (
     catalog.has(firstId) &&
-    !["bomb", "doll", "cabbage", "tank"].includes(firstId)
+    !["bomb", "training", "cabbage", "tank"].includes(firstId)
   ) {
     if (!opening.includes(firstId)) opening[2] = firstId;
     opening.unshift(...opening.splice(opening.indexOf(firstId), 1));
@@ -28,7 +28,7 @@ async function loadPhotos() {
     .map((o) => o.id)
     .filter(
       (id) =>
-        !opening.includes(id) && !["bomb", "doll", "cabbage"].includes(id),
+        !opening.includes(id) && !["bomb", "training", "cabbage"].includes(id),
     );
   // 各段階で異なる素材を混ぜる。
   sequence = opening.concat(more.map((_, i) => more[(i * 11) % more.length]));
@@ -152,7 +152,7 @@ async function warmCatalog() {
     "bomb",
     "maki",
     "cabbage",
-    "doll",
+    "training",
     "melon",
     "tv",
     "rock",

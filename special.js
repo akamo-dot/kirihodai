@@ -285,10 +285,11 @@ function attachSpecial(base, host) {
     else $("read").textContent = "なぞって離す";
     s.last = null;
     s.pen = null;
-    if (!s.hits.length || (!s.ken && s.mode === "piko")) {
+    if (!s.hits.length || (!s.ken && s.mode === "piko" && !base.loot)) {
       phase("idle");
       return;
     }
+    if (base.loot && !s.ken && s.mode==="piko") s.done=s.hits.length;
     if (s.ken) {
       s.spec.lift?.();
       phase("beat");
@@ -307,6 +308,7 @@ function attachSpecial(base, host) {
     );
   }
   bind("pointerdown", (e) => {
+    if(s.phase==="rest" && base.loot && base.state.parts.length) setup();
     if (s.phase !== "idle") return;
     audio();
     s.pointer = e.pointerId;
@@ -353,17 +355,22 @@ function attachSpecial(base, host) {
       s.phase = "release";
     }
     if (s.phase === "release" || s.phase === "fall") s.spec.release(s, dt);
+    if(base.loot && (s.phase==="fall" || s.phase==="rest")){
+      if(!s.opened){s.opened=true;base.loot.release(s.hits, s.shards.length || s.layers.length)}
+      base.step(dt);
+    }
     if (s.mode === "piko")
       for (const o of s.layers) o.kick = Math.max(0, o.kick - dt);
   }
   function render() {
     if (!s) return base.render();
-    if (s.restDrawn) return;
+    if (s.restDrawn && !base.loot) return;
     if (s.phase === "rest") s.restDrawn = true;
     g.setTransform(s.scale, 0, 0, s.scale, 0, 0);
     g.save();
     s.paintBase(g);
     s.spec.remains(s, g);
+    if (s.opened) base.loot.paint(g);
     if (
       s.ken &&
       (s.phase === "beat" || s.phase === "charge" || s.phase === "release")

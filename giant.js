@@ -101,6 +101,7 @@ function giantCut(a, b) {
   brand.hit(R.o.t, stroke);
   tally(Math.max(1, c));
   sound(R.o);
+  openToy(R.o,a[0]+dx*(lo+hi)/2,a[1]+dy*(lo+hi)/2);
   shake = Math.min(11, 4 + R.cuts.length * 0.2);
   buzz(8);
   for (let i = 0; i < 8; i++) {

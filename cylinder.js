@@ -482,6 +482,14 @@ function cylinder({
         mix = u * u * (3 - 2 * u);
       b.save();
       b.clip(path);
+      if (images.candy) {
+        candySection(b,pts,p);
+        b.restore();
+        b.lineWidth=1.3;
+        b.strokeStyle="#ffdedc";
+        b.stroke(path);
+        continue;
+      }
       if (mix < 1) {
         b.save();
         b.transform(1, p.a, 0, p.b, 0, p.y);

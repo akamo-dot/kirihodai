@@ -393,6 +393,16 @@ function pop(q, n = 4) {
       c: q.o.juice[j % 2],
     });
 }
+function openToy(o,x,y){
+  if(o.opened || (o.t!=="kasa" && o.t!=="chochin")) return;
+  o.opened=true;
+  if(o.t==="chochin"){
+    fx.push({wisp:true,x,y,vx:rnd(-28,28),vy:-104,g:-74,l:1.6});
+  }else for(let i=0;i<11;i++){
+    const a=TAU*i/11;
+    fx.push({rib:a,x,y,vx:Math.cos(a)*126,vy:Math.sin(a)*148-144,g:630,l:1.12});
+  }
+}
 function cutPiece(q, A, B) {
   if (q.bomb) {
     bombHit(q);
@@ -433,6 +443,7 @@ function cutPiece(q, A, B) {
   recycle(q);
   const cs = Math.cos(q.r),
     sn = Math.sin(q.r);
+  openToy(q.o,q.x,q.y);
   const children = q.planes ? q.o.tube.divide(q, a, b) : null;
   for (const [p, s] of [
     [P, 1],
@@ -459,6 +470,7 @@ function cutPiece(q, A, B) {
     m.vx = q.vx * 0.7 - dy * s * F.side;
     m.vy = Math.min(q.vy * 0.45, 60) - dx * -s * 60 - rnd(F.liftMin, F.liftMax);
     m.w = q.w * 0.4 + s * rnd(F.spinMin, F.spinMax);
+    if (q.o.t==="koma") m.w=s*8;
     m.hold = hold;
   }
   for (let i = 0; i < 7; i++) {

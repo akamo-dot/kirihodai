@@ -8,6 +8,8 @@ function makeDesk(target, images, host) {
     rect;
   const { ready, chin, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd() {
+    if(target.surprise && specialWeapons[sword]) return specialWeapons[sword].hit(1);
+    if(target.id==="pillow" || target.id==="pudding")return;
     if (sword === "beam" || sword === "katana") blades.hit(sword);
     else edgeSound(sword);
   }
@@ -233,7 +235,118 @@ function makeDesk(target, images, host) {
     awake = true;
     for (const q of parts) if (!q.body) embody(q);
   }
+  // Released props use the same polygon cutter as the casing.
+  let reserved=0, motes=[], jelly=0, candy=null;
+  function spawn(n,x,y,w,h,image,depth=0){
+    if(parts.length>=130)return;
+    const o={n,x0:x-w/2,y0:y-h/2,w,h,layer:2,dens:.001,mat:"metal",M:0,depth};
+    const scale=dpr*S;
+    o.cOn=o.cOff=mk(Math.ceil(w*scale),Math.ceil(h*scale));
+    o.cOn.getContext("2d").drawImage(image,0,0,o.cOn.width,o.cOn.height);
+    o.cIn=o.cOn;
+    const q=make(o,[[x-w/2,y-h/2,0],[x+w/2,y-h/2,0],[x+w/2,y+h/2,0],[x-w/2,y+h/2,0]],null);
+    parts.push(q);
+    if(n==="can")q.v=[rnd(-170,170),rnd(-275,50),rnd(-12,12)];
+    embody(q);
+    if(n==="safe")M.Body.setStatic(q.body,true);
+    else {q.body.friction=.1;q.body.restitution=.47}
+  }
+  function spray(kind,A,Z,total){
+    for(let i=0;i<total && motes.length<120 && motes.length+parts.length+reserved<130;i++){
+      const u=Math.random();
+      motes.push({kind,x:A[0]+(Z[0]-A[0])*u,y:A[1]+(Z[1]-A[1])*u,
+        vx:rnd(-180,180),vy:rnd(-330,-60),r:rnd(0,6.28),z:rnd(.48,1.22),age:0,
+        color:kind==="syrup"?"#a03c07":pick(["#fffaca","#ffb117","#ff7015"])});
+    }
+  }
+  function surprise(o,A,Z){
+    const x=(A[0]+Z[0])/2,y=(A[1]+Z[1])/2;
+    if(o.n==="vending"&&!o.open){
+      o.open=true;o.blow=t;
+      sparks(x,y,3);
+      for(let i=0;i<24;i++)spawn("can",CX+(i%6-2.5)*29,clamp(y,FY-355,FY-50)-Math.floor(i/6)*43,22,36,images["art/can"+(i%6)+".webp"]);
+      for(let i=0;i<17;i++)nz("bandpass",rnd(1300,3300),430,4,.11,.26,i*.05);
+    }else if(o.n==="can"&&!o.open){
+      o.open=true;spray("juice",A,Z,24);nz("highpass",5700,1300,1,.29,.3);
+    }else if(o.n==="pillow"){
+      spray("down",A,Z,68);nz("highpass",4500,980,.6,.1,.23);
+    }else if(o.n==="safe"&&!o.open){
+      o.open=true;
+      const d=o.depth||0,k=1+d*.63;
+      for(let f of [247,562,1129])osc("triangle",f*k,f*k*.89,.42/k,.21/k);
+      nz("bandpass",1100*k,280*k,3,.19,.46/k);
+      for(const q of parts)if(q.o===o&&q.body){
+        q.body.collisionFilter.mask=1;
+        M.Body.setVelocity(q.body,{x:q.x<CX?-4:4,y:-3});
+        M.Body.setAngularVelocity(q.body,q.x<CX?-.075:.075);
+      }
+      if(d<2){
+        const a=d===0?.68:.42;
+        spawn("safe",CX,FY-160*a,300*a,320*a,images[target.parts[0].out],d+1);
+      }else{
+        candy={x:CX,y:FY-90,vx:109,vy:-225,r:0};
+        osc("sine",1310,857,.22,.24,.48);
+      }
+    }else if(o.n==="pudding"){
+      jelly=.3;
+      osc("sine",340,83,.26,.35);osc("sine",112,281,.14,.24,.09);
+      nz("lowpass",980,100,1.2,.23,.6,.30);
+      spray("syrup",A,Z,22);
+    }
+  }
+  function advanceProps(dt){
+    if(candy){
+      candy.vy+=910*dt;candy.x+=candy.vx*dt;candy.y+=candy.vy*dt;
+      candy.r+=candy.vx*dt/14;
+      if(candy.y>FY-15){candy.y=FY-15;candy.vy*=-.43;candy.vx*=.87}
+      if(candy.x>W-18||candy.x<18)candy.vx*=-1;
+    }
+    for(const m of motes){
+      m.age+=dt;
+      if(m.rest)continue;
+      if(m.kind==="down"){
+        m.vy=Math.min(110*m.z+38,m.vy+dt*415);
+        m.vx*=Math.exp(-dt*2.2);
+        m.x+=Math.cos(m.age*4+m.r)*dt*41;
+      }else m.vy+=dt*860;
+      if(m.kind==="syrup"){
+        m.vx*=.87;m.vy=Math.min(155,m.age*110);
+      }
+      m.y+=m.vy*dt;m.x+=m.vx*dt;
+      if(m.x<9||m.x>W-9){m.vx*=-1;m.x=clamp(m.x,9,W-9)}
+      if(m.y>=FY-7*m.z){m.rest=true;m.y=FY-rnd(2,16);m.r=rnd(-.4,.4)}
+    }
+    motes=motes.filter(m=>m.kind!=="juice"||m.age<1.1).slice(0,Math.max(0,130-parts.length-reserved));
+  }
+  function drawProps(g){
+    for(const m of motes){
+      if(m.kind==="syrup" && jelly>0)continue;
+      g.save();g.translate(m.x,m.y);g.scale(m.z,m.z);
+      if(m.kind==="down"){
+        g.rotate(m.rest?m.r:m.r+Math.sin(m.age*4));
+        g.fillStyle="#fffef6";g.fill(feather);
+        g.strokeStyle="#becdd9";g.lineWidth=.8;g.beginPath();g.moveTo(-16,2);g.quadraticCurveTo(-1,2,12,-4);g.stroke();
+      }else{
+        const syrup=m.kind==="syrup";
+        g.fillStyle=m.color;
+        g.beginPath();g.ellipse(0,0,m.rest?9:3,m.rest?2:syrup?15:5,0,0,TAU);g.fill();
+        g.fillStyle="#fff8";g.fillRect(-1,-2,1,4);
+      }
+      g.restore();
+    }
+    if(candy){
+      g.save();g.translate(candy.x,candy.y);g.rotate(candy.r);
+      g.fillStyle="#f12d54";g.beginPath();g.arc(0,0,15,0,TAU);g.fill();g.clip();
+      for(let i=0;i<7;i++){g.rotate(TAU/7);g.fillStyle="#fff3d7";g.fill(swirl)}
+      g.fillStyle="#fffa";g.beginPath();g.ellipse(-5,-7,5,2,-.7,0,TAU);g.fill();g.restore();
+    }
+  }
+  const feather=new Path2D("M-13 2Q-9 -7 -3 -4L-4 -1L0 -5Q7 -8 15 -5Q12 1 7 3L5 1L5 4Q-2 8 -13 2");
+  const swirl=new Path2D("M0 0Q8 -9 19 -3L18 4Q8 -5 0 0");
+
+
   function fresh() {
+    reserved=0;motes=[];candy=null;jelly=0;
     objs = build();
     fx = [];
     trail = [];
@@ -275,7 +388,7 @@ function makeDesk(target, images, host) {
           p.bodyA.velocity.y - p.bodyB.velocity.y,
         ),
         q = p.bodyA.part || p.bodyB.part;
-      if (!q || v < 3) continue;
+      if (!q || v < 3 || target.id==="pillow" || target.id==="pudding") continue;
       const m = q.o.mat,
         big = Math.min(1, area(q.P) / 2600);
 
@@ -389,6 +502,7 @@ function makeDesk(target, images, host) {
   }
   /* 物ごとの反応。(A,Z) は斬り口の両端 */
   function react(o, A, Z, quiet) {
+    if(target.surprise)return surprise(o,A,Z);
     const at = (u) => [A[0] + (Z[0] - A[0]) * u, A[1] + (Z[1] - A[1]) * u],
       m = o.mat;
     const n = quiet ? 0.5 : 1;
@@ -559,7 +673,7 @@ function makeDesk(target, images, host) {
       puffs(A, Z, 3);
     }
     react(q.o, A, Z);
-    shake = Math.max(shake, 7);
+    shake = Math.max(shake, target.id==="pillow"?1:7);
     buzz(18);
     $("read").textContent = count + "つ斬った";
   }
@@ -671,8 +785,8 @@ function makeDesk(target, images, host) {
     flash = !calm && K.cuts.some((c) => c.q.o.elec >= 2) ? 0.05 : 0;
     K.cuts.forEach((c, j) => react(c.q.o, c.A, c.Z, true));
     if (K.cuts.some((c) => c.q.o.elec)) zap(0.22);
-    rubble(1.2, 0.6);
-    scrape(0.4);
+    if (!target.surprise) rubble(1.2, 0.6);
+    if (!target.surprise) scrape(0.4);
     buzz([20, 40, 60]);
     if (sword === "beam") {
       sizzle(1, 0.35);
@@ -781,7 +895,7 @@ function makeDesk(target, images, host) {
         0.35;
     inp.ts = nw;
     inp.at = t;
-    if (sword === "knife") {
+    if (sword === "knife" && !kengo && !target.surprise) {
       stampLine(inp, x, y, (X, Y) => {
         const q = parts
           .slice()
@@ -807,12 +921,13 @@ function makeDesk(target, images, host) {
       pt(l[0] + ((x - l[0]) * i) / n, l[1] + ((y - l[1]) * i) / n);
   }
   bind("pointerdown", (e) => {
-    if (inp.on) return;
+    if (inp.on || jelly>0) return;
     audio();
     loadSnd();
     inp.stab = null;
     host.beginSwing?.();
-    if (kengo && sword !== "knife") {
+    if(!kengo && target.surprise && K?.ph==="fall")K=null;
+    if (kengo) {
       if (K && (K.ph !== "fall" || K.t < 0.7)) return;
       kBegin();
     }
@@ -857,7 +972,9 @@ function makeDesk(target, images, host) {
     else if (froze) slow = 0;
     else slow += ((act && !kengo ? 0.45 : 1) - slow) * Math.min(1, dt0 * 16);
     dim += ((froze ? 0.46 : 0) - dim) * Math.min(1, dt0 * (froze ? 22 : 7));
-    const dt = dt0 * slow;
+    if(jelly>0) jelly=Math.max(0,jelly-dt0);
+    const dt = jelly>0 ? 0 : dt0 * slow;
+    if(target.surprise && !froze)advanceProps(jelly>0?0:dt0);
     shake *= Math.exp(-8 * dt0);
     flash = Math.max(0, flash - dt0 * 4);
     show = Math.max(0, show - dt0 * 0.95);
@@ -1062,6 +1179,10 @@ function makeDesk(target, images, host) {
   }
   function paintPart(g, q) {
     g.save();
+    if(jelly && q.o.n==="pudding"){
+      const k=1+Math.sin(jelly*Math.PI*14)*.082;
+      g.translate(CX,FY-68);g.scale(k,1/k);g.translate(-CX,68-FY);
+    }
     g.translate(q.x, q.y);
     g.rotate(q.r);
     g.translate(-q.cx, -q.cy);
@@ -1084,7 +1205,7 @@ function makeDesk(target, images, host) {
           : 0
         : 1;
     screenOn += (want - screenOn) * 0.5;
-    if (screenOn > 0.02) {
+    if (!target.surprise && screenOn > 0.02) {
       g.save();
       g.globalCompositeOperation = "lighter";
       g.globalAlpha = screenOn;
@@ -1092,9 +1213,8 @@ function makeDesk(target, images, host) {
       g.restore();
     }
     budget = K && K.ph === "beat" ? 14 : 7;
-    for (const q of parts) {
-      paintPart(g, q);
-    }
+    for (const q of parts) paintPart(g,q);
+    if(target.surprise)drawProps(g);
     for (const f of fx) {
       if (f.k === "sheet") {
         g.save();
@@ -1313,7 +1433,7 @@ function makeDesk(target, images, host) {
     fresh();
   }
   function label() {
-    if (sword === "knife") {
+    if (sword === "knife" && !kengo && !target.surprise) {
       $("read").textContent = count + " 突き";
       return;
     }
@@ -1333,6 +1453,23 @@ function makeDesk(target, images, host) {
   size();
   label();
   return {
+    loot:target.surprise ? {
+      release(hits, remaining){
+        reserved=remaining;
+        const before=parts.slice();
+        for(const q of before)drop(q);
+        parts=[]; awake=true;
+        for (const q of before) {
+          const h=hits.find(h=>h.o.kind===q.o.n);
+          if(h)surprise(q.o,[h.x-40,h.y],[h.x+40,h.y]);
+        }
+      },
+      paint(g){
+        budget=7;
+        for(const q of parts)paintPart(g,q);
+        drawProps(g);
+      }
+    }:null,
     surface() {
       budget = 130;
       return {
@@ -1378,7 +1515,7 @@ function makeDesk(target, images, host) {
       label();
     },
     get state() {
-      return { count, parts, fx, K, sword, kengo, t, S, CX, DY, FY, objs };
+      return { count, parts, fx, K, sword, kengo, t, S, CX, DY, FY, objs, motes, candy, jelly };
     },
   };
 }

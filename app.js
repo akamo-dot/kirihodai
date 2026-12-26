@@ -81,7 +81,7 @@ async function launch(k) {
     setsuna: ["maki"],
     sen: ["cabbage"],
     spot: SPOTS.map((s) => s[0]),
-    point: ["doll"],
+    point: ["training"],
   };
   const missing = (needed[k] || []).filter((id) => !photos.has(id));
   if (missing.length) {
