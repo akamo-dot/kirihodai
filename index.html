@@ -57,7 +57,7 @@
     <link rel="stylesheet" href="./dojo.css" />
     <link rel="stylesheet" href="./gear.css" />
     <link rel="stylesheet" href="./brand.css" />
-  <link rel="stylesheet" href="path.css"></head>
+  <link rel="stylesheet" href="path.css"><link rel="stylesheet" href="musou.css"></head>
   <body>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
     <button class="toHome" id="playHome" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button>
@@ -90,7 +90,7 @@
           <small>刃物を選ぶ</small><strong id="equipped">包丁</strong></button
         ><button id="maki" disabled><span class="modeTitle">試し斬り</span></button>
       </div>
-      <button id="mr">ランキング</button>
+      <div id="roomRow"><button id="musouStart" disabled><b>無双</b><small>キッチン　60秒</small></button><button id="mr">ランキング</button></div>
       <small id="hint">音を出してズバる</small>
       <nav>
         <button id="share">
@@ -207,6 +207,18 @@
     <section id="progress" hidden><div id="progressText"></div><div id="remain"></div></section>
     <button id="unlock" hidden></button>
     <script src="./path.js"></script><script src="./board.js"></script><script src="./training.js"></script>
-    <script src="./app.js"></script>
+    <section id="musou" hidden aria-label="無双 キッチン">
+  <canvas id="roomCanvas" aria-label="キッチンをなぞって斬る"></canvas>
+  <div class="roomHead">
+    <button id="roomHome">⌂ ホーム</button>
+    <div><small>被害総額</small><strong id="bill"></strong></div>
+    <div id="roomTime">60</div>
+  </div>
+  <div id="chain"></div>
+  <div id="roomMessage"></div>
+  <div id="roomTools"><button id="roomWeapon"></button><div id="roomMap"><i></i></div><button id="roomSound"></button></div>
+  <div id="roomEnd" hidden><button id="roomAgain">もう一回ズバる</button><button id="roomShare">共有</button></div>
+</section>
+<script src="./room-sections.js"></script><script src="./musou.js"></script><script src="./app.js"></script>
   </body>
 </html>

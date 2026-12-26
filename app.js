@@ -282,13 +282,15 @@ async function boot() {
     }
   };
   await pathA.init();
+  $("musouStart").disabled=false;
   warmCatalog();
   let last = performance.now();
   function loop(n) {
     const dt = clamp((n - last) / 1000, 0, 0.04);
     last = n;
     if (pathA.freeze){requestAnimationFrame(loop);return}
-    if (matGame.active) {
+    if (musou.active) musou.frame(n);
+    else if (matGame.active) {
       if (!gear.modal) matGame.frame(dt);
     } else if (!window.dbg?.stop) {
       step(dt);
