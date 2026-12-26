@@ -150,35 +150,23 @@ $("install").onclick = () => {
   $("help").showModal();
 };
 let toastTimer;
-async function share(result) {
+async function share() {
+  brand.finish();
   const url = new URL("./", location.href).href,
-    data = { url, title: "斬り放題" };
-  if (result) {
-    data.text = matGame.active
-      ? "試し斬り " + matGame.count + "太刀"
-      : !["normal", "hard"].includes(mode)
-        ? MODES.find((q) => q[0] === mode)[1] + " " + fmt(mode, resultValue)
-        : (mode === "hard" ? "斬り放題 ハード " : "斬り放題 ") +
-          cnt +
-          "斬・最大" +
-          maxc +
-          "コンボ・巨体" +
-          felled.length +
-          "体";
-    if (navigator.canShare)
-      try {
-        const bytes = atob(
-          (matGame.active ? $("mat") : cv).toDataURL().split(",")[1],
-        );
-        const files = [
-          new File(
-            [Uint8Array.from(bytes, (x) => x.charCodeAt(0))],
-            "kirihodai.png",
-            { type: "image/png" },
-          ),
-        ];
-        if (navigator.canShare({ ...data, files })) data.files = files;
-      } catch {}
+    { r, text } = brand.message();
+  const data = { url, title: brand.name, text };
+  if (navigator.canShare) {
+    try {
+      const bytes = atob(brand.card(r).toDataURL().split(",")[1]);
+      const files = [
+        new File(
+          [Uint8Array.from(bytes, (x) => x.charCodeAt(0))],
+          "zubaban.png",
+          { type: "image/png" },
+        ),
+      ];
+      if (navigator.canShare({ ...data, files })) data.files = files;
+    } catch {}
   }
   if (navigator.share)
     try {
@@ -186,22 +174,27 @@ async function share(result) {
       return;
     } catch (e) {
       if (e.name === "AbortError") return;
+      if (data.files)
+        try {
+          delete data.files;
+          await navigator.share(data);
+          return;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+        }
     }
+  const copy = [brand.name, text, url].join("\n");
   try {
-    const copy = result ? data.text + " " + url : url;
     await navigator.clipboard.writeText(copy);
     $("toast").hidden = false;
-    $("toast").textContent = result
-      ? "記録とURLをコピーしました"
-      : "URLをコピーしました";
+    $("toast").textContent = "共有文とURLをコピーしました";
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => ($("toast").hidden = true), 1800);
   } catch {
-    prompt("コピー", result ? data.text + " " + url : url);
+    prompt("コピー", copy);
   }
 }
-$("share").onclick = () => share(false);
-$("matShare").onclick = $("send").onclick = () => share(true);
+$("share").onclick = $("matShare").onclick = $("send").onclick = share;
 async function boot() {
   const [feel] = await Promise.all([
     fetch("./feel.json").then((r) => r.json()),

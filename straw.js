@@ -160,6 +160,7 @@ function makeStraw(target, images, host) {
     K = null;
     M.Composite.clear(eng.world, false);
     count = 0;
+    host.startSwings?.();
     scar = null;
     const G = GY + 16;
     const w = (x, y, a, b) =>
@@ -237,6 +238,7 @@ function makeStraw(target, images, host) {
     }
     parts.splice(i, 1, ...(p.b - q.tip >= 0 ? [L, U] : [U, L]));
     count++;
+    host.noteSwing?.(A, Z);
     scar = null;
     const D = hyp(Z[0] - A[0], Z[1] - A[1]) || 1,
       ux = (Z[0] - A[0]) / D,
@@ -384,6 +386,7 @@ function makeStraw(target, images, host) {
     }
     K.cuts.push({ q, p, L });
     count++;
+    host.noteSwing?.(A, Z);
     cutSnd();
     shake = 4;
     buzz(10);
@@ -599,6 +602,7 @@ function makeStraw(target, images, host) {
         if (!q) return;
         prick(q, ...toL(q, [X, Y]));
         count++;
+        host.noteSwing?.();
         shake = Math.max(shake, 1.5);
         $("read").textContent = count + " 突き";
       });
@@ -620,6 +624,7 @@ function makeStraw(target, images, host) {
     audio();
     loadSnd();
     inp.stab = null;
+    host.beginSwing?.();
     if (kengo && sword !== "knife") {
       if (K && (K.ph !== "fall" || K.t < 0.7)) return;
       kBegin();

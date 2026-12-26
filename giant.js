@@ -98,6 +98,7 @@ function giantCut(a, b) {
   R.pieces = np;
   R.go = true;
   R.cuts.push({ x, y, dx, dy, lo, hi, t: 0 });
+  brand.hit(R.o.t, stroke);
   tally(Math.max(1, c));
   sound(R.o);
   shake = Math.min(11, 4 + R.cuts.length * 0.2);

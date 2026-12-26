@@ -7,7 +7,8 @@ const toW = (e) => canvasPoint(cv, e, S * dpr),
 const newS = (x, y) => ({ pts: [[x, y]], dir: null, a: [x, y], on: new Map() });
 function hitSeg(q, a, b) {
   if (q.giant) giantCut(a, b);
-  else if (q0.includes(q) && t - q.born > 0.03) cutPiece(q, a, b);
+  else if (q0.includes(q) && t - q.born > 0.03 && cutPiece(q, a, b) && !q.bomb)
+    brand.hit(q.o.t, stroke);
 }
 function pt(x, y) {
   const s = stroke;

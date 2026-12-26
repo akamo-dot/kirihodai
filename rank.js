@@ -57,6 +57,7 @@ function offerPlayers() {
   row.scrollLeft = 0;
 }
 function ending(v) {
+  brand.show();
   resultValue = v;
   $("end").hidden = false;
   $("bg").hidden = true;
@@ -134,8 +135,8 @@ MODES.forEach(([k, n, d], i) => {
   const b = document.createElement("button"),
     q = document.createElement("small");
   b.id = "m" + i;
-  b.textContent = n;
-  q.textContent = d;
+  b.textContent = i === 0 ? "ズバる" : n;
+  q.textContent = i === 0 ? n : d;
   b.append(q);
   b.disabled = true;
   b.onclick = () => launch(k);

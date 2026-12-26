@@ -51,6 +51,7 @@ function foul() {
   buzz([60, 40, 60]);
   shake = 8;
   say("早い！", "合図の前に触れた");
+  brand.show();
   $("end").hidden = false;
   $("send").hidden = true;
 }
@@ -129,6 +130,7 @@ function duelStep(dt) {
   } else if (q.phase === "go" && q.t > 4) {
     q.phase = "foul";
     say("遅い！", "もう一度");
+    brand.show();
     $("end").hidden = false;
     $("send").hidden = true;
   } else if (q.phase === "cut") {
@@ -136,6 +138,7 @@ function duelStep(dt) {
     if (q.t > 1.5 && !q.done) {
       q.done = true;
       q.best = !ranks.setsuna.length || q.ms < ranks.setsuna[0].v;
+      brand.hit("maki");
       ending(q.ms);
     }
   }
@@ -381,6 +384,7 @@ function clangT() {
 }
 function hitTrial(best) {
   const q = X;
+  brand.hit(q.o.t);
   q.n++;
   q.phase = "cut";
   q.t = 0;
@@ -433,6 +437,7 @@ function senCut(a, b) {
       return;
     }
   }
+  brand.hit("cabbage");
   q.lines.push(n);
   edgeSound(gear.id);
   kind = 0;

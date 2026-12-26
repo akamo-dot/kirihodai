@@ -35,6 +35,7 @@ window.matGame = (() => {
     controller?.abort();
     scene?.cancel();
     scene = null;
+    startSwings();
     blades.stop();
     $("arena").hidden = true;
   }
@@ -77,6 +78,7 @@ window.matGame = (() => {
       if (id !== epoch) return;
       controller = new AbortController();
       $("arena").hidden = false;
+      subject = t.id === "desk" ? "本日締切" : t.name;
       $("picker").hidden = true;
       $("new").textContent = "新しい" + t.name;
       $("mat").setAttribute("aria-label", t.name + "をなぞって斬る");
@@ -84,6 +86,11 @@ window.matGame = (() => {
       scene = factories[t.type](t, images, {
         signal: controller.signal,
         effect: blade.effect,
+        noteSwing,
+        startSwings,
+        beginSwing() {
+          direction = null;
+        },
         ken,
       });
       scene.render();
@@ -152,7 +159,32 @@ window.matGame = (() => {
       blades.stop();
     }
   });
+  let subject = "",
+    swings = 0,
+    direction;
+  function startSwings() {
+    swings = 0;
+    direction = null;
+    $("read").removeAttribute("data-result");
+  }
+  function noteSwing(a, b) {
+    const delta = a && [b[0] - a[0], b[1] - a[1]];
+    if (
+      !delta ||
+      !direction ||
+      delta[0] * direction[0] + delta[1] * direction[1] <= 0
+    ) {
+      if (!swings++) $("read").dataset.result = subject + "を、ズバった。";
+    }
+    direction = delta;
+  }
   return {
+    get swings() {
+      return swings;
+    },
+    get subject() {
+      return subject;
+    },
     async enter() {
       blades.loadSnd();
       targets = gear.targets;

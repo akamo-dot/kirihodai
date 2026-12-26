@@ -1,0 +1,132 @@
+#menu h1 {
+  transform: none;
+  margin: 0 0 min(3.2svh, 26px);
+  text-align: center;
+  line-height: 1;
+  letter-spacing: 0;
+}
+#menu #replay {
+  display: block;
+  margin: auto;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  width: min(97vw, 62svh, 520px);
+  height: auto;
+  cursor: pointer;
+}
+#logo {
+  position: static;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7/3;
+  filter: drop-shadow(0 5px 3px #050207);
+}
+#menu h1 small {
+  display: block;
+  color: #fff1ce;
+  font:
+    700 clamp(12px, 1.95svh, 18px) / 1.4 "Yuji Boku",
+    serif;
+  letter-spacing: 0.16em;
+  margin-top: 4px;
+}
+#resultBrand {
+  position: fixed;
+  max-width: calc(100vw - 16px);
+  top: calc(var(--t) + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+  text-shadow:
+    0 1px 5px #000,
+    1px 2px 3px #000;
+  line-height: 1.3;
+}
+#resultBrand small {
+  font-size: clamp(10px, 1.45svh, 14px);
+  color: #ffe8c1;
+}
+#outcome {
+  display: block;
+  font:
+    700 clamp(13px, min(4.2vw, 2.2svh), 20px) / 1.4 "Yuji Boku",
+    serif;
+}
+#end #again,
+#senActions #senAgain {
+  font-size: clamp(13px, 4vw, 16px);
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+#senActions #senAgain {
+  width: 155px;
+}
+@media (max-width: 360px) {
+  #end button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 690px) {
+  #menu h1 {
+    margin-bottom: 10px;
+  }
+  #menu #replay {
+    width: min(85vw, 49svh);
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #menu #replay {
+    width: 34vw;
+  }
+  #menu h1 {
+    margin: 42px 0 0;
+  }
+}
+#read[data-result]::after {
+  content: attr(data-result);
+  display: block;
+  color: #fff4cf;
+  white-space: nowrap;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 48px;
+  font:
+    18px/1.3 "Yuji Boku",
+    serif;
+  text-shadow:
+    0 1px 5px black,
+    0 2px 2px black;
+}
+
+@media (orientation: portrait) {
+  body:has(#menu:not([hidden])) :is(#bg, #snd) {
+    top: calc(var(--t) + 8px);
+  }
+  #menu {
+    padding-top: max(60px, 5svh);
+  }
+  #menu h1 {
+    flex: none;
+  }
+  #menu #hint {
+    margin-top: 2px;
+  }
+  #resultBrand {
+    top: calc(var(--t) + 4px);
+  }
+  #end:not([hidden]) ~ #tune {
+    display: none;
+  }
+  body:has(#end:not([hidden])) #snd {
+    top: calc(var(--t) + 2px);
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+}

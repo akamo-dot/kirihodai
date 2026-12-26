@@ -22,7 +22,13 @@
     />
     <link rel="preload" as="image" href="./public/art/apple_out.webp" />
     <link rel="preload" as="image" href="./public/art/apple_in.webp" />
-    <title>斬り放題</title>
+    <title>ズババババ バババーン！</title>
+    <meta name="application-name" content="ズババン" />
+    <meta name="apple-mobile-web-app-title" content="ズババン" />
+    <meta
+      name="description"
+      content="ズババンで、指のままにズバる。巻藁や仕事机をなぞって斬れるスマホゲーム。もう、ズバるしかない。"
+    />
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#0c0b10" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -30,14 +36,14 @@
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
-    <meta property="og:title" content="斬り放題" />
+    <meta property="og:title" content="ズババババ バババーン！" />
     <meta
       property="og:description"
-      content="光が消えるまで、指でなぞって斬りまくれ。"
+      content="ズババンで、指のままにズバる。巻藁や仕事机をなぞって斬れるスマホゲーム。もう、ズバるしかない。"
     />
     <meta
       property="og:image"
-      content="https://akamo-dot.github.io/kirihodai/preview.png"
+      content="https://akamo-dot.github.io/kirihodai/preview.png?v=20"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="./app.webmanifest" />
@@ -50,18 +56,25 @@
     <link rel="stylesheet" href="./modes.css" />
     <link rel="stylesheet" href="./dojo.css" />
     <link rel="stylesheet" href="./gear.css" />
+    <link rel="stylesheet" href="./brand.css" />
   </head>
   <body>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
     <div id="senActions" hidden>
-      <button id="senAgain">もう一度</button
+      <button id="senAgain">もう一回ズバる</button
       ><button id="senFinish">終了</button>
     </div>
     <button id="bg">背景</button><button id="snd">音 あり</button>
     <div id="msg" role="status"></div>
     <main id="menu">
-      <h1>斬り放題</h1>
-      <img src="./hero.webp" alt="" />
+      <h1 aria-label="ズババババ バババーン！">
+        <button id="replay" aria-label="題字を再生">
+          <canvas id="logo" width="1400" height="600"
+            >ズババババ<br />バババーン！</canvas
+          ></button
+        ><small>もう、ズバるしかない。</small>
+      </h1>
+      <img id="mark" hidden src="./512.png" alt="" />
       <div id="modes"></div>
       <div id="loadout">
         <button id="chooseGear">
@@ -69,7 +82,7 @@
         ><button id="maki" disabled>試し斬り</button>
       </div>
       <button id="mr">ランキング</button>
-      <small id="hint">音を出して遊ぶ</small>
+      <small id="hint">音を出してズバる</small>
       <nav>
         <button id="share">
           <svg viewBox="0 0 24 24">
@@ -125,8 +138,11 @@
       <ol id="list"></ol>
       <button id="close">閉じる</button>
     </div>
+    <div id="resultBrand" hidden>
+      <small>ズババババ バババーン！</small><strong id="outcome"></strong>
+    </div>
     <div id="end" hidden>
-      <button id="again">もう一度</button><button id="send">共有</button
+      <button id="again">もう一回ズバる</button><button id="send">共有</button
       ><button id="er">順位</button><button id="em">戻る</button>
     </div>
     <dialog id="help">
@@ -180,6 +196,7 @@
     <script src="./render.js"></script>
     <script src="./trials.js"></script>
     <script src="./rank.js"></script>
+    <script src="./brand.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

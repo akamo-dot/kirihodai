@@ -439,6 +439,7 @@ function stabPlay(x, y) {
     bombHit(q);
     return;
   }
+  brand.hit(q.o.t);
   if (q.o.explosive) {
     tally(1);
     blast(q);

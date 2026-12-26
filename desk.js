@@ -245,6 +245,7 @@ function makeDesk(target, images, host) {
     awake = false;
     screenOn = 1;
     count = 0;
+    host.startSwings?.();
     fx = [];
     parts = objs.map((o) =>
       make(
@@ -541,6 +542,7 @@ function makeDesk(target, images, host) {
     for (const k of h) if (!k.body) embody(k);
     trim();
     count++;
+    host.noteSwing?.(A, Z);
     const D = hyp(Z[0] - A[0], Z[1] - A[1]) || 1,
       ux = (Z[0] - A[0]) / D,
       uy = (Z[1] - A[1]) / D;
@@ -616,6 +618,7 @@ function makeDesk(target, images, host) {
     if (on.length < 2) return;
     K.cuts.push({ q, l, A: on[0], Z: on[1] });
     count++;
+    host.noteSwing?.(A, Z);
     cutSnd();
     shake = Math.max(shake, 3.5);
     buzz(10);
@@ -787,6 +790,7 @@ function makeDesk(target, images, host) {
         if (!q) return;
         prick(q, ...toL(q, [X, Y]));
         count++;
+        host.noteSwing?.();
         shake = Math.max(shake, 1.5);
         $("read").textContent = count + " 突き";
       });
@@ -807,6 +811,7 @@ function makeDesk(target, images, host) {
     audio();
     loadSnd();
     inp.stab = null;
+    host.beginSwing?.();
     if (kengo && sword !== "knife") {
       if (K && (K.ph !== "fall" || K.t < 0.7)) return;
       kBegin();
