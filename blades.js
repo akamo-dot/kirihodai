@@ -74,7 +74,7 @@ const blades = (() => {
       L = bank[k] || [];
     if (now - when < 0.03) return;
     when = now;
-    if (k === "katana") cutAccent();
+    if (k === "katana" && cutAccent()) return;
     if (!L.length) {
       if (k === "beam") beamOn();
       else slash(5);

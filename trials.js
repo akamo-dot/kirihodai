@@ -414,6 +414,7 @@ function senCut(a, b) {
     }
   }
   q.lines.push(n);
+  cutAccent();
   kind = 0;
   if (!recording("chop")) {
     nz(
@@ -583,8 +584,8 @@ function trialPt(x, y) {
         t: 0,
       });
       kind = soft(q.o) ? 0 : 1;
-      slash(6);
       if (w <= q.hw) {
+        slash(6);
         const c = { x: ax, y: ay, dx, dy };
         q.bits = chop(q.o, q.x, q.y, [c], false);
         for (const b of q.bits) {

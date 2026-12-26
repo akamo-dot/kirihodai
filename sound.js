@@ -114,15 +114,41 @@ function arrivalSound(weight = 1) {
   nz("bandpass", 440 / k, 190 / k, 3, 0.19, 0.51, 0.038, false, 0.003);
   nz("bandpass", 1780, 830, 2, 0.055, 0.18, 0.039, false, 0.001);
 }
+// 一巡ごとに3音を使い切る。巡の境目でも直前の音を避ける。
+let previousCutGain = null;
+function playCutClip(now) {
+  const bank = samples.get("bladeCuts");
+  if (!bank || bank.clips.length !== 3) return false;
+  if (!bank.remaining?.length) bank.remaining = [0, 1, 2];
+  const options = bank.remaining.filter((i) => i !== bank.last);
+  const index = any(options);
+  bank.remaining.splice(bank.remaining.indexOf(index), 1);
+  bank.last = index;
+  if (previousCutGain) previousCutGain.gain.setTargetAtTime(0, now, 0.028);
+  const src = ac.createBufferSource(),
+    gain = ac.createGain();
+  src.buffer = bank.clips[index];
+  src.playbackRate.value = rnd(0.975, 1.025);
+  gain.gain.value = [0.84, 0.66, 0.76][index];
+  src.connect(gain).connect(master);
+  src.start(now);
+  previousCutGain = gain;
+  return true;
+}
 function cutAccent() {
-  if (!ac || mute || ac.currentTime - lastCutAccent < 0.07) return;
+  if (!ac || mute || ac.currentTime - lastCutAccent < 0.07) return true;
   lastCutAccent = ac.currentTime;
+  if (playCutClip(lastCutAccent)) return true;
   nz("bandpass", 2950, 960, 1.45, 0.035, 0.21, 0, false, 0.001);
   nz("lowpass", 670, 85, 1.4, 0.135, 0.48, 0.005, false, 0.002);
   nz("bandpass", 305, 145, 3.8, 0.165, 0.32, 0.009, false, 0.002);
 }
 function slash(n, material = kind ? "metal" : "wet") {
-  cutAccent();
+  if (cutAccent()) {
+    const [grain, body, tail, resonance] = profiles[material] || profiles.hard;
+    nz("bandpass", grain, body, resonance, tail, 0.32, 0.008, false, 0.002);
+    return;
+  }
   if (recording(material)) return;
   const [grain, body, tail, resonance] = profiles[material] || profiles.hard;
   const jitter = rnd(0.935, 1.065);
@@ -311,14 +337,20 @@ async function loadRecordings() {
     for (const [key, files] of Object.entries(manifest)) {
       const bank = { clips: [], last: -1 };
       samples.set(key, bank);
-      for (const name of files.slice(0, 5)) {
-        if (!/^[a-zA-Z0-9_-]+[.](wav|mp3|m4a)$/i.test(name)) continue;
-        try {
-          const res = await fetch("./public/audio/" + name);
-          if (res.ok)
-            bank.clips.push(await ac.decodeAudioData(await res.arrayBuffer()));
-        } catch {}
-      }
+      const decoded = [];
+      await Promise.all(
+        files.slice(0, 5).map(async (name, index) => {
+          if (!/^[a-zA-Z0-9_-]+[.](wav|mp3|m4a)$/i.test(name)) return;
+          try {
+            const res = await fetch("./public/audio/" + name);
+            if (res.ok)
+              decoded[index] = await ac.decodeAudioData(
+                await res.arrayBuffer(),
+              );
+          } catch {}
+        }),
+      );
+      bank.clips = decoded.filter(Boolean);
     }
   } catch {}
 }
