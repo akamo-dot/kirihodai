@@ -14,6 +14,26 @@ const brand = (() => {
     ン: "M4 13Q23 15 44 29L30 52 3 21 14 26ZM2 75Q52 66 99 10L91 30 100 19Q78 72 17 100Z",
     "！": "M9 4L44 -5 21 66 3 68ZM0 77L22 73 20 95 -3 100Z",
   };
+  // Keep the text label accessible while using the title lettering on the start button.
+  const startLabel = $("m0").querySelector(".modeTitle");
+  const ru =
+    "M13 13L76 6 86 20 52 45C109 29 115 98 49 100C9 101 12 59 46 68Q59 71 63 84C88 75 77 48 44 60Q28 65 11 84L-2 66 47 28 18 34Z M48 86Q44 75 36 80Q33 86 48 86Z";
+  const word = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  word.setAttribute("aria-hidden", "true");
+  word.setAttribute("viewBox", "0 0 330 120");
+  for (const [d, transform] of [
+    [glyph.ズ, "translate(32 14) skewX(-10)"],
+    [glyph.バ, "translate(136 10) skewX(-10)"],
+    [ru, "translate(238 11) skewX(-10) scale(.94)"],
+  ]) {
+    const path = document.createElementNS(word.namespaceURI, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("transform", transform);
+    path.setAttribute("fill-rule", "evenodd");
+    word.append(path);
+  }
+  startLabel.append(word);
+
   const make = (w, h) => {
     const c = document.createElement("canvas");
     c.width = w;

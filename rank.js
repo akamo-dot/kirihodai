@@ -141,7 +141,10 @@ MODES.forEach(([k, n, d], i) => {
   const b = document.createElement("button"),
     q = document.createElement("small");
   b.id = "m" + i;
-  b.textContent = i === 0 ? "ズバる" : n;
+  const label = document.createElement("span");
+  label.className = "modeTitle";
+  label.textContent = i === 0 ? "ズバる" : n;
+  b.append(label);
   q.textContent = i === 0 ? n : d;
   b.append(q);
   b.disabled = true;

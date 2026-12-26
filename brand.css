@@ -130,3 +130,53 @@
     padding-inline: 7px;
   }
 }
+
+/* Keep the hit areas rectangular and lean only the lettering. */
+:root {
+  --action-face: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+}
+#menu .modeTitle {
+  display: block;
+  font-family: var(--action-face);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: .025em;
+  width: fit-content;
+  margin-inline: auto;
+  transform: skewX(-10deg);
+  -webkit-text-stroke: .035em currentColor;
+  text-shadow: 0 .09em 0 #070512, .05em .12em .12em #08061699;
+}
+#menu #m0 .modeTitle {
+  font-size: 0;
+  width: 78%;
+  transform: rotate(-3deg);
+}
+#m0 .modeTitle svg {
+  display: block;
+  height: clamp(28px, 4.4svh, 48px);
+  width: 100%;
+  margin: auto;
+  fill: white;
+  stroke: white;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  filter: drop-shadow(1px 2px 0 #740903);
+}
+#menu #modes #m0 small {
+  margin-top: 1px;
+  letter-spacing: .1em;
+}
+#menu #modes button small {
+  font-weight: 700;
+}
+#menu #mr, #menu #equipped, #end #again, #matActions #new,
+#weapons .tile strong, #cards strong, #senActions button {
+  font-family: var(--action-face);
+  font-weight: 900;
+  -webkit-text-stroke: .02em currentColor;
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  #m0 .modeTitle svg { height: 3.9svh; }
+  #menu #modes button small { margin-top: 2px; }
+}
