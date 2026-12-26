@@ -2,7 +2,7 @@
 const pathA=(()=>{
   let levels,p,ready=false,freeze=0,advanceTimer,noticeTimer,run=0,blocked=false;
   const key="kirihodai-path-v1", modeAt=[];
-  function fresh(level=1){return {level,n:0,total:0,tries:0,wood:false,teacher:"oni",light:"#b2faff",mastered:false,gold:false}}
+  function fresh(level=1){return {level,n:0,total:0,tries:0,wood:false,light:"#b2faff",mastered:false,gold:false}}
   function save(){try{localStorage.setItem(key,JSON.stringify(p))}catch{}}
   const rule=()=>levels[p.level-1],all=()=>gear.all;
   const allowed=n=>all()||p.level>=n;
@@ -31,7 +31,6 @@ const pathA=(()=>{
     $("remain").classList.toggle("last",left<=5);
 
     $("lightChoice").hidden=!p.mastered&&!all();
-    $("certificate").hidden=!p.mastered&&!all();
     $("goldTitle").hidden=!p.gold;
     modeAt.forEach((n,i)=>{const b=$("m"+i);b.disabled=!allowed(n);b.classList.toggle("sealed",b.disabled);b.querySelector("small").textContent=b.disabled?"腕前 "+n+" で開く":i?MODES[i][2]:MODES[i][1]});
     $("ken").disabled=!allowed(5);
@@ -58,12 +57,11 @@ const pathA=(()=>{
       blocked=false;
       if(p.gold)gear.repaint();
       update();
-      if(old.level===9){mentors.ceremony(cuts);return}
+      if(old.level===9){popup("免許皆伝","設定で刀の光の色を選べます");return}
       const actions={1:["root","kitchen"],2:["maki","kitchen"],3:["maki","katana"],4:["maki","katana",true],5:["desk","katana",true]};
       const a=actions[old.level];
       popup(old.reward,"腕前 "+p.level+"　"+rule().name,()=>{if(a&&matGame.active)matGame.direct(...a);});
 
-      mentors.show(old.level===3?"sword":old.level===4?"ken":"up",cuts);
     },300);
   }
   function record(event,n=1,cuts=n){
@@ -84,7 +82,7 @@ const pathA=(()=>{
     $("remain").innerHTML="あと <strong>0</strong> 回！";
     setTimeout(()=>{
       if(!matGame.active||$("arena").hidden||p.level!==3)return;
-      update();mentors.show("stop");popup("木刀","まずは、振れ！",()=>{if(matGame.active)matGame.direct("maki","wood")})
+      update();popup("木刀","まずは、振れ！",()=>{if(matGame.active)matGame.direct("maki","wood")})
     },1050)
   }
   function resume(){
@@ -96,7 +94,7 @@ const pathA=(()=>{
   }
   function selectLevel(l){
     clearTimeout(advanceTimer);clearTimeout(noticeTimer);blocked=false;freeze=0;$("unlock").hidden=true;
-    p={...fresh(l),teacher:p.teacher,wood:l>=3,mastered:l===10};
+    p={...fresh(l),wood:l>=3,mastered:l===10};
     if(l===10)p.total=levels[8].goal;
     gear.master(false);save();$("tune").open=false;
     if(matGame.active)$("practiceHome").click();else toMenu();
@@ -111,6 +109,7 @@ const pathA=(()=>{
       existing=["v1-rank","v1-best","v1-rec","v1-hard","target","hint"].some(k=>localStorage.getItem("kirihodai-"+k)!==null)
     }catch{}
     p=loaded||fresh(existing?5:1);
+    delete p.teacher;delete p.day;
     if(p.level>3)p.wood=true;
     if(p.level>=4)gear.equip("katana");
     $("journey").onclick=resume;
@@ -120,10 +119,8 @@ const pathA=(()=>{
     $("openAll").onclick=()=>{gear.master(true);$("tune").open=false;update()};
     $("lightChoice").value=p.light;
     $("lightChoice").onchange=e=>{p.light=e.target.value;save()};
-    await mentors.init();
     ready=true;update();save();
     if(p.level<=4&&!all()&&!location.search.includes("dev")){brand.finish();await resume()}
-    mentors.daily()
   }
   return {init,update,record,save,allowed,wooden,resume,
     gate(id){return 1+(levels?.find(r=>r.opens.includes(id))?.level||0)},
@@ -136,7 +133,6 @@ const pathA=(()=>{
       if(!ken)record(id,n);
       else {
         record(p.level===8&&id==="desk"?"desk":"ken",1,n);
-        if(!blocked)mentors.after(n,stats)
       }
     }
   }

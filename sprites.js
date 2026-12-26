@@ -109,7 +109,13 @@ function exposeFace(b,o,a,d,L,nx,ny,width) {
     cutLens(b,x,y,tx*len,ty*len,nx*depth,ny*depth);
     b.clip();
     b.globalCompositeOperation="source-atop";
-    b.drawImage(o.tex[1],0,0,o.w,o.h);
+    if(o.t==="training"){
+      const cavity=b.createLinearGradient(x,y,x+nx*depth,y+ny*depth);
+      cavity.addColorStop(0,"#d9e0e6");cavity.addColorStop(.13,"#fafbff");
+      cavity.addColorStop(.18,"#485361");cavity.addColorStop(.72,"#141d2b");
+      cavity.addColorStop(.9,"#858e98");cavity.addColorStop(1,"#fff");
+      b.fillStyle=cavity;b.fill()
+    }else b.drawImage(o.tex[1],0,0,o.w,o.h);
     const sheen=b.createLinearGradient(x,y,x+nx*depth,y+ny*depth);
     sheen.addColorStop(0,"#fff9db64");
     sheen.addColorStop(.16,"#fff7e81a");

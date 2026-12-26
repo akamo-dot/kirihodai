@@ -1,21 +1,5 @@
 "use strict";
-const JOINT = [
-  [0.5, 0.056],
-  [0.315, 0.204],
-  [0.685, 0.204],
-  [0.5, 0.305],
-  [0.18, 0.36],
-  [0.82, 0.36],
-  [0.5, 0.43],
-  [0.125, 0.47],
-  [0.875, 0.47],
-  [0.377, 0.59],
-  [0.623, 0.59],
-  [0.33, 0.732],
-  [0.67, 0.732],
-  [0.28, 0.922],
-  [0.72, 0.922],
-];
+
 // ハの字の両端と判定に同じ一次式を使う。進入方向は問わない。
 function guideWidth(q, along) {
   return q.hw * (1 + (q.flare * along) / q.reach);
@@ -81,140 +65,54 @@ function drawGuide(q) {
   g.restore();
 }
 // ある軸へ射影した順に通れば、経路が交差しない。急な折り返しも避ける。
-function planRoute(count, w, h) {
-  let best,
-    score = -1;
-  for (let run = 0; run < 48; run++) {
-    const pool = JOINT.map(([x, y]) => [x * w, y * h]),
-      pts = [];
-    while (pool.length && pts.length < count) {
-      const p = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
-      if (pts.every((a) => hyp(p[0] - a[0], p[1] - a[1]) > h * 0.165))
-        pts.push(p);
-    }
-    if (pts.length !== count) continue;
-    const theta = rnd(0, TAU),
-      key = (p) => p[0] * Math.cos(theta) + p[1] * Math.sin(theta);
-    pts.sort((a, b) => key(a) - key(b));
-    let turn = 1,
-      span = 0;
-    for (let i = 1; i < count; i++) {
-      const a = pts[i - 1],
-        b = pts[i],
-        c = pts[i + 1],
-        x = a[0] - b[0],
-        y = a[1] - b[1],
-        d = hyp(x, y);
-      span += d;
-      if (c)
-        turn = Math.min(
-          turn,
-          1 -
-            (x * (c[0] - b[0]) + y * (c[1] - b[1])) /
-              (d * hyp(c[0] - b[0], c[1] - b[1])),
-        );
-    }
-    const rank =
-      turn +
-      Math.min(1, span / (h * 0.37 * (count - 1))) +
-      Math.random() * 0.36;
-    if (rank > score) {
-      best = pts;
-      score = rank;
-    }
+// One line, readable in either direction. Extend it just past the actual plastic.
+function planSeam(q) {
+  const {w,h}=q.o;
+  const patterns=[[.42,0],[.33,-.42],[.54,.56],[.72,-.12],[.38,.89],[.59,-.83],[.27,.2],[.48,-.65]];
+  const [height,angle]=patterns[q.n%patterns.length];
+  const a=q.n<3?angle:angle*(q.flip||1)+rnd(-.075,.075);
+  if(q.n%patterns.length===0)q.flip=Math.random()<.5?1:-1;
+  const dx=Math.cos(a),dy=Math.sin(a),x=w/2,y=h*height;
+  let lo=Infinity,hi=-Infinity;
+  for(let d=-Math.ceil(w/dx/2);d<=w/dx/2;d++){
+    if(opaque(q.o,x+d*dx,y+d*dy)){lo=Math.min(lo,d);hi=d}
   }
-  return (
-    best ||
-    [0, 2, 5, 10, 11, 14]
-      .slice(0, count)
-      .map((i) => [w * JOINT[i][0], h * JOINT[i][1]])
-  ).map((p) => ({ p, d: 99, ok: false }));
+  if(!Number.isFinite(lo)){lo=-w*.32;hi=w*.32}
+  q.seam={x,y,dx,dy,lo:lo-9,hi:hi+9,tol:Math.max(12,30-q.n*1.15)};
 }
-function drawPoints(q) {
-  g.save();
-  g.translate(q.x, q.y);
-  g.lineJoin = g.lineCap = "round";
-  const current = q.pts[q.i],
-    next = q.pts[q.i + 1];
-  if (current && next) {
-    const [x, y] = current.p,
-      [u, v] = next.p,
-      d = hyp(u - x, v - y);
-    g.save();
-    g.translate(x, y);
-    g.rotate(Math.atan2(v - y, u - x));
-    const start = q.rad + 6,
-      end = d - q.rad - 6;
-    if (end > start + 5) {
-      g.beginPath();
-      g.moveTo(start, 0);
-      g.lineTo(end - 4, 0);
-      g.strokeStyle = "#101621dd";
-      g.lineWidth = 5;
-      g.stroke();
-      g.strokeStyle = "#82f6ff";
-      g.lineWidth = 2.4;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(end - 10, -5);
-      g.lineTo(end, 0);
-      g.lineTo(end - 10, 5);
-      g.strokeStyle = "#101621";
-      g.lineWidth = 6;
-      g.stroke();
-      g.strokeStyle = "#9cfcff";
-      g.lineWidth = 3;
-      g.stroke();
-    }
-    g.restore();
+function drawPoints(q){
+  const {x,y,dx,dy,lo,hi}=q.seam;
+  g.save();g.translate(q.x+x,q.y+y);g.rotate(Math.atan2(dy,dx));
+  g.beginPath();g.moveTo(lo,0);g.lineTo(hi,0);
+  g.lineCap="round";g.setLineDash([5,10]);
+  g.strokeStyle="#10141eee";g.lineWidth=6;g.stroke();
+  g.strokeStyle="#ffdc5e";g.lineWidth=3.2;g.stroke();g.restore()
+}
+function traceSeam(q,s,x,y){
+  const c=q.seam,u=x-q.x-c.x,v=y-q.y-c.y;
+  const along=u*c.dx+v*c.dy,off=v*c.dx-u*c.dy;
+  const mid=(c.lo+c.hi)/2,half=(c.hi-c.lo)*.34;
+  if(!s.entry){
+    if(Math.abs(off)<=c.tol&&Math.abs(along-mid)>=half&&along>=c.lo-22&&along<=c.hi+22){
+      s.entry={x,y,sign:Math.sign(along-mid),error:Math.abs(off)}
+    }else if(opaque(q.o,x-q.x,y-q.y))s.touched=true;
+    return;
   }
-  for (let i = q.pts.length - 1; i >= 0; i--) {
-    const p = q.pts[i],
-      [x, y] = p.p,
-      active = i === q.i,
-      soon = i === q.i + 1;
-    const r = p.ok
-      ? 8
-      : active
-        ? q.rad
-        : Math.max(13, q.rad * (soon ? 0.89 : 0.78));
-    g.beginPath();
-    g.arc(x, y, r, 0, TAU);
-    g.fillStyle = active ? "#ffcd41" : p.ok ? "#243e40" : "#131925";
-    g.fill();
-    g.strokeStyle = active
-      ? "#2d1904"
-      : soon
-        ? "#75f6ff"
-        : p.ok
-          ? "#77dac6"
-          : "#e5eaf6";
-    g.lineWidth = active || soon ? 2.6 : 1.6;
-    g.stroke();
-    if (p.ok) {
-      g.beginPath();
-      g.moveTo(x - 4, y);
-      g.lineTo(x - 1, y + 3);
-      g.lineTo(x + 4, y - 3);
-      g.strokeStyle = "#a2ffec";
-      g.lineWidth = 2;
-      g.stroke();
-      continue;
-    }
-    if (active) {
-      g.beginPath();
-      g.arc(x, y, r + 4 + (calm ? 0 : 1.2 * Math.sin(t * 6)), 0, TAU);
-      g.lineWidth = 2;
-      g.strokeStyle = "#fff8c0";
-      g.stroke();
-    }
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillStyle = active ? "#201306" : soon ? "#a2fbff" : "#fff";
-    g.font = "900 " + Math.round(r * 1.31) + "px Arial,sans-serif";
-    g.fillText(String(i + 1), x, y + 0.7);
+  const a=s.entry;
+  a.error=Math.max(a.error,Math.abs(off));
+  if((along-mid)*a.sign>-half)return;
+  if(a.error>c.tol)return missTrial("点線から外れた");
+  const length=hyp(x-a.x,y-a.y),dx=(x-a.x)/length,dy=(y-a.y)/length;
+  const cut={x:a.x-q.x,y:a.y-q.y,dx,dy};
+  q.bits=chop(q.o,q.x,q.y,[cut],false);
+  for(const b of q.bits){
+    const d=(b.c[1]-cut.y)*dx-(b.c[0]-cut.x)*dy>0?1:-1;
+    b.vx=-dy*d*136+dx*54;b.vy=dx*d*165-94;b.w=d*.96
   }
-  g.restore();
+  marks.push({x:q.x+c.x+mid*c.dx,y:q.y+c.y+mid*c.dy,dx,dy,l:(c.hi-c.lo)/2+12,t:0});
+  feedback.emit("cut",gear.id,dx,dy);
+  kind=1;slash(5,"hard");nz("bandpass",1650,395,3,.085,.32);
+  hitTrial(a.error<=c.tol*.34)
 }
 /* ---------- 刹那：「斬れ！」が出てから、巻藁を斬り抜くまでの時間 ---------- */
 function ready() {
@@ -498,13 +396,7 @@ function trial() {
     say("千切り", "端から薄く。同じ所を二度切るな", 1.6);
   } else {
     X = { n: 0, phase: "next", t: 0.3, good: 0 };
-    say(
-      mode === "spot" ? "指定斬り" : "急所斬り",
-      mode === "spot"
-        ? "水色の線の間をひと太刀で"
-        : "黄色の番号から順に、指を離さずなぞる",
-      1.5,
-    );
+    if(mode==="spot")say("指定斬り","水色の線の間をひと太刀で",1.5);
   }
 }
 const SPOTS = [
@@ -517,6 +409,7 @@ const SPOTS = [
 ];
 function nextTarget() {
   arrivalSound();
+  if(mode==="point")say("","");
   const q = X;
   for (const b of q.bits || []) recycle(b);
   q.t = 0;
@@ -555,15 +448,11 @@ function nextTarget() {
     const ratio = KIND.training[1] / KIND.training[0],
       h = Math.min(H * 0.66, W * 0.84 * ratio, GY - 162),
       w = h / ratio;
-    q.o = tobj("training", w, h, ["#b97a46", "#fbd094"]);
+    q.o = tobj("training", w, h, ["#edefef", "#afbccc"]);
     q.x = (W - w) / 2;
     q.y = GY - h - 8;
-    const k = Math.min(6, 2 + Math.floor(q.n / 3)),
-      l = planRoute(k, w, h);
-    q.pts = l;
-    q.i = 0;
-    q.rad = Math.max(13, 25 - q.n * 0.7);
-    q.lim = Math.max(1.9, 3.6 - q.n * 0.09) + l.length * 0.35;
+    planSeam(q);
+    q.lim=Math.max(1.55,4.2-q.n*.14);
   }
 }
 function missTrial(m) {
@@ -594,7 +483,8 @@ function hitTrial(best) {
   if (best) {
     q.good++;
     life = Math.min(3, life + 1);
-    say("会心", "失敗を1回ゆるす", 0.75);
+    if(mode==="point"){say("会心","",.48);$("msg").style.top="19%"}
+    else say("会心", "失敗を1回ゆるす", 0.75);
     ring = 0.001;
     rx = W / 2;
     ry = H * 0.5;
@@ -755,7 +645,7 @@ function trialMove(x, y) {
   if (!q) return;
   if (!stroke) {
     stroke = { l: [x, y], in: null };
-    if (mode === "point") stroke.path = [];
+
   }
   const L = stroke.l,
     d = hyp(x - L[0], y - L[1]),
@@ -821,68 +711,7 @@ function trialPt(x, y) {
     }
     return;
   }
-  const P = q.pts[q.i];
-  if (q.i && q.pts[q.i - 1]) {
-    const a = q.pts[q.i - 1];
-    a.d = Math.min(a.d, hyp(x - q.x - a.p[0], y - q.y - a.p[1]));
-  }
-  if (!P) return;
-  const d = hyp(x - q.x - P.p[0], y - q.y - P.p[1]);
-  if (d < q.rad) {
-    P.d = d;
-    P.ok = true;
-    s.any = true;
-    q.i++;
-    kind = 1;
-    slash(4, "hard");
-    nz("bandpass", 1060, 470, 4, 0.072, 0.52);
-    osc("sine", 364, 159, 0.102, 0.16);
-    feedback.emit("cut", gear.id, x-s.l[0], y-s.l[1]);
-    for (let i = 0; i < 4; i++)
-      fx.push({
-        x,
-        y,
-        vx: rnd(-220, 220),
-        vy: rnd(-240, 60),
-        g: 700,
-        l: rnd(0.2, 0.5),
-        r: rnd(1.5, 3.5),
-        c: i % 2 ? "#fff" : "#ffd84d",
-      });
-    if (q.i === q.pts.length) q.last = 0.05;
-  }
-}
-function pierce() {
-  const q = X,
-    c = [];
-  for (let i = 1; i < q.pts.length; i++) {
-    const a = q.pts[i - 1].p,
-      b = q.pts[i].p,
-      L = hyp(b[0] - a[0], b[1] - a[1]);
-    c.push({ x: a[0], y: a[1], dx: (b[0] - a[0]) / L, dy: (b[1] - a[1]) / L });
-    marks.push({
-      x: q.x + (a[0] + b[0]) / 2,
-      y: q.y + (a[1] + b[1]) / 2,
-      dx: c[i - 1].dx,
-      dy: c[i - 1].dy,
-      l: L * 0.5 + 14,
-      t: 0,
-    });
-  }
-  q.bits = chop(q.o, q.x, q.y, c, false);
-  for (const b of q.bits) {
-    const dx = b.x - W / 2,
-      dy = b.y - (q.y + q.o.h / 2),
-      d = hyp(dx, dy) || 1;
-    b.vx = (dx / d) * rnd(90, 260);
-    b.vy = (dy / d) * rnd(90, 220) - 150;
-    b.w = rnd(-2, 2);
-  }
-  spray([q.x, q.y + q.o.h * 0.4], [q.x + q.o.w, q.y + q.o.h * 0.5]);
-  nz("bandpass", 3600, 680, 1.4, 0.12, 0.72);
-  osc("triangle", 267, 84, 0.21, 0.34);
-  nz("bandpass", 1240, 342, 4, 0.16, 0.47, 0.055);
-  hitTrial(q.pts.every((p) => p.d < 7));
+  traceSeam(q,s,x,y);
 }
 function spray(a, b) {
   for (let i = 0; i < 26; i++) {
@@ -905,10 +734,9 @@ function trialUp() {
   if (
     mode === "point" &&
     q?.phase === "go" &&
-    stroke?.any &&
-    q.i < q.pts.length
+    (stroke?.entry||stroke?.touched)
   )
-    missTrial("途切れた");
+    missTrial("点線の端から端まで");
 }
 function closeTrial(v) {
   if(["sen","spot"].includes(mode))pathA.record("trials",1,0);
@@ -938,13 +766,7 @@ function trialStep(dt) {
     q.t -= dt * 2;
     if (q.t <= 0) nextTarget();
   } else if (q.phase === "go") {
-    if (q.last) {
-      q.last -= dt;
-      if (q.last <= 0) {
-        q.last = 0;
-        pierce();
-      }
-    } else if (q.t >= q.lim) missTrial("時間切れ");
+    if (q.t >= q.lim) missTrial("時間切れ");
   } else if (q.phase === "cut") {
     for (const b of q.bits) {
       b.vy += 900 * dt;

@@ -451,7 +451,7 @@ function render() {
     state === "trial" &&
     mode === "point" &&
     !X.done &&
-    (X.phase === "go" || X.phase === "miss")
+    X.phase === "go"
   )
     drawPoints(X);
   g.restore();

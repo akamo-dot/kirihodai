@@ -683,22 +683,18 @@
     },
     {
       "id": "training",
-      "name": "訓練用の木製ロボ",
+      "name": "店舗用マネキン",
       "w": 140,
       "h": 245,
-      "sound": "wood",
+      "sound": "hard",
       "group": "急所斬り",
       "juice": [
-        "#f9d894",
-        "#b87941"
+        "#efefee",
+        "#8c9dae"
       ],
       "giant": false,
-      "out": "art/training_out.webp",
-      "in": "art/training_in.webp",
-      "sourceSize": [
-        560,
-        980
-      ]
+      "out": "art/mannequin.webp",
+      "in": "art/mannequin.webp"
     },
     {
       "id": "bomb",
