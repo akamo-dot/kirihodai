@@ -84,26 +84,14 @@ function makeDesk(target, images, host) {
         c.height = Math.ceil(h * k);
         const b = c.getContext("2d");
         b.scale(k, k);
-        b.drawImage(images[key==="off"?o.out:o[key]], 0, 0, w, h);
-        if (key !== "in") {
-          if(key==="off"){ b.fillStyle=o.labels?"#080d14":"#090c11bc"; b.fillRect(2,2,w-4,h-7) }
-          if (o.labels) {
-            const [mail, due, ...notes] = o.labels;
-            if (key === "out") {
-              b.fillStyle="#09253dcb";b.beginPath();b.roundRect(8,9,74,20,4);b.fill();
-              T(b, mail, 15, 22, 10, "#f3fcff");
-              b.fillStyle="#f7fafdf2";b.beginPath();b.roundRect(62,45,74,25,4);b.fill();
-              T(b, due, 99, 62, 13, "#a01e18", "center");
-            }
-            [19,45,126].forEach((x,i)=>{b.fillStyle=["#f4e797","#a0dcc8","#ffbc9c"][i];b.fillRect(x-11,77,22,18)});
-            notes.forEach((v, i) =>
-              T(b, v, [19, 45, 126][i], 89, 7, "#291a11", "center"),
-            );
-          }
-          if (o.label)
-            o.wet
-              ? T(b, o.label, 10.5, 19, 7, "#fff", "center")
-              : T(b, o.label, 6, 10, 8, "#fff");
+        const img=images[key==="off"?o.out:o[key]];
+        const drawH=o.n==="stand"&&key!=="in"?w*img.height/img.width:h;
+        b.drawImage(img,0,0,w,drawH);
+        if(key==="off"){
+          b.globalCompositeOperation="source-atop";
+          b.fillStyle=o.n==="monitor"?"#080d14f7":"#090c11af";
+          if(o.n==="monitor")b.fillRect(4,4,w-8,h*.77);
+          else b.fillRect(0,0,w,h);
         }
         return c;
       }
@@ -546,7 +534,7 @@ function makeDesk(target, images, host) {
           r: rnd(0, 6),
           w: rnd(-12, 12),
           l: 99,
-          c: pick(["#f8fafc", "#dfe5ee", "#f8fafc", "#e2453c"]),
+          c: pick(["#20222a", "#2b2d35", "#373c41", "#181920"]),
         });
       }
     if (o.paper || m === "paper")
@@ -1222,25 +1210,29 @@ function makeDesk(target, images, host) {
           ? 0.14
           : 0.3 + 0.7 * Math.abs(Math.cos(t * 2.1 + f.s));
         g.scale(1, sy);
-        g.fillStyle = "#fdfbf2";
-        g.fillRect(-f.z * 0.4, -f.z * 0.5, f.z * 0.8, f.z);
-        g.fillStyle = "#9fb0c8";
-        for (let i = 0; i < 4; i++)
-          g.fillRect(
-            -f.z * 0.28,
-            -f.z * 0.32 + i * f.z * 0.18,
-            f.z * (i % 2 ? 0.4 : 0.56),
-            f.z * 0.05,
-          );
+        // The sheet bends along its long axis as it flutters.
+        g.scale(f.z, f.z);
+        const fold=f.rest?0.02:.12*Math.sin(t*5+f.s);
+        g.transform(1,fold,.08,1,0,0);
+        g.fillStyle=lin(g,-.37,-.4,.4,.46,"#bfcbe0","#fffaf1","#c1bdba","#f6eddf");
+        g.beginPath();
+        g.moveTo(-.36,-.49);g.quadraticCurveTo(0,-.5+fold,.37,-.5);
+        g.lineTo(.36,.49);g.quadraticCurveTo(0,.5+fold,-.36,.5);
+        g.closePath();g.fill();
+        g.fillStyle="#2c4359b0";g.fillRect(-.28,-.34,.31,.052);
+        for(let i=0;i<11;i++){
+          const y=-.21+i*.052;
+          g.fillRect(-.28,y,i%4===3?.29:.55,.014);
+        }
         g.restore();
       } else if (f.k === "key") {
         g.save();
         g.translate(f.x, f.y);
         g.rotate(f.r);
-        g.fillStyle = "#8f98aa";
+        g.fillStyle = "#595e65";
         g.fillRect(-3.5, -2.6, 7, 6.2);
         g.fillStyle = f.c;
-        g.fillRect(-3, -3, 6, 5);
+        g.fillRect(-3, -3, 6, 5);g.fillStyle="#e4e0da";g.fillRect(-1.5,-2,1.2,.6);
         g.restore();
       } else if (f.k === "chip") {
         g.save();
@@ -1365,15 +1357,18 @@ function makeDesk(target, images, host) {
     b.fillStyle = lin(b, 0, 0, 0, FY, "#0a0b12", "#171b29");
     b.fillRect(-40, -40, W + 80, H + 80);
     const im = images[target.background],
-      bw = Math.max(W + 80, ((FY + 40) * im.width) / (im.height * 0.778)),
+      bw = Math.max(W + 80, ((FY + 40) * im.width) / (im.height * .804), ((H-FY+40)*im.width)/(im.height*.196)),
       bh = (bw * im.height) / im.width;
-    b.drawImage(im, CX - bw / 2, FY - 0.778 * bh, bw, bh);
+    b.drawImage(im, CX - bw / 2, FY - .804 * bh, bw, bh);
     b.fillStyle = "rgba(6,8,15,.31)";
     b.fillRect(-40, -40, W + 80, H + 80);
     b.fillStyle = "rgba(0,0,0,.6)";
     b.beginPath();
-    b.ellipse(CX, FY + 3, 185, 9, 0, 0, TAU);
-    b.fill();
+    const shadow=b.createRadialGradient(0,0,0,0,0,1);
+    shadow.addColorStop(0,"#000000d9");shadow.addColorStop(1,"#00000000");
+    for(const [dx,w,h] of [[0,220,26],[-164,32,6],[123,83,7]]){
+      b.save();b.translate(CX+dx,FY);b.scale(w,h);b.fillStyle=shadow;b.fillRect(-1,-1,2,2);b.restore();
+    }
     const mk = (f) => {
       const c = document.createElement("canvas");
       c.width = c.height = 128;

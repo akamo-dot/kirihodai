@@ -430,3 +430,18 @@
     font-size: 11px;
   }
 }
+
+#menu #homeMaster, #armory #gearMaster, #picker #stageMaster {
+  z-index: 8; min-height:44px; padding:0 13px; border-radius:10px;
+  border:1px solid #dbbb7b; color:#ffe5aa; background:#221e19;
+  font:700 13px/1 sans-serif; touch-action:manipulation;
+}
+#menu #homeMaster[aria-pressed=true], #armory #gearMaster[aria-pressed=true], #picker #stageMaster[aria-pressed=true]{
+  background:#ffda85; color:#231a0a;
+}
+#picker #stageMaster{position:absolute;top:calc(var(--t) + 10px);right:calc(var(--r) + 10px)}
+#armory #gearMaster{display:block;margin:8px auto 0}
+#armory .allItems #weapons .tile{--card-height:clamp(92px,calc(28dvh - 55px),182px)}
+@media(max-height:540px){#armory .allItems #weapons{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#picker:has(#tune:not([hidden])) #stageMaster{top:auto;bottom:8px}

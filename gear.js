@@ -205,6 +205,7 @@ const gear = (() => {
             : o.access === "free"
               ? "無料"
               : "マスター";
+      if (!onUse && o.practice) status.textContent = "試し斬りへ";
       b.append(picture(o), name, status);
       b.onclick = () => {
         audio();
@@ -243,7 +244,7 @@ const gear = (() => {
     blades.stop();
     const choices = cb
       ? [...list.filter((o) => o.practice), ...list.filter((o) => !o.practice)]
-      : list.filter((o) => !o.practice);
+      : unlocked ? list : list.filter((o) => !o.practice);
     $("armory").classList.toggle("training", !!cb);
     $("armory").querySelector("h2").textContent = cb
       ? "武器を選ぶ"
@@ -256,6 +257,7 @@ const gear = (() => {
         if (!b.practice) use(b);
         $("armory").close();
         if (onUse) onUse(b);
+        else if (b.practice) $("maki").click();
         else preview(b.id);
       },
       cb ? practiceItem || equipped : equipped,
@@ -263,7 +265,7 @@ const gear = (() => {
     $("gearLabel").textContent = unlocked
       ? "マスター・全解除"
       : "左右にスワイプして選択";
-    $("armory").showModal();
+    if (!$("armory").open) $("armory").showModal();
     const rail = $("weapons"),
       current = rail.querySelector(".chosen");
     rail.scrollLeft = current.offsetLeft - rail.offsetLeft;
@@ -290,6 +292,7 @@ const gear = (() => {
     const switches = dev
       ? [$("homeMaster"), $("masterSwitch")]
       : [$("homeMaster")];
+    switches.push($("stageMaster"), $("gearMaster"));
     const setMaster = (enabled) => {
       unlocked = enabled;
       for (const button of switches) {
@@ -297,8 +300,8 @@ const gear = (() => {
         button.textContent =
           button.id === "homeMaster"
             ? unlocked
-              ? "マスター 入"
-              : "マスターモード"
+              ? "マスター 入・全解除"
+              : "マスターモード　切"
             : "マスター " + (unlocked ? "入" : "切");
         button.disabled = false;
       }
@@ -308,16 +311,21 @@ const gear = (() => {
         ? "調整・全解除"
         : "調整";
     };
+    let initial=false;
     try {
-      setMaster(sessionStorage.getItem("kirihodai.master") === "on");
+      initial=(localStorage.getItem("kirihodai.master") ?? sessionStorage.getItem("kirihodai.master"))==="on";
     } catch {}
+    setMaster(initial);
     for (const button of switches)
       button.onclick = () => {
         setMaster(!unlocked);
         try {
-          sessionStorage.setItem("kirihodai.master", unlocked ? "on" : "off");
+          localStorage.setItem("kirihodai.master",unlocked?"on":"off");
         } catch {}
-        matGame.refresh();
+        if ($("armory").open) {
+          if (!$("picker").hidden && matGame.active) matGame.refresh();
+          choose(onUse);
+        } else matGame.refresh();
       };
   }
   return {

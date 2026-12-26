@@ -784,10 +784,10 @@ function iceMark(s, h) {
   if (s.hits.length < 500) s.hits.push(h);
 }
 const materials = {};
-for (const name of ["carbon","glacier","flame","vapor"]) {
+for (const name of ["carbon","glacier","flame","vapor","rime","splinter","front","tongue","freeze","blaze","reedIce","reedFire"]) {
   const im = new Image();
   im.onload = () => {
-    if (name==="carbon" || name==="glacier") { materials[name]=im; return; }
+    if (!["flame","vapor","front","tongue"].includes(name)) { materials[name]=im; return; }
     const c=mk(384,384), b=c.getContext("2d");
     b.drawImage(im,0,0,384,384);
     b.globalCompositeOperation="destination-in";
@@ -831,8 +831,11 @@ function elementalTrace(s,g){
     const fade=fall?Math.max(0,1-s.age*1.2):Math.min(1,s.age*5);
     const b=s.bounds;
     if(!b)return g.restore();
+    const radiance=g.createRadialGradient(s.W/2,b.t+b.h*.34,0,s.W/2,b.t+b.h*.34,265);
+    radiance.addColorStop(0,"#ff661935");radiance.addColorStop(1,"#ff330000");
+    g.globalAlpha=fade*(.86+.13*Math.sin(39*t));g.fillStyle=radiance;g.fillRect(0,b.t-260,s.W,b.h+520);
     if(haze)for(let i=0;i<4;i++){
-      g.globalAlpha=.36*clamp(fall?2.5-s.age:fade,0,1);
+      g.globalAlpha=.22*clamp(fall?2.5-s.age:fade,0,1);
       g.drawImage(haze,b.l+b.w*(i+.5)/4-110+26*Math.sin(t+i),b.t-215-40*Math.sin(2*t+i)+(fall?s.age*58:0),220,326)
     }
     if(fire && fade>0)for(let i=0;i<13;i++){
@@ -842,10 +845,11 @@ function elementalTrace(s,g){
       const height=(134+42*Math.sin(phase)+i%3*41)*power;
       g.save();g.translate(h.x,h.y+(fall?Math.min(s.floor-h.y,660*s.age*s.age):0));
       g.scale(i%2?1:-1,1);
-      g.globalAlpha=.78*power;
+      g.globalAlpha=power*(fall?.64:s.desk?.31:.4);
+      const flame=i%3===0?materials.front:i%3===1?materials.tongue:fire;
       const width=75+44*Math.sin(i*17)**2;
       g.transform(1,.19*Math.sin(i*24+t),.15*Math.sin(phase),1,0,0);
-      g.drawImage(fire,-width/2,-height*.88,width,height);
+      g.drawImage(flame||fire,-width/2,-height*.88,width,height);
       g.restore();
     }
   }
@@ -856,7 +860,10 @@ function elementalTrace(s,g){
       const x=a.x+Math.sin(i*39)*age*(hot?56:282),y=a.y-age*(hot?245:248)*(.64+.55*Math.sin(i*75))+(hot?0:585*age*age);
       g.globalAlpha=clamp((1-age)*(fall&&hot?1-s.age*.64:1),0,1);
       g.fillStyle=hot?i%3?"#ff6b0d":"#ffe680":"#d8faff";
-      if(y<s.floor)g.fillRect(x,y,1.35,1+i%4);
+      if(y>=s.floor)continue;
+      if(!hot&&materials.splinter){
+        const d=3+i%12;g.drawImage(materials.splinter,x,y,d,d);
+      }else g.fillRect(x,y,.75+i%2,1+i%3);
     }
   }
   g.restore();
@@ -897,14 +904,26 @@ function frost(s) {
   const { l, t, w, h } = boxOf(s.layers.flatMap((o) => o.P)),
     k = clamp(s.scale, 1, 1.65);
   const x = l - 24,
-    y = t - 24,
-    c = mk((w + 48) * k, (h + 48) * k),
+    y = t - 76,
+    c = mk((w + 48) * k, (h + 100) * k),
     g = c.getContext("2d");
   g.setTransform(k, 0, 0, k, -x * k, -y * k);
   for (const o of s.layers) paintLayer(g, o);
   g.globalCompositeOperation = "source-atop";
   const hot=s.mode==="fire", texture=materials[hot?"carbon":"glacier"];
   s.bounds={l,t,w,h};
+  const plate=materials[s.desk?(hot?"blaze":"freeze"):(hot?"reedFire":"reedIce")];
+  if(plate) {
+    g.globalCompositeOperation="source-over";
+    if(s.desk){
+      g.clearRect(x,y,w+48,h+100);
+      g.drawImage(plate,l,t-185*w/1254,w,w);
+    }else{
+      g.globalCompositeOperation="source-atop";
+      g.drawImage(plate,l-1,t-22,w+2,h+44);
+    }
+    g.globalCompositeOperation="source-atop";
+  }else{
   g.fillStyle=hot?"#130e09d6":"#85d5f977";
   g.fillRect(x,y,w+48,h+48);
   const d=Math.max(w,h)+48;
@@ -913,15 +932,29 @@ function frost(s) {
     g.drawImage(texture,x,y,d,d);
     g.globalAlpha=1;
   }
+  }
   if(!hot){
+    if(materials.rime){
+      g.globalCompositeOperation="source-atop";
+      g.globalAlpha=.12;
+      for (const line of s.lines.slice(0,6)){
+        const a=line[0],b=line.at(-1);
+        g.save();
+        g.translate((a.x+b.x)*.5,(a.y+b.y)*.5);
+        g.rotate(Math.atan2(b.y-a.y,b.x-a.x)-Math.PI*.25);
+        g.drawImage(materials.rime,-58,-58,116,116);g.restore();
+      }
+      g.globalCompositeOperation="source-atop";
+      g.globalAlpha=1;
+    }
     // Refract light along short branching fissures seeded on the actual cuts.
-    for(let i=0;i<52;i++){
+    for(let i=0;i<24;i++){
       let {x:X,y:Y}=s.hits[i%s.hits.length],a=i*2.4;
       g.beginPath();g.moveTo(X,Y);
       for(let j=0;j<6;j++){
         a+=rnd(-.7,.7);X+=9*Math.cos(a);Y+=9*Math.sin(a);g.lineTo(X,Y);
       }
-      g.lineWidth=.35+i%3*.24;g.strokeStyle="#ebffffaa";g.stroke();
+      g.lineWidth=.35+i%3*.24;g.strokeStyle="#ebffff70";g.stroke();
     }
   }
   s.frozen = { c, k, x, y };
@@ -953,8 +986,15 @@ function showIce(s, g) {
       if(s.mode==="fire"){
         const size=clamp(1.27-s.age*(.87+.18*Math.cos(q.spin)),0,1);
         g.scale(size,size);
-      }else g.globalAlpha=.83+.15*Math.cos(q.a*2);
+      }else g.globalAlpha=.76+.19*Math.cos(q.a*2);
       g.drawImage(q.c, q.ox, q.oy, q.c.width / q.k, q.c.height / q.k);
+      if(s.mode==="ice"){
+        const reflection=Math.max(0,Math.cos(q.a*3+q.spin))**12;
+        if(reflection>.08){
+          g.globalCompositeOperation="screen";g.globalAlpha=reflection*.73;
+          g.drawImage(q.c,q.ox,q.oy,q.c.width/q.k,q.c.height/q.k);
+        }
+      }
       g.restore();
     }
     return;
@@ -1037,27 +1077,45 @@ function fractureIce(s) {
   s.shards = polys.map((P) => {
     const [x, y] = cen(P),
       b = boxOf(P),
-      k = 1.25,
+      k = Math.min(2,s.scale),
       c = mk((b.w + 8) * k, (b.h + 8) * k),
       g = c.getContext("2d");
     const left = b.l - 4,
       top = b.t - 4;
     g.setTransform(k, 0, 0, k, -left * k, -top * k);
-    polygon(g, P);
     const hot=s.mode==="fire";
+    // Irregular chips along each edge, baked once into the shard.
+    const jagged=[];
+    for(let i=0;i<P.length;i++){
+      const a=P[i],b=P[(i+1)%P.length],dx=b[0]-a[0],dy=b[1]-a[1],d=hyp(dx,dy);
+      jagged.push(a);
+      for(let u=4;u<d-2;u+=rnd(2,7)){
+        const n=rnd(-1.2,1.6);
+        jagged.push([a[0]+(u*dx-dy*n)/d,a[1]+(u*dy+dx*n)/d]);
+      }
+    }
+    polygon(g,jagged);
     const rim=g.createLinearGradient(b.l,b.t,b.r,b.b);
     rim.addColorStop(0,hot?"#de4308":"#d3fcff");
     rim.addColorStop(.43,hot?"#200d04":"#3385a0");
     rim.addColorStop(.8,hot?"#0d0c0e":"#0b344b");
     rim.addColorStop(1,hot?"#a8310a":"#96ebff");
-    g.strokeStyle=rim;g.lineWidth=hot?1:2.1;g.stroke();
+    g.strokeStyle=rim;g.lineWidth=hot?.45:1.1;g.stroke();
     g.clip();
     paintLayer(g,s.frozen);
     if(!hot){
+      g.fillStyle="#09213760";g.fill();
+      if(materials.splinter){
+        g.save();g.globalCompositeOperation="screen";
+        g.globalAlpha=rnd(.62,1);
+        g.translate(x,y);g.rotate(rnd(-.6,.6));g.scale(Math.random()<.5?-1:1,1);
+        g.drawImage(materials.splinter,-b.w*.55,-b.h*.55,b.w*1.1,b.h*1.1);
+        g.restore();
+      }
       const glint=g.createLinearGradient(b.l,b.b,b.r,b.t);
       glint.addColorStop(0,"#00182c70");glint.addColorStop(.63,"#a3ebff14");glint.addColorStop(1,"#efffffaa");
       g.fillStyle=glint;g.fill();
-      g.strokeStyle="#d9ffff80";g.lineWidth=.6;g.stroke();
+      g.strokeStyle="#d9ffff50";g.lineWidth=.4;g.stroke();
     }
     return {
       x,
