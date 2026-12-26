@@ -111,11 +111,14 @@ function drawPoints(q){
 }
 function targetStroke(q,s,x,y){
   if(!s.origin){s.origin=[x,y];s.near=q.targets.map(()=>Infinity);s.travel=0}
-  s.travel+=hyp(x-(s.prevX??x),y-(s.prevY??y));s.prevX=x;s.prevY=y;
+  const ax=s.prevX??x,ay=s.prevY??y,dx=x-ax,dy=y-ay,len2=dx*dx+dy*dy;
+  s.travel+=Math.sqrt(len2);s.prevX=x;s.prevY=y;
   for(let i=0;i<q.targets.length;i++){
     const a=q.targets[i];
     if(a.hit)continue;
-    const d=hyp(x-q.x-a.x,y-q.y-a.y);
+    const px=q.x+a.x-ax,py=q.y+a.y-ay;
+    const u=len2?clamp((px*dx+py*dy)/len2,0,1):0;
+    const d=hyp(px-u*dx,py-u*dy);
     if(d<=q.radius&&s.near[i]>q.radius){
       slash(4,"hard");feedback.emit("cut",gear.id,x-s.origin[0],y-s.origin[1]);
     }
