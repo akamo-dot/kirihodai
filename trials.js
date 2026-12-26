@@ -88,11 +88,18 @@ function planTargets(q){
     return {x,y,hit:false}
   });
   q.radius=Math.max(17,Math.min(h*.046,25)-Math.min(6,q.n*.55));
-  q.cuts=[];q.attempts=0;
+  q.cuts=[];q.attempts=0;q.tip=null;
 }
 function drawPoints(q){
   g.save();g.translate(q.x,q.y);
-  for(const a of q.targets){
+  for(const [i,a] of q.targets.entries()){
+    const cut=a.cut||stroke?.near?.[i];
+    if(cut?.lit){
+      const {x,y,dx,dy}=cut,l=q.radius+9;
+      beam(x-dx*l,y-dy*l,x+dx*l,y+dy*l,5,"#112842");
+      beam(x-dx*l,y-dy*l,x+dx*l,y+dy*l,2.6,"#a0fbff");
+      continue
+    }
     if(a.hit)continue;
     const r=q.radius,pulse=calm?1:1+.075*Math.sin(t*5);
     g.save();g.translate(a.x,a.y);
@@ -110,47 +117,57 @@ function drawPoints(q){
   g.restore()
 }
 function targetStroke(q,s,x,y){
-  if(!s.origin){s.origin=[x,y];s.near=q.targets.map(()=>Infinity);s.travel=0}
-  const ax=s.prevX??x,ay=s.prevY??y,dx=x-ax,dy=y-ay,len2=dx*dx+dy*dy;
-  s.travel+=Math.sqrt(len2);s.prevX=x;s.prevY=y;
+  if(s.finished)return;
+  if(!s.near){s.near=[];s.travel=0}
+  const ax=s.prevX??x,ay=s.prevY??y,dx=x-ax,dy=y-ay,len=hyp(dx,dy);
+  s.prevX=x;s.prevY=y;
+  if(!len)return;
+  s.travel+=len;
+  q.tip={x,y,angle:Math.atan2(dy,dx),time:t};
+  let clear=true;
   for(let i=0;i<q.targets.length;i++){
     const a=q.targets[i];
     if(a.hit)continue;
     const px=q.x+a.x-ax,py=q.y+a.y-ay;
-    const u=len2?clamp((px*dx+py*dy)/len2,0,1):0;
+    const u=clamp((px*dx+py*dy)/(len*len),0,1);
     const d=hyp(px-u*dx,py-u*dy);
-    if(d<=q.radius&&s.near[i]>q.radius){
-      slash(4,"hard");feedback.emit("cut",gear.id,x-s.origin[0],y-s.origin[1]);
+    let best=s.near[i];
+    if(d<=q.radius+2&&(!best||d<best.error)){
+      best=s.near[i]={error:d,x:ax+dx*u-q.x,y:ay+dy*u-q.y,dx:dx/len,dy:dy/len,lit:best?.lit};
     }
-    s.near[i]=Math.min(s.near[i],d)
+    if(best&&!best.lit&&s.travel>=7){
+      best.lit=true;
+      slash();feedback.emit("cut",gear.id,best.dx,best.dy);
+      marks.push({x:q.x+best.x,y:q.y+best.y,dx:best.dx,dy:best.dy,l:q.radius+30,t:0});
+    }
+    if(!best?.lit||hyp(px-dx,py-dy)<q.radius+4)clear=false
   }
+  if(clear)finishTargets(q,s)
 }
-// A single swipe is scored on the part actually traversed, not its infinite extension.
+// Use the same closest finger segment for contact, scoring and the actual cut.
 function finishTargets(q,s){
-  if(!s?.origin||s.travel<18)return;
-  const [x,y]=s.origin,[u,v]=s.l,L=hyp(u-x,v-y),dx=(u-x)/(L||1),dy=(v-y)/(L||1);
-  let count=0,points=0;
-  q.attempts++;q.swings++;
-  for(let i=0;i<q.targets.length;i++){
-    const a=q.targets[i];
-    if(a.hit||s.near[i]>q.radius||L<18)continue;
-    const px=q.x+a.x-x,py=q.y+a.y-y,k=clamp(px*dx+py*dy,0,L);
-    const error=Math.max(s.near[i],hyp(px-k*dx,py-k*dy));
-    if(error>q.radius)continue;
-    const accuracy=clamp(1-error/q.radius,0,1);
-    points+=Math.round(20+80*accuracy);q.precision+=accuracy;
-    count++;q.hits++;a.hit=true;
-  }
-  q.t=0;
-  if(!count){
+  if(!s?.near||s.finished||s.travel<7)return;
+  s.finished=true;
+  const hits=q.targets.map((a,i)=>a.hit?null:s.near[i]).filter(b=>b?.lit);
+  if(!hits.length&&s.travel<18)return;
+  q.attempts++;q.swings++;q.t=0;
+  if(!hits.length){
     life--;clangT();q.note="ミス　残り"+life+"回";
     if(!life){q.over=true;q.phase="miss"}
     return
   }
-
-  const cut={x:x-q.x,y:y-q.y,dx,dy};
-  q.cuts.push(cut);
-  marks.push({x:(x+u)/2,y:(y+v)/2,dx,dy,l:L/2+7,t:0});
+  let points=0;
+  for(let i=0;i<q.targets.length;i++){
+    const a=q.targets[i],cut=s.near[i];
+    if(a.hit||!cut?.lit)continue;
+    const accuracy=clamp(1-cut.error/q.radius,0,1);
+    points+=Math.round(20+80*accuracy);q.precision+=accuracy;
+    q.hits++;a.hit=true;a.cut=cut;
+    // Merge collinear contacts so one straight swipe makes one clean surface.
+    if(!q.cuts.some(c=>Math.abs(c.dx*cut.dy-c.dy*cut.dx)<.045&&
+        Math.abs((cut.x-c.x)*c.dy-(cut.y-c.y)*c.dx)<3))q.cuts.push(cut)
+  }
+  const count=hits.length,{dx,dy}=hits[count-1];
   brand.hit(q.o.t);pathA.record("practice");
   const clear=q.targets.every(a=>a.hit);
   const bonus=clear?Math.round(50*q.targets.length/q.attempts):0;
@@ -464,6 +481,7 @@ function nextTarget() {
   const q = X;
   for (const b of q.bits || []) recycle(b);
   q.t = 0;
+  if(mode==="point")q.note="";
   q.phase = "go";
   q.holes = null;
   q.bits = null;
@@ -692,6 +710,11 @@ function senEnd() {
 function trialMove(x, y) {
   const q = X;
   if (!q) return;
+  if(mode==="point"&&q.phase==="cut"&&q.tip&&stroke?.finished){
+    const dx=x-q.tip.x,dy=y-q.tip.y;
+    if(hyp(dx,dy)>1)q.tip={x,y,angle:Math.atan2(dy,dx),time:t};
+    return
+  }
   if (!stroke) {
     stroke = { l: [x, y], in: null };
 
@@ -701,6 +724,7 @@ function trialMove(x, y) {
     n = Math.max(1, Math.ceil(d / 4));
   for (let i = 1; i <= n && stroke; i++)
     trialPt(L[0] + ((x - L[0]) * i) / n, L[1] + ((y - L[1]) * i) / n);
+  if(mode==="point"&&stroke?.finished&&q.tip){q.tip.x=x;q.tip.y=y}
   if (stroke) stroke.l = [x, y];
 }
 function trialPt(x, y) {
@@ -815,7 +839,7 @@ function trialStep(dt) {
       b.y += b.vy * dt;
       b.r += b.w * dt;
     }
-    if (q.t > 0.62) nextTarget();
+    if (q.t > 0.62 && (mode!=="point"||!inp.on)) nextTarget();
   } else if (q.phase === "miss" && q.t > 0.7 && !q.done) {
     if (q.over) closeTrial(mode==="point"?q.total:q.n);
     else nextTarget();

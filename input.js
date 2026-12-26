@@ -135,6 +135,7 @@ cv.addEventListener("pointerdown", (e) => {
   } catch {}
   trail = [];
   stroke = null;
+  if(state==="trial"&&mode==="point"&&X)X.tip=null;
   hold++;
   holdN = 0;
   if (Z) Z.last = Z.in = null;
@@ -159,7 +160,7 @@ const up = (e) => {
   inp.id = null;
   if (state === "over") return;
   if (state === "trial") {
-    if(mode==="point"&&stroke&&e.type==="pointerup")trialMove(...toW(e));
+    if(mode==="point"&&stroke&&e.type==="pointerup")move(e);
     trialUp();
     stroke = null;
     return;

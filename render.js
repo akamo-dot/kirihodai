@@ -1,5 +1,20 @@
 "use strict";
 /* ---------- 描く ---------- */
+function drawTargetBlade(q){
+  const tip=q.tip;
+  if(!tip||q.done)return;
+  const alpha=inp.on?1:clamp(1-(t-tip.time)/.21,0,1);
+  if(!alpha)return;
+  const w=Math.min(154,W*.39);
+  g.save();g.translate(tip.x,tip.y);
+  g.rotate(tip.angle+(gear.id==="katana"?.104:0));
+  g.globalAlpha=alpha;
+  g.shadowColor="#061121";g.shadowBlur=5;
+  g.drawImage(gear.icon(gear.id),-w*.96,gear.id==="katana"?-w*.097:-w/6,w,w/3);
+  g.shadowColor=gear.id==="beam"?"#e085ff":"#00bfff";g.shadowBlur=9;
+  g.fillStyle="#eaffff";g.beginPath();g.arc(0,0,3,0,TAU);g.fill();
+  g.restore()
+}
 function katana() {
   if (state === "menu") {
     const space = vw - 132,
@@ -454,6 +469,7 @@ function render() {
     X.phase === "go"
   )
     drawPoints(X);
+  if(state==="trial"&&mode==="point")drawTargetBlade(X);
   g.restore();
   if (state !== "over" && !X?.done && !Z?.done && Z?.phase !== "foul") katana();
   if (state !== "play" && state !== "giant") {

@@ -776,7 +776,7 @@ function step(dt) {
     comboT -= dt;
     if (comboT <= 0) combo = 0;
   }
-  blade += ((inp.on ? 1 : 0) - blade) * (1 - Math.exp(-24 * dt));
+  blade += ((inp.on || (state==="trial"&&mode==="point"&&X?.tip&&t-X.tip.time<.14) ? 1 : 0) - blade) * (1 - Math.exp(-24 * dt));
   const cutting = inp.on && moved > 0;
   ts +=
     ((state === "giant" ? 0 : state === "over" ? 0.25 : cutting ? F.slow : 1) -
