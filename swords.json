@@ -20,16 +20,6 @@
     "weight": 1
   },
   {
-    "id": "axe",
-    "name": "斧",
-    "description": "ずしりと重い一撃",
-    "access": "paid",
-    "price": null,
-    "effect": "axe",
-    "sound": "axe",
-    "weight": 1.8
-  },
-  {
     "id": "beam",
     "name": "ビームサーベル",
     "description": "紫の光で斬り口を焼く",
@@ -38,21 +28,5 @@
     "effect": "beam",
     "sound": "beam",
     "weight": 1
-  },
-  {
-    "id": "ice",
-    "name": "氷結刀",
-    "effect": "ice",
-    "access": "free",
-    "practice": true,
-    "description": "斬り筋から凍らせて砕く"
-  },
-  {
-    "id": "fire",
-    "name": "極炎刀",
-    "effect": "fire",
-    "access": "free",
-    "practice": true,
-    "description": "斬り口から燃え広がり、灰になる"
   }
 ]

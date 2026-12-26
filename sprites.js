@@ -78,7 +78,48 @@ function recycle(q) {
   release(q.inn);
   q.glow = null;
 }
-// 輪郭の透明な隙間で切り口を区切り、樹脂の壁と空洞を描く。
+// A cut has the most depth at the centre. The two faces meet at the silhouette.
+function cutLens(b, x, y, dx, dy, nx, ny) {
+  b.moveTo(x,y);
+  b.lineTo(x+dx,y+dy);
+  b.bezierCurveTo(
+    x+dx*.82+nx*1.333, y+dy*.82+ny*1.333,
+    x+dx*.18+nx*1.333, y+dy*.18+ny*1.333, x,y
+  );
+  b.closePath();
+}
+function exposeFace(b,o,a,d,L,nx,ny,width) {
+  const tx=(d[0]-a[0])/L,ty=(d[1]-a[1])/L;
+  // Split the chord at transparent gaps, including hollows in the silhouette.
+  const steps=Math.min(360,Math.ceil(L)), step=L/steps;
+  let start=-1;
+  for(let i=0;i<=steps;i++){
+    const u=(i+.5)*step;
+    if(i<steps && opaque(o,a[0]+u*tx+nx*.45,a[1]+u*ty+ny*.45)){
+      if(start<0)start=i;
+      continue;
+    }
+    if(start<0)continue;
+    const len=(i-start)*step,x=a[0]+tx*start*step,y=a[1]+ty*start*step;
+    start=-1;
+    if(len<3)continue;
+    const depth=Math.min(width,len*.071);
+    b.save();
+    b.beginPath();
+    cutLens(b,x,y,tx*len,ty*len,nx*depth,ny*depth);
+    b.clip();
+    b.globalCompositeOperation="source-atop";
+    b.drawImage(o.tex[1],0,0,o.w,o.h);
+    const sheen=b.createLinearGradient(x,y,x+nx*depth,y+ny*depth);
+    sheen.addColorStop(0,"#fff9db64");
+    sheen.addColorStop(.16,"#fff7e81a");
+    sheen.addColorStop(.55,"#33100000");
+    sheen.addColorStop(1,"#20090050");
+    b.fillStyle=sheen;
+    b.fill();
+    b.restore();
+  }
+}
 function sprite(o, p, inn, edge) {
   let x0 = 1e9,
     y0 = 1e9,
@@ -121,7 +162,7 @@ function sprite(o, p, inn, edge) {
     const w = clamp(
         Math.sqrt(area(p)) * (edge === 2 ? 0.18 : 0.1),
         2,
-        edge === 2 ? 9 : 6,
+        edge === 2 ? 16 : 8,
       ),
       C = cen(p),
       l = [];
@@ -141,35 +182,10 @@ function sprite(o, p, inn, edge) {
         ny = -ny;
       }
 
-      b.save();
-      b.beginPath();
-      b.moveTo(a[0], a[1]);
-      b.lineTo(d[0], d[1]);
-      b.lineTo(d[0] + nx * w, d[1] + ny * w);
-      b.lineTo(a[0] + nx * w, a[1] + ny * w);
-      b.clip();
-      if (o.photo) b.globalCompositeOperation = "source-atop";
-      b.drawImage(o.tex[1], 0, 0, o.w, o.h);
-      b.fillStyle = "#ffffff38";
-      b.fillRect(x0, y0, x1 - x0 + 2, y1 - y0 + 2);
-      b.restore();
-      if (o.photo) b.globalCompositeOperation = "source-atop";
-      b.strokeStyle = "#16121f40";
-      b.lineWidth = 1.2;
-      b.beginPath();
-      b.moveTo(a[0] + nx * w, a[1] + ny * w);
-      b.lineTo(d[0] + nx * w, d[1] + ny * w);
-      b.stroke();
+      exposeFace(b,o,a,d,L,nx,ny,w);
     }
   }
   b.restore();
-  if (edge) {
-    path();
-    b.globalCompositeOperation = "source-atop";
-    b.strokeStyle = "#ffffffa0";
-    b.lineWidth = 1.4;
-    b.stroke();
-  }
   b.restore();
   return { c, x0, y0, k, tile, sx, sy, w, h };
 }

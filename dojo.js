@@ -94,7 +94,7 @@ window.matGame = (() => {
         },
         ken,
       };
-      scene = attachSpecial(factories[t.type](t, images, host), host);
+      scene = factories[t.type](t, images, host);
       scene.render();
       arrivalSound(1.2);
       storage.set("target", t.id);

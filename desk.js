@@ -8,7 +8,6 @@ function makeDesk(target, images, host) {
     rect;
   const { ready, chin, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd() {
-    if(target.surprise && specialWeapons[sword]) return specialWeapons[sword].hit(1);
     if(target.id==="pillow" || target.id==="pudding")return;
     if (sword === "beam") blades.hit(sword);
     else edgeSound(sword);
@@ -1120,17 +1119,16 @@ function makeDesk(target, images, host) {
         nx = -nx;
         ny = -ny;
       }
-      b.moveTo(p[0], p[1]);
-      b.lineTo(r[0], r[1]);
-      b.lineTo(r[0] + nx, r[1] + ny);
-      b.lineTo(p[0] + nx, p[1] + ny);
-      b.closePath();
+      const scale = Math.min(1, d*.085/wd);
+      cutLens(b,p[0],p[1],dx,dy,nx*scale,ny*scale);
     }
     if (any) {
       b.clip("nonzero");
+      b.globalCompositeOperation="source-atop";
       draw(o.cIn);
     }
     b.restore();
+    b.globalCompositeOperation="source-atop";
     b.lineCap = "round";
     for (let i = 0; i < q.P.length; i++) {
       const p = q.P[i],
@@ -1155,7 +1153,7 @@ function makeDesk(target, images, host) {
           ln(4, "rgba(255,130,30," + 0.85 * h + ")");
           ln(1.6, "rgba(255,228,160," + h + ")");
         }
-      } else ln(1.6, "rgba(255,255,255,.62)");
+      } else ln(.55, "rgba(255,255,255,.36)");
     }
     b.restore();
     q.sp = { c, hs, x: x0, y: y0, w: c.width / k, h: c.height / k };

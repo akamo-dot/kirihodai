@@ -20,11 +20,6 @@ const gear = (() => {
       cols.forEach((col, i) => s.addColorStop(i / (cols.length - 1), col));
       return s;
     };
-    if (specialWeapons[id]) {
-      paintSpecial(id, b, grad);
-      icons.set(id, c);
-      return c;
-    }
     const steel = grad(
       96,
       -38,
@@ -366,7 +361,12 @@ function edgeSound(id) {
   if (now - edgeWhen < 0.042) return;
   edgeWhen = lastCutAccent = now;
   const k = rnd(0.92, 1.09);
-  if (id === "knife") {
+  if (id === "kitchen") {
+    // A short dry scrape, then a light tap on the board.
+    nz("highpass",3500*k,1350,.8,.079,.34,0,false,.0015);
+    nz("bandpass",2250*k,680,1.5,.069,.62,.004,false,.001);
+    nz("bandpass",980*k,520,2.2,.047,.47,.022,false,.001);
+  } else if (id === "knife") {
     nz("bandpass", 1550 * k, 330, 1, 0.067, 0.66, 0, false, 0.001, true);
     nz("lowpass", 490 * k, 82, 1.6, 0.093, 0.83, 0.005, false, 0.001);
     nz("bandpass", 3300, 1250, 2, 0.052, 0.31, 0.032, false, 0.002);

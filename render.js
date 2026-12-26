@@ -207,9 +207,7 @@ function draw(q, s = q.spr) {
     g.closePath();
     g.clip();
     g.drawImage(R.o.tex[q.f && Math.cos(q.f) < 0 ? 1 : 0], 0, 0, R.w, R.h);
-    g.strokeStyle = "#ffffffa0";
-    g.lineWidth = 1.4;
-    g.stroke();
+
   } else
     g.drawImage(
       s.c,
