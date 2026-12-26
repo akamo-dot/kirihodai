@@ -1,0 +1,289 @@
+[
+  {
+    "id": "maki",
+    "name": "巻藁",
+    "type": "cylinder",
+    "image": "art/maki_skin.webp",
+    "material": "straw",
+    "density": 0.001,
+    "access": "free",
+    "reaction": "fibers",
+    "parts": [
+      {
+        "object": "maki"
+      }
+    ],
+    "card": "art/card_maki.webp"
+  },
+  {
+    "id": "desk",
+    "type": "assembly",
+    "name": "仕事机",
+    "image": "art/desk_monitor_out.webp",
+    "background": "art/office.webp",
+    "access": "free",
+    "parts": [
+      {
+        "n": "leg",
+        "x": -160,
+        "y": 15,
+        "w": 16,
+        "h": 155,
+        "layer": 1,
+        "mat": "wood",
+        "dens": 0.0016,
+        "floor": true,
+        "out": "art/desk_leg_out.webp",
+        "in": "art/desk_leg_in.webp"
+      },
+      {
+        "n": "drawer",
+        "x": 62,
+        "y": 15,
+        "w": 98,
+        "h": 155,
+        "layer": 1,
+        "mat": "wood",
+        "dens": 0.0014,
+        "floor": true,
+        "out": "art/desk_drawer_out.webp",
+        "in": "art/desk_drawer_in.webp"
+      },
+      {
+        "n": "board",
+        "x": -174,
+        "y": 0,
+        "w": 348,
+        "h": 15,
+        "layer": 3,
+        "mat": "wood",
+        "dens": 0.0016,
+        "out": "art/desk_board_out.webp",
+        "in": "art/desk_board_in.webp"
+      },
+      {
+        "n": "book0",
+        "x": -168,
+        "y": -42,
+        "w": 64,
+        "h": 14,
+        "layer": 1,
+        "mat": "paper",
+        "dens": 0.001,
+        "label": "進め方",
+        "out": "art/desk_book0_out.webp",
+        "in": "art/desk_book0_in.webp"
+      },
+      {
+        "n": "book1",
+        "x": -163,
+        "y": -28,
+        "w": 64,
+        "h": 14,
+        "layer": 1,
+        "mat": "paper",
+        "dens": 0.001,
+        "label": "改善",
+        "out": "art/desk_book1_out.webp",
+        "in": "art/desk_book1_in.webp"
+      },
+      {
+        "n": "book2",
+        "x": -172,
+        "y": -14,
+        "w": 64,
+        "h": 14,
+        "layer": 1,
+        "mat": "paper",
+        "dens": 0.001,
+        "label": "議事録",
+        "out": "art/desk_book2_out.webp",
+        "in": "art/desk_book2_in.webp"
+      },
+      {
+        "n": "stand",
+        "x": -46,
+        "y": -40,
+        "w": 70,
+        "h": 40,
+        "layer": 1,
+        "mat": "metal",
+        "dens": 0.002,
+        "pts": [
+          [
+            -24,
+            -40
+          ],
+          [
+            2,
+            -40
+          ],
+          [
+            8,
+            -9
+          ],
+          [
+            24,
+            -5
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            -46,
+            0
+          ],
+          [
+            -46,
+            -5
+          ],
+          [
+            -30,
+            -9
+          ]
+        ],
+        "out": "art/desk_stand_out.webp",
+        "in": "art/desk_stand_in.webp"
+      },
+      {
+        "n": "monitor",
+        "x": -85,
+        "y": -136,
+        "w": 148,
+        "h": 96,
+        "layer": 1,
+        "mat": "glass",
+        "dens": 0.0011,
+        "elec": 2,
+        "labels": [
+          "未読128件",
+          "本日締切",
+          "電話",
+          "会議",
+          "提出"
+        ],
+        "out": "art/desk_monitor_out.webp",
+        "off": "art/desk_monitor_off.webp",
+        "in": "art/desk_monitor_in.webp"
+      },
+      {
+        "n": "pc",
+        "x": 98,
+        "y": -132,
+        "w": 64,
+        "h": 132,
+        "layer": 1,
+        "mat": "metal",
+        "dens": 0.0016,
+        "elec": 3,
+        "out": "art/desk_pc_out.webp",
+        "off": "art/desk_pc_off.webp",
+        "in": "art/desk_pc_in.webp"
+      },
+      {
+        "n": "papers",
+        "x": -166,
+        "y": -50,
+        "w": 54,
+        "h": 8,
+        "layer": 1,
+        "mat": "paper",
+        "dens": 0.0007,
+        "paper": 14,
+        "out": "art/desk_papers_out.webp",
+        "in": "art/desk_papers_in.webp"
+      },
+      {
+        "n": "keyboard",
+        "x": -92,
+        "y": -17,
+        "w": 124,
+        "h": 17,
+        "layer": 2,
+        "mat": "plastic",
+        "dens": 0.001,
+        "elec": 1,
+        "keys": 16,
+        "pts": [
+          [
+            -88,
+            -17
+          ],
+          [
+            28,
+            -17
+          ],
+          [
+            32,
+            0
+          ],
+          [
+            -92,
+            0
+          ]
+        ],
+        "out": "art/desk_keyboard_out.webp",
+        "in": "art/desk_keyboard_in.webp"
+      },
+      {
+        "n": "mouse",
+        "x": 44,
+        "y": -14,
+        "w": 30,
+        "h": 14,
+        "layer": 2,
+        "mat": "plastic",
+        "dens": 0.0012,
+        "elec": 1,
+        "pts": [
+          [
+            44,
+            0
+          ],
+          [
+            45,
+            -6
+          ],
+          [
+            50,
+            -11
+          ],
+          [
+            58,
+            -14
+          ],
+          [
+            66,
+            -12
+          ],
+          [
+            72,
+            -7
+          ],
+          [
+            74,
+            0
+          ]
+        ],
+        "out": "art/desk_mouse_out.webp",
+        "in": "art/desk_mouse_in.webp"
+      },
+      {
+        "n": "mug",
+        "x": -128,
+        "y": -32,
+        "w": 30,
+        "h": 32,
+        "layer": 2,
+        "mat": "ceramic",
+        "dens": 0.0014,
+        "wet": 1,
+        "label": "残業",
+        "out": "art/desk_mug_out.webp",
+        "in": "art/desk_mug_in.webp"
+      }
+    ],
+    "card": "art/card_desk.webp"
+  }
+]

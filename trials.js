@@ -41,7 +41,7 @@ function ready() {
     bits: null,
     beat: 0.4,
   };
-  matGame.setupDuel(W, H, S, dpr, Z.x, Z.y, w, h);
+  duelMat.setupDuel(W, H, S, dpr, Z.x, Z.y, w, h);
   say("構え", "「斬れ！」が出たら斬る", 1.1);
 }
 function foul() {
@@ -93,7 +93,7 @@ function crossed(a, b) {
   return (k * L) / n > 24;
 }
 function slice(a, b) {
-  if (!matGame.cutDuel(a, b)) {
+  if (!duelMat.cutDuel(a, b)) {
     Z.in = null;
     return;
   }
@@ -124,7 +124,7 @@ function duelStep(dt) {
     $("end").hidden = false;
     $("send").hidden = true;
   } else if (q.phase === "cut") {
-    matGame.duelStep(dt);
+    duelMat.duelStep(dt);
     if (q.t > 1.5 && !q.done) {
       q.done = true;
       q.best = !ranks.setsuna.length || q.ms < ranks.setsuna[0].v;
@@ -135,7 +135,7 @@ function duelStep(dt) {
 function drawDuel() {
   const q = Z,
     F = 'px "Yuji Boku","Hiragino Mincho ProN",serif';
-  matGame.drawDuel(g);
+  duelMat.drawDuel(g);
   g.textAlign = "center";
   g.lineJoin = "round";
   if (q.phase === "go") {

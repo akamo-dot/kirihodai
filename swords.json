@@ -1,0 +1,18 @@
+[
+  {
+    "id": "katana",
+    "name": "日本刀",
+    "access": "free",
+    "effect": "katana",
+    "sound": "katana",
+    "weight": 1
+  },
+  {
+    "id": "beam",
+    "name": "ビームサーベル",
+    "access": "free",
+    "effect": "beam",
+    "sound": "beam",
+    "weight": 1
+  }
+]

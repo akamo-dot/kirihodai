@@ -9,10 +9,80 @@ function cylinder({
   images,
   population = () => 1,
   withStand = false,
+  allowBurn = false,
 }) {
   const eye = 0.5,
     open = 0.42;
-  let face;
+  let face, ember, burnt;
+  if (allowBurn && images.faceBurnt) {
+    /* 焼けた断面：同じ渦を黒く焦がし、所々に灰と深い割れを足す */ const c2 =
+        mk(R * 4, R * 4),
+      b2 = c2.getContext("2d");
+    b2.drawImage(images.faceBurnt, 0, 0, R * 4, R * 4);
+    b2.scale(2, 2);
+    b2.translate(R, R);
+    b2.beginPath();
+    b2.arc(0, 0, R, 0, TAU);
+    b2.clip();
+    for (let i = 0; i < 760; i++) {
+      const a = rnd(0, TAU),
+        q = R * Math.sqrt(Math.random());
+      b2.globalAlpha = rnd(0.12, 0.5);
+      b2.fillStyle = ["#050303", "#1a0c06", "#4a3a30", "#6e5c50"][i % 4];
+      b2.beginPath();
+      b2.ellipse(
+        Math.cos(a) * q,
+        Math.sin(a) * q,
+        rnd(0.6, 3.4),
+        rnd(0.4, 1.4),
+        a + 1.57,
+        0,
+        TAU,
+      );
+      b2.fill();
+    }
+    b2.globalAlpha = 1;
+    burnt = c2;
+    /* 割れ目の奥に残る火。熱いうちだけ光らせて重ねる */ const c3 = mk(
+        R * 4,
+        R * 4,
+      ),
+      b3 = c3.getContext("2d");
+    b3.scale(2, 2);
+    b3.translate(R, R);
+    b3.beginPath();
+    b3.arc(0, 0, R, 0, TAU);
+    b3.clip();
+    b3.lineCap = "round";
+    for (let i = 0; i < 64; i++) {
+      let a = rnd(0, TAU),
+        q = R * Math.sqrt(rnd(0.06, 1));
+      const P = [[Math.cos(a) * q, Math.sin(a) * q]];
+      for (let k = 0; k < 5; k++) {
+        a += rnd(-0.16, 0.2);
+        q = Math.min(R, q + rnd(-3.4, 3.8));
+        P.push([Math.cos(a) * q, Math.sin(a) * q]);
+      }
+      for (const [w, s] of [
+        [2.6, "rgba(255,60,6,.35)"],
+        [1.2, "rgba(255,130,28,.8)"],
+        [0.5, "rgba(255,232,170,.9)"],
+      ]) {
+        b2.lineWidth = w;
+        b3.lineWidth = w;
+        b3.strokeStyle = s;
+        b3.beginPath();
+        for (const p of P) b3.lineTo(p[0], p[1]);
+        b3.stroke();
+      }
+      b2.strokeStyle = "rgba(0,0,0,.75)";
+      b2.lineWidth = 1;
+      b2.beginPath();
+      for (const p of P) b2.lineTo(p[0], p[1]);
+      b2.stroke();
+    }
+    ember = c3;
+  }
   /* ---------- 計算の芯 ----------
  巻藁は半径Rの筒。刃の通った面を y = y0 + a*x + b*z と置く（xは右、yは下、zは手前）。
    a … 指の傾き   b … 面がこちらへどれだけ開いて見えるか
@@ -259,8 +329,15 @@ function cylinder({
     return path;
   }
   // 前縁と断面で同じ円周の分割数を使う。
+  const JAG = Array.from({ length: 97 }, () => Math.random() ** 2.2);
   function bake(q) {
-    const sh = (p) => ({ y: p.y, a: p.a, b: p.b - q.tip }),
+    const sh = (p) => ({
+        y: p.y,
+        a: p.a,
+        b: p.b - q.tip,
+        beam: p.beam,
+        h: p.heat || 0,
+      }),
       T = q.T.map(sh),
       B = q.B.map(sh);
     let upper = [],
@@ -345,6 +422,58 @@ function cylinder({
       b.strokeStyle = "#24180899";
       b.lineWidth = 2.5;
       b.stroke(side);
+      {
+        const g = b;
+        for (const p of [...T, ...B]) {
+          if (!p.beam) continue;
+          g.lineJoin = "round";
+          g.beginPath();
+          for (let i = 0; i <= 40; i++) {
+            const x = -R * Math.cos((Math.PI * i) / 40);
+            g.lineTo(x, at(p, x, zf(x)));
+          }
+          for (const [w, c] of [
+            [52, "rgba(40,17,6,.2)"],
+            [32, "rgba(26,11,4,.36)"],
+            [18, "rgba(14,6,3,.6)"],
+            [8, "rgba(5,3,2,.9)"],
+          ]) {
+            g.lineWidth = w;
+            g.strokeStyle = c;
+            g.stroke();
+          }
+          /* 焦げは、藁の筋に沿って不ぞろいに走る */ const up = B.includes(p)
+              ? -1
+              : 1,
+            sd = Math.abs((p.y * 7 + p.a * 31) | 0);
+          g.beginPath();
+          for (let i = 1; i < 44; i++) {
+            const x = -R * Math.cos((Math.PI * i) / 44),
+              y = at(p, x, zf(x));
+            g.moveTo(x, y);
+            g.lineTo(x + 0.6, y + up * (9 + JAG[(i * 13 + sd) % 97] * 38));
+          }
+          g.lineCap = "round";
+          g.lineWidth = 2.6;
+          g.strokeStyle = "rgba(9,4,2,.5)";
+          g.stroke();
+          g.beginPath();
+          for (let i = 0; i <= 40; i++) {
+            const x = -R * Math.cos((Math.PI * i) / 40);
+            g.lineTo(x, at(p, x, zf(x)));
+          }
+          if (p.h > 0)
+            for (const [w, c] of [
+              [11, "rgba(255,70,10," + 0.3 * p.h + ")"],
+              [4.5, "rgba(255,130,30," + 0.8 * p.h + ")"],
+              [1.8, "rgba(255,225,150," + p.h + ")"],
+            ]) {
+              g.lineWidth = w;
+              g.strokeStyle = c;
+              g.stroke();
+            }
+        }
+      }
       b.restore();
     }
     for (const { p, pts, sign } of faces) {
@@ -356,7 +485,20 @@ function cylinder({
       if (mix < 1) {
         b.save();
         b.transform(1, p.a, 0, p.b, 0, p.y);
-        b.drawImage(face, -R, -R, R * 2, R * 2);
+        b.drawImage(p.beam ? burnt : face, -R, -R, R * 2, R * 2);
+        if (p.h > 0) {
+          const e = b.createRadialGradient(0, 0, 0, 0, 0, R);
+          e.addColorStop(0, "rgba(255,60,8," + 0.08 * p.h + ")");
+          e.addColorStop(0.7, "rgba(255,80,12," + 0.22 * p.h + ")");
+          e.addColorStop(1, "rgba(255,150,50," + 0.8 * p.h + ")");
+          b.fillStyle = e;
+          b.fillRect(-R, -R, R * 2, R * 2);
+          b.globalCompositeOperation = "lighter";
+          b.globalAlpha = Math.min(1, p.h * 1.25);
+          b.drawImage(ember, -R, -R, R * 2, R * 2);
+          b.globalAlpha = 1;
+          b.globalCompositeOperation = "source-over";
+        }
         b.restore();
       }
       if (mix > 0) {
@@ -364,12 +506,43 @@ function cylinder({
         b.globalAlpha = mix;
         // 長い割れ目では横が奥行きz、縦がい草の高さy。
         b.transform(-p.b / p.a, 0, 1 / p.a, 1, -p.y / p.a, 0);
-        b.drawImage(images.long, -R, TOP - R, R * 2, GY - TOP + 2 * R);
+        b.drawImage(
+          p.beam ? images.longBurnt : images.long,
+          -R,
+          TOP - R,
+          R * 2,
+          GY - TOP + 2 * R,
+        );
+        if (p.h > 0) {
+          b.globalAlpha = mix * p.h;
+          b.globalCompositeOperation = "lighter";
+          for (let y = TOP - R; y < GY + R; y += 2 * R)
+            b.drawImage(ember, -R, y, R * 2, R * 2);
+        }
         b.restore();
       }
       b.fillStyle = sign > 0 ? "#8ba3750c" : "#38250c32";
       b.fillRect(-R, lo, R * 2, hi - lo);
       b.restore();
+      if (p.beam) {
+        b.save();
+        b.clip(path);
+        b.strokeStyle = "#0c0705";
+        b.lineWidth = 5;
+        b.stroke(path);
+        if (p.h) {
+          b.globalCompositeOperation = "lighter";
+          b.globalAlpha = p.h;
+          b.strokeStyle = "#fe5a13";
+          b.lineWidth = 2;
+          b.stroke(path);
+          b.globalAlpha = 0.22 * p.h;
+          b.fillStyle = "#fc4506";
+          b.fill(path);
+        }
+        b.restore();
+        continue;
+      }
       // 斬り口の細い影と、向きの異なる短い毛羽
       b.lineJoin = "round";
       b.lineWidth = 0.62;

@@ -1,0 +1,1383 @@
+"use strict";
+function makeDesk(target, images, host) {
+  const cv = $("mat"),
+    pick = any,
+    bind = (type, fn) => cv.addEventListener(type, fn, { signal: host.signal });
+  let sword = host.effect,
+    spd = 0,
+    rect;
+  const { ready, chin, click, sizzle, loadSnd, beamOn, beamOff } = blades;
+  function cutSnd() {
+    blades.hit(sword);
+  }
+  function humStep(dt) {
+    spd *= Math.exp(-dt * 6);
+    blades.move(sword === "beam" && inp.on && (!K || K.ph === "cut"), spd);
+  }
+  let g = cv.getContext("2d"),
+    vw,
+    vh,
+    dpr,
+    W,
+    H,
+    S,
+    CX,
+    DY,
+    FY,
+    TOP = 112,
+    objs = [],
+    parts = [],
+    fx = [],
+    trail = [],
+    mark = null,
+    shake = 0,
+    flash = 0,
+    t = 0,
+    count = 0,
+    slow = 1,
+    acc = 0,
+    awake = false,
+    screenOn = 1,
+    puff,
+    thud = 0;
+  const rr = (b, x, y, w, h, r) => {
+    b.beginPath();
+    b.roundRect(x, y, w, h, r);
+  };
+  const fill = (b, s) => {
+      b.fillStyle = s;
+      b.fill();
+    },
+    lin = (b, x0, y0, x1, y1, ...s) => {
+      const q = b.createLinearGradient(x0, y0, x1, y1);
+      s.forEach((v, i) => q.addColorStop(i / (s.length - 1), v));
+      return q;
+    };
+  const T = (b, s, x, y, z, f, al = "left") => {
+    b.font = "700 " + z + 'px "Hiragino Sans","Noto Sans JP",sans-serif';
+    b.textAlign = al;
+    b.fillStyle = f;
+    b.fillText(s, x, y);
+  };
+  function build() {
+    return target.parts.map((o) => {
+      const x0 = CX + o.x,
+        y0 = DY + o.y,
+        x1 = x0 + o.w,
+        y1 = o.floor ? FY : y0 + o.h,
+        w = o.w,
+        h = y1 - y0,
+        k = dpr * S;
+      const pts = o.pts
+        ? o.pts.map(([x, y]) => [CX + x, DY + y])
+        : [
+            [x0, y0],
+            [x1, y0],
+            [x1, y1],
+            [x0, y1],
+          ];
+      function paint(key) {
+        const c = document.createElement("canvas");
+        c.width = Math.ceil(w * k);
+        c.height = Math.ceil(h * k);
+        const b = c.getContext("2d");
+        b.scale(k, k);
+        b.drawImage(images[o[key]], 0, 0, w, h);
+        if (key !== "in") {
+          if (o.labels) {
+            const [mail, due, ...notes] = o.labels;
+            if (key === "out") {
+              T(b, mail, 15, 22, 10, "#172d44");
+              T(b, due, 99, 62, 13, "#a01e18", "center");
+            }
+            notes.forEach((v, i) =>
+              T(b, v, [19, 45, 126][i], 89, 7, "#291a11", "center"),
+            );
+          }
+          if (o.label)
+            o.wet
+              ? T(b, o.label, 10.5, 19, 7, "#fff", "center")
+              : T(b, o.label, 6, 10, 8, "#fff");
+        }
+        return c;
+      }
+      const cOn = paint("out");
+      return {
+        ...o,
+        x0,
+        y0,
+        x1,
+        y1,
+        pts,
+        M: 0,
+        cOn,
+        cOff: o.off ? paint("off") : cOn,
+        cIn: paint("in"),
+      };
+    });
+  }
+  /* ---------- 形と斬る計算 ----------
+ 点は [x, y, ふちの種類]。ふちの種類は、その点から次の点までの辺が 0＝元の輪郭、{b,t}＝斬り口（b はビーム、t は斬った時刻） */
+  function half(P, a, b, c, tag) {
+    const O = [];
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i],
+        q = P[(i + 1) % P.length],
+        u = a * p[0] + b * p[1] + c,
+        v = a * q[0] + b * q[1] + c;
+      if (u >= 0) O.push(p);
+      if (u >= 0 !== v >= 0) {
+        const s = u / (u - v);
+        O.push([
+          p[0] + (q[0] - p[0]) * s,
+          p[1] + (q[1] - p[1]) * s,
+          u >= 0 ? tag : p[2],
+        ]);
+      }
+    }
+    return O;
+  }
+  const area = (P) => {
+    let s = 0;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i],
+        q = P[(i + 1) % P.length];
+      s += p[0] * q[1] - q[0] * p[1];
+    }
+    return Math.abs(s) / 2;
+  };
+  const cen = (P) => {
+    let A = 0,
+      x = 0,
+      y = 0;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i],
+        q = P[(i + 1) % P.length],
+        k = p[0] * q[1] - q[0] * p[1];
+      A += k;
+      x += (p[0] + q[0]) * k;
+      y += (p[1] + q[1]) * k;
+    }
+    return [x / 3 / A, y / 3 / A];
+  };
+  const M = Matter,
+    eng = M.Engine.create({ positionIterations: 9, velocityIterations: 7 });
+  eng.gravity.y = 1.2;
+  const toL = (q, [x, y]) => {
+    const c = Math.cos(q.r),
+      s = Math.sin(q.r),
+      X = x - q.x,
+      Y = y - q.y;
+    return [q.cx + X * c + Y * s, q.cy - X * s + Y * c];
+  };
+  const toG = (q, [x, y]) => {
+    const c = Math.cos(q.r),
+      s = Math.sin(q.r),
+      X = x - q.cx,
+      Y = y - q.cy;
+    return [q.x + X * c - Y * s, q.y + X * s + Y * c];
+  };
+  function make(o, P, from) {
+    const [cx, cy] = cen(P),
+      q = {
+        o,
+        P,
+        cx,
+        cy,
+        r: from ? from.r : 0,
+        x: cx,
+        y: cy,
+        body: null,
+        v: null,
+        cut: !!from,
+      };
+    if (from) [q.x, q.y] = toG(from, [cx, cy]);
+    return q;
+  }
+  /* 手前の列と後ろの列は、互いにぶつからない。机の板と床には両方がぶつかる */
+  const CAT = { 1: 2, 2: 4, 3: 8 },
+    HIT = { 1: 1 | 2 | 8, 2: 1 | 4 | 8, 3: 1 | 2 | 4 | 8 };
+  function embody(q) {
+    const L = q.o.layer;
+    q.body = M.Bodies.fromVertices(
+      q.x,
+      q.y,
+      [q.P.map(([x, y]) => ({ x, y }))],
+      {
+        friction: 0.35,
+        frictionStatic: 0.6,
+        frictionAir: 0.005,
+        restitution: q.o.mat === "paper" ? 0.02 : 0.16,
+        density: q.o.dens,
+        collisionFilter: { category: CAT[L], mask: HIT[L] },
+      },
+    );
+    q.body.part = q;
+    M.Body.setPosition(q.body, { x: q.x, y: q.y });
+    M.Body.setAngle(q.body, q.r);
+    if (q.v) {
+      M.Body.setVelocity(q.body, { x: q.v[0] / 60, y: q.v[1] / 60 });
+      M.Body.setAngularVelocity(q.body, q.v[2] / 60);
+      q.v = null;
+    }
+    M.Composite.add(eng.world, q.body);
+  }
+  const drop = (q) => {
+    if (q.body) M.Composite.remove(eng.world, q.body);
+    q.body = null;
+  };
+  function wake() {
+    if (awake) return;
+    awake = true;
+    for (const q of parts) if (!q.body) embody(q);
+  }
+  function fresh() {
+    objs = build();
+    fx = [];
+    trail = [];
+    mark = null;
+    dim = shake = flash = acc = 0;
+    slow = 1;
+    M.Composite.clear(eng.world, false);
+    K = null;
+    awake = false;
+    screenOn = 1;
+    count = 0;
+    fx = [];
+    parts = objs.map((o) =>
+      make(
+        o,
+        o.pts.map((p) => [p[0], p[1], 0]),
+        null,
+      ),
+    );
+    const w = (x, y, a, b) =>
+      M.Composite.add(
+        eng.world,
+        M.Bodies.rectangle(x, y, a, b, {
+          isStatic: true,
+          friction: 0.7,
+          collisionFilter: { category: 1, mask: 14 },
+        }),
+      );
+    w(CX, FY + 100, W * 4, 200);
+    w(-120, 0, 200, H * 6);
+    w(W + 120, 0, 200, H * 6);
+  }
+  const order = (a, b) => a.o.layer - b.o.layer;
+  M.Events.on(eng, "collisionStart", (e) => {
+    for (const p of e.pairs) {
+      const v = hyp(
+          p.bodyA.velocity.x - p.bodyB.velocity.x,
+          p.bodyA.velocity.y - p.bodyB.velocity.y,
+        ),
+        q = p.bodyA.part || p.bodyB.part;
+      if (!q || v < 3) continue;
+      const m = q.o.mat,
+        big = Math.min(1, area(q.P) / 2600);
+
+      if (t - thud > 0.05) {
+        thud = t;
+        const k = clamp(v / 13, 0.12, 1) * (0.35 + 0.65 * big);
+        shake = Math.max(shake, 9 * k);
+        if (m === "wood") {
+          nz("lowpass", 620, 70, 1, 0.24, 1.1 * k, 0, true, 0.002, true);
+          nz(
+            "bandpass",
+            420,
+            240,
+            2.5,
+            0.09,
+            0.9 * k,
+            0.01,
+            false,
+            0.002,
+            true,
+          );
+        } else if (m === "metal" || m === "glass") {
+          nz(
+            "bandpass",
+            rnd(1400, 2600),
+            900,
+            5,
+            0.12,
+            0.7 * k,
+            0,
+            true,
+            0.001,
+            true,
+          );
+          nz("lowpass", 500, 80, 1, 0.16, 0.7 * k, 0, false, 0.002, true);
+        } else if (m === "ceramic") {
+          for (let i = 0; i < 4; i++)
+            nz(
+              "bandpass",
+              rnd(2800, 6400),
+              rnd(2400, 5200),
+              14,
+              0.09,
+              0.5 * k,
+              i * 0.02,
+              true,
+              0.001,
+            );
+        } else if (m === "paper") nz("lowpass", 900, 200, 0.8, 0.12, 0.5 * k);
+        else
+          nz(
+            "bandpass",
+            rnd(1100, 2200),
+            700,
+            2,
+            0.05,
+            0.6 * k,
+            0,
+            false,
+            0.001,
+            true,
+          );
+      }
+    }
+  });
+
+  /* ---------- 斬ったときに起きること ---------- */
+  function sparks(x, y, n, v = 1) {
+    n = Math.min(n, 80 - fx.filter((f) => f.k === "spark").length);
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, TAU),
+        s = rnd(60, 430) * v;
+      fx.push({
+        k: "spark",
+        x,
+        y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - 110,
+        l: rnd(0.25, 0.85),
+        c: pick(["#fff6cf", "#ffd45a", "#ff9a2e", "#bfe8ff"]),
+      });
+    }
+  }
+  function bolt(x0, y0, x1, y1) {
+    const P = [[x0, y0]],
+      n = 5,
+      d = hyp(x1 - x0, y1 - y0);
+    for (let i = 1; i < n; i++)
+      P.push([
+        x0 + ((x1 - x0) * i) / n + rnd(-0.2, 0.2) * d,
+        y0 + ((y1 - y0) * i) / n + rnd(-0.2, 0.2) * d,
+      ]);
+    P.push([x1, y1]);
+    fx.push({ k: "bolt", P, l: 0.07 });
+  }
+  function zap(v) {
+    for (let i = 0; i < 5; i++)
+      nz(
+        "highpass",
+        rnd(2600, 5200),
+        rnd(1800, 4200),
+        0.9,
+        rnd(0.006, 0.03),
+        v * rnd(0.4, 1),
+        i * rnd(0.008, 0.03),
+        false,
+        0.001,
+        true,
+      );
+    nz("bandpass", 120, 95, 6, 0.09, v * 0.9, 0, false, 0.004, true);
+  }
+  /* 物ごとの反応。(A,Z) は斬り口の両端 */
+  function react(o, A, Z, quiet) {
+    const at = (u) => [A[0] + (Z[0] - A[0]) * u, A[1] + (Z[1] - A[1]) * u],
+      m = o.mat;
+    const n = quiet ? 0.5 : 1;
+    if (o.elec) {
+      const n = [0, 5, 12, 17][o.elec];
+      for (let i = 0; i < n; i++) {
+        const [x, y] = at(Math.random());
+        sparks(x, y, 1);
+      }
+      o.pulses = Array.from(
+        { length: 1 + o.elec },
+        (_, i) => t + 0.3 * (i + 1),
+      );
+      if (o.elec >= 2) {
+        if (!quiet || fx.filter((f) => f.k === "bolt").length < 3)
+          bolt(...A, ...Z);
+        o.blow = t;
+        if (!quiet && !calm) flash = 0.05;
+      }
+      if (!quiet) zap(0.18);
+    }
+    if (o.keys && !quiet)
+      for (let i = 0; i < 5; i++)
+        nz("bandpass", 1100 + i * 115, 600, 7, 0.048, 0.17, i * 0.038);
+    if ((o.paper || m === "paper") && !quiet)
+      nz("bandpass", 1850, 360, 0.9, 0.21, 0.23, 0, false, 0.026);
+    if (o.keys && o.keys > 0)
+      for (let i = 0; i < 8 && o.keys > 0; i++) {
+        o.keys -= 0.5;
+        const [x, y] = at(Math.random());
+        fx.push({
+          k: "key",
+          x: x + rnd(-26, 26),
+          y: o.y0 + (y - o.y0) - 4,
+          vx: rnd(-130, 130),
+          vy: -rnd(140, 420),
+          r: rnd(0, 6),
+          w: rnd(-12, 12),
+          l: 99,
+          c: pick(["#f8fafc", "#dfe5ee", "#f8fafc", "#e2453c"]),
+        });
+      }
+    if (o.paper || m === "paper")
+      for (let i = 0; i < (o.paper ? 9 : 4); i++) {
+        const [x, y] = at(Math.random());
+        fx.push({
+          k: "sheet",
+          x,
+          y,
+          vx: rnd(-120, 120),
+          vy: -rnd(90, 330),
+          r: rnd(-0.6, 0.6),
+          w: rnd(-1.4, 1.4),
+          s: rnd(0, 6),
+          l: 99,
+          z: o.paper ? rnd(17, 25) : rnd(7, 12),
+        });
+      }
+    if (o.wet)
+      for (let i = 0; i < 30 * n; i++) {
+        const [x, y] = at(Math.random());
+        fx.push({
+          k: "drop",
+          x,
+          y,
+          vx: rnd(-150, 150),
+          vy: -rnd(20, 260),
+          l: rnd(0.6, 1.3),
+          r: rnd(1, 3.2),
+        });
+      }
+    if (m === "ceramic" && !quiet)
+      for (let i = 0; i < 9; i++)
+        nz(
+          "bandpass",
+          rnd(2600, 7000),
+          rnd(2200, 6000),
+          18,
+          rnd(0.06, 0.16),
+          0.5,
+          i * 0.012 + rnd(0, 0.05),
+          true,
+          0.001,
+        );
+    const C = {
+      wood: ["#e9cb98", "#a9773f", "#d9b27a"],
+      glass: ["#dff2ff", "#9fc6e0", "#1b2230"],
+      metal: ["#cfd6e2", "#747d90"],
+      plastic: ["#f4f6fa", "#aab2c1"],
+      paper: ["#fff", "#eee8d8"],
+      ceramic: ["#fff", "#dde3ec"],
+    }[m];
+    for (let i = 0; i < 11 * n; i++) {
+      const [x, y] = at(Math.random());
+      fx.push({
+        k: "chip",
+        x,
+        y,
+        vx: rnd(-190, 190),
+        vy: -rnd(20, 260),
+        l: rnd(0.4, 1.1),
+        r: rnd(1.5, m === "wood" ? 6 : 3.6),
+        a: rnd(0, 3),
+        w: rnd(-10, 10),
+        c: pick(C),
+      });
+    }
+  }
+  function lineOf(q, A, Z) {
+    const a = toL(q, A),
+      b = toL(q, Z),
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      d = hyp(dx, dy);
+    if (d < 5) return null;
+    return [-dy / d, dx / d, (dy * a[0] - dx * a[1]) / d];
+  }
+  function halves(q, l, min, tag) {
+    const U = half(q.P, l[0], l[1], l[2], tag),
+      L = half(q.P, -l[0], -l[1], -l[2], tag);
+    if (U.length < 3 || L.length < 3 || area(U) < min || area(L) < min)
+      return null;
+    const u = make(q.o, U, q),
+      v = make(q.o, L, q);
+    u.src = v.src = q.src || q;
+    return [u, v];
+  }
+  const tagNow = (d) => ({ b: sword === "beam", t: t + d });
+  function cutNow(q, A, Z) {
+    const l = lineOf(q, A, Z);
+    if (!l) return;
+    const h = halves(q, l, 32, tagNow(0));
+    if (!h) return;
+    const b = q.body,
+      vx = b ? b.velocity.x * 60 : 0,
+      vy = b ? b.velocity.y * 60 : 0,
+      w = b ? b.angularVelocity * 60 : 0,
+      c = Math.cos(q.r),
+      s = Math.sin(q.r),
+      nx = l[0] * c - l[1] * s,
+      ny = l[0] * s + l[1] * c,
+      i = parts.indexOf(q);
+    drop(q);
+    h.forEach((k, j) => {
+      k.src = null;
+      const e = j ? -1 : 1;
+      k.v = [vx + nx * 48 * e, vy + ny * 48 * e, w + rnd(-0.5, 0.5)];
+    });
+    parts.splice(i, 1, ...h);
+    wake();
+    for (const k of h) if (!k.body) embody(k);
+    trim();
+    count++;
+    const D = hyp(Z[0] - A[0], Z[1] - A[1]) || 1,
+      ux = (Z[0] - A[0]) / D,
+      uy = (Z[1] - A[1]) / D;
+    mark = {
+      x0: A[0] - ux * 40,
+      y0: A[1] - uy * 40,
+      x1: Z[0] + ux * 40,
+      y1: Z[1] + uy * 40,
+      t: 0,
+    };
+    cutSnd();
+    if (sword === "beam") {
+      sizzle(0.25, 0.25);
+      puffs(A, Z, 3);
+    }
+    react(q.o, A, Z);
+    shake = Math.max(shake, 7);
+    buzz(18);
+    $("read").textContent = count + "つ斬った";
+  }
+  function trim() {
+    while (parts.length > 130) {
+      const k = parts.slice().sort((a, b) => area(a.P) - area(b.P))[0];
+      drop(k);
+      parts.splice(parts.indexOf(k), 1);
+    }
+  }
+  function puffs(A, Z, n) {
+    for (let i = 0; i < n; i++) {
+      const u = Math.random();
+      fx.push({
+        k: "smoke",
+        x: A[0] + (Z[0] - A[0]) * u,
+        y: A[1] + (Z[1] - A[1]) * u,
+        vx: rnd(-8, 8),
+        vy: -rnd(22, 48),
+        z: rnd(5, 9),
+        l: rnd(1.2, 2.4),
+        m: 2.4,
+        s: rnd(0, 6),
+      });
+    }
+  }
+
+  /* ---------- 剣豪：時を止めて斬り、離すと一気に崩れる ---------- */
+  let K = null,
+    kengo = host.ken,
+    dim = 0;
+  const LIM = 3,
+    BEAT = 0.45;
+  function kBegin() {
+    K = { ph: "cut", t: 0, cuts: [], glow: 0, over: false };
+    sword === "beam" ? beamOn() : ready();
+    buzz(12);
+    for (const q of parts) q.src = null;
+    $("read").textContent = "";
+  }
+  function kCut(q, A, Z) {
+    if (K.over || K.cuts.length >= 70) return;
+    const l = lineOf(q, A, Z);
+    if (!l || !halves(q, l, 28, 0)) return;
+    /* 光る線は、物の端から端まで */ const on = [];
+    for (let i = 0; i < q.P.length; i++) {
+      const p = q.P[i],
+        r = q.P[(i + 1) % q.P.length],
+        u = l[0] * p[0] + l[1] * p[1] + l[2],
+        v = l[0] * r[0] + l[1] * r[1] + l[2];
+      if (u >= 0 !== v >= 0) {
+        const s = u / (u - v);
+        on.push(toG(q, [p[0] + (r[0] - p[0]) * s, p[1] + (r[1] - p[1]) * s]));
+      }
+    }
+    if (on.length < 2) return;
+    K.cuts.push({ q, l, A: on[0], Z: on[1] });
+    count++;
+    cutSnd();
+    shake = Math.max(shake, 3.5);
+    buzz(10);
+    $("read").textContent = K.cuts.length + "つ斬った";
+  }
+  function kEnd() {
+    if (!K || K.ph !== "cut") return;
+    if (!K.cuts.length) {
+      K = null;
+      sword === "beam" ? beamOff() : click();
+      $("read").textContent = "なぞって斬る。離すと崩れる";
+      return;
+    }
+    K.ph = "beat";
+    K.t = 0;
+    K.glow = 1;
+    K.todo = K.cuts.slice();
+    sword === "beam" ? beamOff() : chin();
+    buzz([14, 30, 20]);
+  }
+  function kSplit(n) {
+    while (n-- > 0 && K.todo.length) {
+      const c = K.todo.shift(),
+        tag = tagNow(BEAT - K.t);
+      for (const q of parts.slice()) {
+        if (q !== c.q && q.src !== c.q) continue;
+        if (parts.length >= 130) break;
+        const h = halves(q, c.l, 28, tag);
+        if (!h) continue;
+        drop(q);
+        parts.splice(parts.indexOf(q), 1, ...h);
+        h[0].fresh = h[1].fresh = true;
+      }
+    }
+  }
+  function kFall() {
+    K.ph = "fall";
+    K.t = 0;
+    let i = 0;
+    for (const q of parts) {
+      if (!q.fresh) continue;
+      q.fresh = false;
+      const e = i++ % 2 ? 1 : -1;
+      q.v = [(q.x - CX) * 0.35 + e * rnd(8, 70), -rnd(0, 60), rnd(-0.8, 0.8)];
+    }
+    for (const q of parts) if (!q.body) embody(q);
+    awake = true;
+    slow = 0.12;
+    shake = calm ? 0 : 12;
+    flash = !calm && K.cuts.some((c) => c.q.o.elec >= 2) ? 0.05 : 0;
+    K.cuts.forEach((c, j) => react(c.q.o, c.A, c.Z, true));
+    if (K.cuts.some((c) => c.q.o.elec)) zap(0.22);
+    rubble(1.2, 0.6);
+    scrape(0.4);
+    buzz([20, 40, 60]);
+    if (sword === "beam") {
+      sizzle(1, 0.35);
+      for (const c of K.cuts) puffs(c.A, c.Z, 1);
+    }
+  }
+  function kStep(dt) {
+    K.t += dt;
+    if (K.ph === "cut") {
+      if (!K.over && K.t >= LIM) {
+        K.over = true;
+        $("read").textContent = K.cuts.length + "つ斬った　指を離す";
+      }
+    } else if (K.ph === "beat") {
+      kSplit(5);
+      K.glow = Math.max(0.25, K.glow - dt * 1.6);
+      if (K.t >= BEAT && !K.todo.length) kFall();
+    } else {
+      K.glow = Math.max(0, K.glow - dt * 2.5);
+      if (K.t > 1.5) K = null;
+    }
+  }
+  function drawK() {
+    if (dim > 0.01) {
+      g.fillStyle = "rgba(4,3,10," + dim + ")";
+      g.fillRect(-40, -40, W + 80, H + 80);
+    }
+    if (!K) return;
+    const a =
+      K.ph === "cut" ? (K.over ? 0.75 + 0.25 * Math.sin(K.t * 16) : 1) : K.glow;
+    if (a > 0) {
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      g.lineCap = "round";
+      g.beginPath();
+      for (const c of K.cuts) {
+        g.moveTo(c.A[0], c.A[1]);
+        g.lineTo(c.Z[0], c.Z[1]);
+      }
+      for (const [w, s, v] of sword === "beam"
+        ? [
+            [18, "#ff3c08", 0.16],
+            [9, "#ff6a1a", 0.36],
+            [4.2, "#ffb05a", 0.8],
+            [1.6, "#fff2cf", 1],
+          ]
+        : [
+            [15, "#3f8cff", 0.13],
+            [8, "#6db4ff", 0.28],
+            [3.6, "#cfe8ff", 0.75],
+            [1.5, "#fff", 1],
+          ]) {
+        g.globalAlpha = v * a;
+        g.strokeStyle = s;
+        g.lineWidth = w;
+        g.stroke();
+      }
+      g.restore();
+    }
+    if (K.ph === "cut") {
+      const q = clamp(1 - K.t / LIM, 0, 1);
+      g.fillStyle = "#ffffff30";
+      g.fillRect(CX - 70, 62, 140, 3);
+      g.fillStyle = q < 0.3 ? "#ff5a5a" : "#cfe8ff";
+      g.fillRect(CX - 70 * q, 62, 140 * q, 3);
+    }
+  }
+
+  /* ---------- 指 ---------- */
+  const inp = { id: null, on: false, l: null, at: -9, ts: 0 },
+    toW = (e) => [(e.clientX - rect.left) / S, (e.clientY - rect.top) / S];
+  const inside = (q, p) => {
+    const [x, y] = toL(q, p),
+      P = q.P;
+    let s = 0;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i],
+        b = P[(i + 1) % P.length],
+        k = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+      if (k === 0) continue;
+      if (s && Math.sign(k) !== s) return false;
+      s = Math.sign(k);
+    }
+    return true;
+  };
+  function pt(x, y) {
+    const n = [x, y];
+    for (const q of parts.slice()) {
+      const h = inside(q, n);
+      if (h && !q.in) q.in = toL(q, inp.l);
+      else if (!h && q.in) {
+        const a = toG(q, q.in);
+        q.in = null;
+        K ? kCut(q, a, n) : cutNow(q, a, n);
+      }
+    }
+    inp.l = n;
+  }
+  function move(e) {
+    const [x, y] = toW(e),
+      nw = e.timeStamp || performance.now();
+    if (inp.l && nw > inp.ts)
+      spd +=
+        ((hyp(x - inp.l[0], y - inp.l[1]) / Math.max(4, nw - inp.ts)) * 1000 -
+          spd) *
+        0.35;
+    inp.ts = nw;
+    inp.at = t;
+    trail.push({ x, y, l: 0.2 });
+    if (!inp.l) {
+      inp.l = [x, y];
+      return;
+    }
+    const l = inp.l,
+      n = Math.max(1, Math.ceil(hyp(x - l[0], y - l[1]) / 4));
+    for (let i = 1; i <= n; i++)
+      pt(l[0] + ((x - l[0]) * i) / n, l[1] + ((y - l[1]) * i) / n);
+  }
+  bind("pointerdown", (e) => {
+    if (inp.on) return;
+    audio();
+    loadSnd();
+    if (kengo) {
+      if (K && (K.ph !== "fall" || K.t < 0.7)) return;
+      kBegin();
+    }
+    inp.on = true;
+    humStep(0);
+    inp.id = e.pointerId;
+    inp.l = null;
+    for (const q of parts) q.in = null;
+    trail = [];
+    try {
+      cv.setPointerCapture(e.pointerId);
+    } catch {}
+    move(e);
+  });
+  bind("pointermove", (e) => {
+    if (!inp.on || e.pointerId !== inp.id) return;
+    const l = e.getCoalescedEvents?.() || [];
+    for (const q of l.length ? l : [e]) move(q);
+  });
+  const up = (e) => {
+    if (e.pointerId !== inp.id) return;
+    inp.on = false;
+    humStep(0);
+    for (const q of parts) q.in = null;
+    if (K) kEnd();
+  };
+  bind("pointerup", up);
+  bind("pointercancel", up);
+
+  /* ---------- 動き ---------- */
+  function step(dt0) {
+    t += dt0;
+    humStep(dt0);
+    const act = inp.on && t - inp.at < 0.12;
+    if (K) kStep(dt0);
+    const froze = K && K.ph !== "fall";
+    if (K && K.ph === "fall")
+      slow = K.t < 0.55 ? 0.16 : Math.min(1, 0.16 + (K.t - 0.55) * 1.5);
+    else if (froze) slow = 0;
+    else slow += ((act && !kengo ? 0.45 : 1) - slow) * Math.min(1, dt0 * 16);
+    dim += ((froze ? 0.46 : 0) - dim) * Math.min(1, dt0 * (froze ? 22 : 7));
+    const dt = dt0 * slow;
+    shake *= Math.exp(-8 * dt0);
+    flash = Math.max(0, flash - dt0 * 4);
+    show = Math.max(0, show - dt0 * 0.95);
+    for (const p of trail) p.l -= dt0;
+    trail = trail.filter((p) => p.l > 0);
+    if (mark && (mark.t += dt0) > 0.28) mark = null;
+    if (!froze) acc = Math.min(acc + dt, 0.05);
+    while (acc >= 1 / 120) {
+      M.Engine.update(eng, 1000 / 120);
+      acc -= 1 / 120;
+    }
+    for (const q of parts) {
+      if (q.body) {
+        q.x = q.body.position.x;
+        q.y = q.body.position.y;
+        q.r = q.body.angle;
+      }
+      if (!froze && q.cut && q.o.pulses?.length) {
+        if (t >= q.o.pulses[0]) {
+          q.o.pulses.shift();
+          const E = [];
+          q.P.forEach((p, i) => {
+            if (p[2]) E.push([p, q.P[(i + 1) % q.P.length]]);
+          });
+          if (E.length) {
+            const [a, b] = pick(E),
+              u = Math.random(),
+              v = Math.random(),
+              A = toG(q, [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]),
+              B = toG(q, [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v]);
+            bolt(A[0], A[1], B[0] + rnd(-9, 9), B[1] + rnd(-9, 9));
+            sparks(A[0], A[1], 2, 0.65);
+            if (Math.random() < 0.5) puffs(A, B, 1);
+            if (t - zapT > 0.06) {
+              zapT = t;
+              zap(0.09);
+            }
+          }
+        }
+      }
+    }
+    for (const f of fx) {
+      f.l -= dt;
+      const G = f.k === "smoke" ? 0 : f.k === "sheet" ? 150 : 720;
+      if (f.rest) continue;
+      f.vy = (f.vy || 0) + G * dt;
+      if (f.k === "smoke") {
+        f.z += 13 * dt;
+        f.x += (f.vx + Math.sin(t * 1.7 + f.s) * 11) * dt;
+        f.y += f.vy * dt;
+        continue;
+      }
+      if (f.k === "bolt") continue;
+      if (f.k === "sheet") {
+        f.vx *= 1 - 1.6 * dt;
+        f.vy = Math.min(f.vy, 62);
+        f.x += (f.vx + Math.sin(t * 2.6 + f.s) * 48) * dt;
+        f.r = Math.sin(t * 2.6 + f.s) * 0.7 + f.w * 0.2;
+        f.y += f.vy * dt;
+        if (f.y > FY - 1 + rnd(0, 0.1)) {
+          f.rest = true;
+          f.y = FY - 1 + (f.s % 3);
+          f.r = rnd(-0.07, 0.07);
+        }
+        continue;
+      }
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.w) f.r = (f.r || 0) * 1 + (f.k === "key" ? f.w * dt : 0);
+      if (f.k === "chip") f.a += f.w * dt;
+      if (f.y > FY - 2 && f.vy > 0) {
+        if (f.k === "drop") {
+          f.l = Math.min(f.l, 0.02);
+          continue;
+        }
+        f.y = FY - 2;
+        f.vy *= -0.38;
+        f.vx *= 0.6;
+        if (f.w) f.w *= 0.5;
+        if (f.k === "key" && Math.abs(f.vy) < 26) {
+          f.rest = true;
+          f.r = 0;
+          f.y = FY - 2;
+        }
+      }
+      if (f.k === "key" && (f.x < 4 || f.x > W - 4)) f.vx *= -1;
+    }
+    fx = fx.filter((f) => f.l > 0);
+    if (fx.length > 700) fx.splice(0, fx.length - 700);
+  }
+  let zapT = 0;
+
+  /* ---------- 描く ---------- */
+  const HOT = 3.2,
+    heat = (e) =>
+      e && e.b ? Math.ceil(clamp(1 - (t - e.t) / HOT, 0, 1) * 4) / 4 : 0;
+  let budget = 0;
+  function sprite(q) {
+    const o = q.o,
+      dark =
+        o.blow != null &&
+        q.cut &&
+        !(t - o.blow < 0.55 && Math.sin(t * 90 + q.cx) > 0.1);
+    let hs = dark ? 100 : 0;
+    for (const p of q.P) hs += heat(p[2]);
+    if (q.sp && (q.sp.hs === hs || budget <= 0)) return q.sp;
+    budget--;
+    let x0 = 1e9,
+      y0 = 1e9,
+      x1 = -1e9,
+      y1 = -1e9;
+    for (const [x, y] of q.P) {
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    }
+    const m = 4,
+      k = dpr * S;
+    x0 -= m;
+    y0 -= m;
+    x1 += m;
+    y1 += m;
+    const c = q.sp ? q.sp.c : document.createElement("canvas");
+    c.width = Math.ceil((x1 - x0) * k);
+    c.height = Math.ceil((y1 - y0) * k);
+    const b = c.getContext("2d");
+    b.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+    const draw = (i) =>
+        b.drawImage(i, o.x0 - o.M, o.y0 - o.M, i.width / k, i.height / k),
+      path = () => {
+        b.beginPath();
+        for (const p of q.P) b.lineTo(p[0], p[1]);
+        b.closePath();
+      };
+    b.save();
+    path();
+    b.clip();
+    draw(dark ? o.cOff : o.cOn);
+    /* 斬り口の帯：中身をのぞかせる */ const wd =
+      o.mat === "wood" && o.n !== "drawer" ? 4 : 6;
+    let any = false;
+    b.save();
+    b.beginPath();
+    for (let i = 0; i < q.P.length; i++) {
+      const p = q.P[i],
+        r = q.P[(i + 1) % q.P.length];
+      if (!p[2]) continue;
+      any = true;
+      const dx = r[0] - p[0],
+        dy = r[1] - p[1],
+        d = hyp(dx, dy) || 1;
+      let nx = (-dy / d) * wd,
+        ny = (dx / d) * wd;
+      if ((q.cx - p[0]) * nx + (q.cy - p[1]) * ny < 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      b.moveTo(p[0], p[1]);
+      b.lineTo(r[0], r[1]);
+      b.lineTo(r[0] + nx, r[1] + ny);
+      b.lineTo(p[0] + nx, p[1] + ny);
+      b.closePath();
+    }
+    if (any) {
+      b.clip("nonzero");
+      draw(o.cIn);
+    }
+    b.restore();
+    b.lineCap = "round";
+    for (let i = 0; i < q.P.length; i++) {
+      const p = q.P[i],
+        r = q.P[(i + 1) % q.P.length],
+        e = p[2];
+      if (!e) continue;
+      const ln = (w, s) => {
+        b.lineWidth = w;
+        b.strokeStyle = s;
+        b.beginPath();
+        b.moveTo(p[0], p[1]);
+        b.lineTo(r[0], r[1]);
+        b.stroke();
+      };
+      if (e.b) {
+        ln(30, "rgba(20,9,4,.28)");
+        ln(17, "rgba(12,6,3,.55)");
+        ln(8, "rgba(5,3,2,.88)");
+        const h = heat(e);
+        if (h > 0) {
+          ln(9, "rgba(255,70,10," + 0.35 * h + ")");
+          ln(4, "rgba(255,130,30," + 0.85 * h + ")");
+          ln(1.6, "rgba(255,228,160," + h + ")");
+        }
+      } else ln(1.6, "rgba(255,255,255,.62)");
+    }
+    b.restore();
+    q.sp = { c, hs, x: x0, y: y0, w: c.width / k, h: c.height / k };
+    return q.sp;
+  }
+  function render() {
+    g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
+    g.save();
+    if (!calm && shake > 0.4)
+      g.translate(rnd(-shake, shake) * 0.6, rnd(-shake, shake) * 0.6);
+    g.drawImage(bg, -40, -40, W + 80, H + 80);
+    const mo = objs.find((o) => o.n === "monitor");
+    const want =
+      mo && mo.blow != null
+        ? t - mo.blow < 0.55
+          ? Math.random() * 0.8
+          : 0
+        : 1;
+    screenOn += (want - screenOn) * 0.5;
+    if (screenOn > 0.02) {
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      g.globalAlpha = screenOn;
+      g.drawImage(glow, CX - 11 - 210, DY - 88 - 190, 420, 380);
+      g.restore();
+    }
+    budget = K && K.ph === "beat" ? 14 : 7;
+    for (const q of parts) {
+      g.save();
+      g.translate(q.x, q.y);
+      g.rotate(q.r);
+      g.translate(-q.cx, -q.cy);
+      const s = sprite(q);
+      if (s) g.drawImage(s.c, s.x, s.y, s.w, s.h);
+      g.restore();
+    }
+    for (const f of fx) {
+      if (f.k === "sheet") {
+        g.save();
+        g.translate(f.x, f.y);
+        g.rotate(f.r);
+        const sy = f.rest
+          ? 0.14
+          : 0.3 + 0.7 * Math.abs(Math.cos(t * 2.1 + f.s));
+        g.scale(1, sy);
+        g.fillStyle = "#fdfbf2";
+        g.fillRect(-f.z * 0.4, -f.z * 0.5, f.z * 0.8, f.z);
+        g.fillStyle = "#9fb0c8";
+        for (let i = 0; i < 4; i++)
+          g.fillRect(
+            -f.z * 0.28,
+            -f.z * 0.32 + i * f.z * 0.18,
+            f.z * (i % 2 ? 0.4 : 0.56),
+            f.z * 0.05,
+          );
+        g.restore();
+      } else if (f.k === "key") {
+        g.save();
+        g.translate(f.x, f.y);
+        g.rotate(f.r);
+        g.fillStyle = "#8f98aa";
+        g.fillRect(-3.5, -2.6, 7, 6.2);
+        g.fillStyle = f.c;
+        g.fillRect(-3, -3, 6, 5);
+        g.restore();
+      } else if (f.k === "chip") {
+        g.save();
+        g.translate(f.x, f.y);
+        g.rotate(f.a);
+        g.globalAlpha = Math.min(1, f.l * 3);
+        g.fillStyle = f.c;
+        g.fillRect(-f.r, -0.9, f.r * 2, 1.8);
+        g.restore();
+      } else if (f.k === "drop") {
+        g.fillStyle = "#5b2f16";
+        g.beginPath();
+        g.arc(f.x, f.y, f.r, 0, TAU);
+        g.fill();
+      } else if (f.k === "smoke") {
+        const u = f.l / f.m,
+          z = f.z * 2.1;
+        g.globalAlpha =
+          clamp(Math.min(u * 1.6, (1 - u) * 6 + 0.15), 0, 1) * 0.5;
+        g.drawImage(puff, f.x - z, f.y - z, z * 2, z * 2);
+        g.globalAlpha = 1;
+      }
+    }
+    drawK();
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.lineCap = g.lineJoin = "round";
+    for (const f of fx) {
+      if (f.k === "spark") {
+        g.globalAlpha = Math.min(1, f.l * 3.2);
+        g.strokeStyle = f.c;
+        g.lineWidth = 1.7;
+        g.beginPath();
+        g.moveTo(f.x, f.y);
+        g.lineTo(f.x - f.vx * 0.028, f.y - f.vy * 0.028);
+        g.stroke();
+      } else if (f.k === "bolt") {
+        for (const [w, s, v] of [
+          [4, "#3a7cff", 0.14],
+          [2, "#8fd0ff", 0.4],
+          [0.8, "#fff", 0.85],
+        ]) {
+          g.globalAlpha = v;
+          g.strokeStyle = s;
+          g.lineWidth = w;
+          g.beginPath();
+          for (const p of f.P) g.lineTo(p[0], p[1]);
+          g.stroke();
+        }
+      }
+    }
+    g.restore();
+    if (mark) {
+      const q = 1 - mark.t / 0.28;
+      g.lineCap = "round";
+      for (const [w, c] of sword === "beam"
+        ? [
+            [16 * q, "#a85cff44"],
+            [7 * q, "#ff9a5a99"],
+            [3 * q, "#fff"],
+          ]
+        : [
+            [9 * q, "#ffffff55"],
+            [3 * q, "#fff"],
+          ]) {
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(mark.x0, mark.y0);
+        g.lineTo(mark.x1, mark.y1);
+        g.stroke();
+      }
+    }
+    if (trail.length > 1) {
+      g.save();
+      const bm = sword === "beam";
+      if (bm) g.globalCompositeOperation = "lighter";
+      g.lineCap = g.lineJoin = "round";
+      for (const [w, c, v] of bm
+        ? [
+            [24, "#7a2cff", 0.16],
+            [12, "#a85cff", 0.36],
+            [5, "#e6ccff", 0.9],
+            [2.2, "#fff", 1],
+          ]
+        : [[8, "#fff", 0.9]]) {
+        g.strokeStyle = c;
+        for (let i = 1; i < trail.length; i++) {
+          const a = trail[i - 1],
+            b = trail[i];
+          g.globalAlpha = v * clamp(b.l * 5, 0, 1);
+          g.lineWidth =
+            w *
+              (bm
+                ? 0.35 + (0.65 * i) / trail.length
+                : ((b.l / 0.2) * i) / trail.length) +
+            (bm ? 0 : 1);
+          g.beginPath();
+          g.moveTo(a.x, a.y);
+          g.lineTo(b.x, b.y);
+          g.stroke();
+        }
+      }
+      g.restore();
+    }
+    drawSword();
+    if (flash > 0) {
+      g.fillStyle = "rgba(225,240,255," + flash * 0.6 + ")";
+      g.fillRect(-40, -40, W + 80, H + 80);
+    }
+    g.restore();
+  }
+  let bg, glow;
+  function scene() {
+    const k = dpr * S;
+    bg = document.createElement("canvas");
+    bg.width = (W + 80) * k;
+    bg.height = (H + 80) * k;
+    const b = bg.getContext("2d");
+    b.scale(k, k);
+    b.translate(40, 40);
+    b.fillStyle = lin(b, 0, 0, 0, FY, "#0a0b12", "#171b29");
+    b.fillRect(-40, -40, W + 80, H + 80);
+    const im = images[target.background],
+      bw = Math.max(W + 80, ((FY + 40) * im.width) / (im.height * 0.778)),
+      bh = (bw * im.height) / im.width;
+    b.drawImage(im, CX - bw / 2, FY - 0.778 * bh, bw, bh);
+    b.fillStyle = "rgba(6,8,15,.31)";
+    b.fillRect(-40, -40, W + 80, H + 80);
+    b.fillStyle = "rgba(0,0,0,.6)";
+    b.beginPath();
+    b.ellipse(CX, FY + 3, 185, 9, 0, 0, TAU);
+    b.fill();
+    const mk = (f) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 128;
+      f(c.getContext("2d"));
+      return c;
+    };
+    glow = mk((b) => {
+      const e = b.createRadialGradient(64, 64, 4, 64, 64, 64);
+      e.addColorStop(0, "rgba(80,160,220,.5)");
+      e.addColorStop(1, "rgba(40,90,160,0)");
+      b.fillStyle = e;
+      b.fillRect(0, 0, 128, 128);
+    });
+    puff = mk((b) => {
+      const e = b.createRadialGradient(64, 64, 0, 64, 64, 64);
+      e.addColorStop(0, "rgba(196,192,192,.55)");
+      e.addColorStop(0.5, "rgba(170,166,168,.25)");
+      e.addColorStop(1, "rgba(150,148,150,0)");
+      b.fillStyle = e;
+      b.fillRect(0, 0, 128, 128);
+    });
+  }
+  /* 持ち替え：選んだ剣を一瞬だけ見せる */
+  let show = 0;
+  function drawSword() {
+    if (show <= 0) return;
+    const q = clamp((1 - show) * 5, 0, 1),
+      a = clamp(show * 4, 0, 1),
+      x = CX - 130,
+      y = TOP - 24,
+      L = 205 * (1 - (1 - q) ** 3);
+    g.save();
+    g.globalAlpha = a;
+    g.translate(x, y);
+    g.lineCap = "round";
+    if (sword === "beam") {
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      for (const [w, c, v] of [
+        [26, "#7a2cff", 0.2],
+        [14, "#a85cff", 0.45],
+        [7, "#e6ccff", 0.95],
+        [3, "#fff", 1],
+      ]) {
+        g.globalAlpha = a * v;
+        g.strokeStyle = c;
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(58, 0);
+        g.lineTo(58 + L, 0);
+        g.stroke();
+      }
+      g.restore();
+      g.fillStyle = "#3b3f4c";
+      g.fillRect(0, -7, 50, 14);
+      g.fillStyle = "#8d93a6";
+      g.fillRect(6, -7, 5, 14);
+      g.fillRect(17, -7, 5, 14);
+      g.fillRect(28, -7, 5, 14);
+      g.fillStyle = "#c9cede";
+      g.fillRect(44, -9, 10, 18);
+    } else {
+      g.beginPath();
+      g.moveTo(54, -6);
+      g.quadraticCurveTo(54 + L * 0.6, -9, 54 + L, -17);
+      g.quadraticCurveTo(54 + L * 0.97, -7, 54 + L * 0.93, -4);
+      g.quadraticCurveTo(54 + L * 0.55, 5, 54, 6);
+      g.closePath();
+      const s = g.createLinearGradient(0, -12, 0, 6);
+      s.addColorStop(0, "#7d8797");
+      s.addColorStop(0.45, "#c4ccd8");
+      s.addColorStop(0.6, "#ffffff");
+      s.addColorStop(1, "#dfe6ef");
+      g.fillStyle = s;
+      g.fill();
+      g.fillStyle = "#1d1a24";
+      g.fillRect(-4, -6, 52, 12);
+      g.fillStyle = "#e9e2cf";
+      for (let i = 0; i < 5; i++) {
+        g.beginPath();
+        g.moveTo(1 + i * 10, -4);
+        g.lineTo(5 + i * 10, 0);
+        g.lineTo(1 + i * 10, 4);
+        g.lineTo(-3 + i * 10, 0);
+        g.fill();
+      }
+      g.fillStyle = "#c79a3c";
+      g.beginPath();
+      g.ellipse(51, 0, 4, 13, 0, 0, TAU);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  function size() {
+    rect = cv.getBoundingClientRect();
+    vw = rect.width;
+    vh = rect.height;
+    dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = vw * dpr;
+    cv.height = vh * dpr;
+    S = clamp(Math.min(vw / 390, vh / 680), 0.6, 1.6);
+    W = vw / S;
+    H = vh / S;
+    CX = W / 2;
+    FY = H - 146 / S;
+    DY = FY - clamp((FY - 100) * 0.33, 120, 170);
+    scene();
+    fresh();
+  }
+  function label() {
+    $("read").textContent = kengo ? "なぞって離す" : count + "つ斬った";
+  }
+  function cancel() {
+    inp.on = false;
+    inp.id = null;
+    spd = 0;
+    blades.stop();
+  }
+  function reset() {
+    cancel();
+    fresh();
+    label();
+  }
+  size();
+  label();
+  return {
+    reset,
+    step,
+    render,
+    resize() {
+      cancel();
+      size();
+      label();
+    },
+    cancel,
+    interrupt() {
+      if (inp.on) up({ pointerId: inp.id });
+      cancel();
+    },
+    get locked() {
+      return inp.on || (K && K.ph !== "fall");
+    },
+    switchBlade(v) {
+      sword = v;
+      show = 1;
+      sword === "beam" ? beamOn() : ready();
+    },
+    ken(v) {
+      kengo = v;
+      label();
+    },
+    get state() {
+      return { count, parts, fx, K, sword, kengo, t, S, CX, DY, FY, objs };
+    },
+  };
+}

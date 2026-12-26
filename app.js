@@ -254,15 +254,10 @@ async function boot() {
     const hint = $("hint");
     const prev = hint.textContent;
     try {
-      if (!photos.has("maki")) {
-        hint.textContent = "巻藁を準備中…";
-        await ensurePhoto("maki");
-      }
-      hint.textContent = prev;
-      matGame.enter(mute);
+      await matGame.enter();hint.textContent=prev;
     } catch (e) {
       console.error(e);
-      hint.textContent = "巻藁を読み込めません。再度お試しください";
+      hint.textContent = "札を読み込めません。再度お試しください";
     } finally {
       starting = false;
     }

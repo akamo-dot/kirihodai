@@ -259,7 +259,9 @@
       "face": "art/maki_face.webp",
       "skin": "art/maki_skin.webp",
       "long": "art/maki_long.webp",
-      "bits": "art/maki_bits.webp"
+      "bits": "art/maki_bits.webp",
+      "faceBurnt": "art/maki_face_burnt.webp",
+      "longBurnt": "art/maki_long_burnt.webp"
     },
     {
       "id": "bamboo",

@@ -49,7 +49,14 @@ function ensurePhoto(id) {
 }
 async function decodePhoto(item) {
   if (item.shape === "cylinder") {
-    const names = ["skin", "face", "long", "bits"].filter((k) => item[k]);
+    const names = [
+      "skin",
+      "face",
+      "long",
+      "bits",
+      "faceBurnt",
+      "longBurnt",
+    ].filter((k) => item[k]);
     const images = Object.fromEntries(
       await Promise.all(
         names.map(async (key) => [key, await readPhoto(item[key])]),

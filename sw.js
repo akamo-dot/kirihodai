@@ -1,5 +1,5 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "10";
+  version = prefix + "11";
 const files =
   "./ index.html core.js dojo.css matter.js cylinder.js practice.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest hero.webp gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
     " ",
@@ -133,7 +133,61 @@ const gallery = [
   "public/art/tv_in.webp",
   "public/art/tv_out.webp",
 ];
-files.push(...gallery, "public/audio/index.json");
+files.push(
+  ...[
+    "desk.js",
+    "straw.js",
+    "dojo.js",
+    "blades.js",
+    "targets.json",
+    "swords.json",
+    "public/art/card_desk.webp",
+    "public/art/card_maki.webp",
+    "public/art/desk_board_in.webp",
+    "public/art/desk_board_out.webp",
+    "public/art/desk_book0_in.webp",
+    "public/art/desk_book0_out.webp",
+    "public/art/desk_book1_in.webp",
+    "public/art/desk_book1_out.webp",
+    "public/art/desk_book2_in.webp",
+    "public/art/desk_book2_out.webp",
+    "public/art/desk_drawer_in.webp",
+    "public/art/desk_drawer_out.webp",
+    "public/art/desk_keyboard_in.webp",
+    "public/art/desk_keyboard_out.webp",
+    "public/art/desk_leg_in.webp",
+    "public/art/desk_leg_out.webp",
+    "public/art/desk_monitor_in.webp",
+    "public/art/desk_monitor_off.webp",
+    "public/art/desk_monitor_out.webp",
+    "public/art/desk_mouse_in.webp",
+    "public/art/desk_mouse_out.webp",
+    "public/art/desk_mug_in.webp",
+    "public/art/desk_mug_out.webp",
+    "public/art/desk_papers_in.webp",
+    "public/art/desk_papers_out.webp",
+    "public/art/desk_pc_in.webp",
+    "public/art/desk_pc_off.webp",
+    "public/art/desk_pc_out.webp",
+    "public/art/desk_stand_in.webp",
+    "public/art/desk_stand_out.webp",
+    "public/art/maki_face_burnt.webp",
+    "public/art/maki_long_burnt.webp",
+    "public/art/office.webp",
+    "public/audio/beam/1.wav",
+    "public/audio/beam/2.wav",
+    "public/audio/beam/3.wav",
+    "public/audio/beam/4.wav",
+    "public/audio/beam/5.wav",
+    "public/audio/katana/1.wav",
+    "public/audio/katana/2.wav",
+    "public/audio/katana/3.wav",
+    "public/audio/katana/4.wav",
+    "public/audio/katana/5.wav",
+  ],
+  ...gallery,
+  "public/audio/index.json",
+);
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches.open(version).then(async (c) => {

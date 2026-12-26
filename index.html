@@ -58,7 +58,7 @@
       <h1>斬り放題</h1>
       <img src="./hero.webp" alt="" />
       <div id="modes"></div>
-      <button id="maki" disabled>試し斬り<small>巻藁を自由に斬る</small></button
+      <button id="maki" disabled>試し斬り<small>巻藁・仕事机</small></button
       ><button id="mr">ランキング</button>
       <small id="hint">音を出して遊ぶ</small>
       <nav>
@@ -75,11 +75,28 @@
       </nav>
     </main>
     <section id="practice" hidden>
-      <canvas id="mat" aria-label="巻藁をなぞって斬る"></canvas>
-      <div id="read" role="status">0 太刀</div>
-      <button id="leave">‹ 題字へ</button><button id="matSound">音 あり</button>
-      <div id="matActions">
-        <button id="new">新しい巻藁</button><button id="matShare">共有</button>
+      <div id="picker">
+        <button id="titleBack">‹ 題字へ</button>
+        <div>
+          <span>試し斬り</span>
+          <h2 id="choiceStatus">斬る物を選ぶ</h2>
+        </div>
+        <div id="cards"></div>
+      </div>
+      <div id="arena" hidden>
+        <canvas id="mat" aria-label="巻藁をなぞって斬る"></canvas>
+        <div id="read" role="status">0 太刀</div>
+        <button id="leave">‹ 選び直す</button
+        ><button id="matSound">音 あり</button>
+        <div id="matActions">
+          <div id="voices" aria-label="うなりの調整" hidden>
+            <button>A 深鳴り</button><button>B 脈動</button
+            ><button>C 厚み</button>
+          </div>
+          <button id="blade"></button><button id="ken"></button
+          ><button id="new">新しい巻藁</button
+          ><button id="matShare">共有</button>
+        </div>
       </div>
     </section>
     <form id="entry" hidden autocomplete="off">
@@ -122,6 +139,10 @@
     <script src="./matter.js"></script>
     <script src="./cylinder.js"></script>
     <script src="./practice.js"></script>
+    <script src="./blades.js"></script>
+    <script src="./desk.js"></script>
+    <script src="./straw.js"></script>
+    <script src="./dojo.js"></script>
     <script src="./game.js"></script>
     <script src="./input.js"></script>
     <script src="./giant.js"></script>

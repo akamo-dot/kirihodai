@@ -317,68 +317,6 @@
     for (const k of q.B) if (y > k.y + k.a * x) return false;
     return true;
   };
-  function pt(x, y) {
-    const n = [x, y];
-    for (const q of parts.slice()) {
-      const h = inside(q, n);
-      if (h && !q.in) q.in = toL(q, inp.l);
-      else if (!h && q.in) {
-        const a = toG(q, q.in);
-        q.in = null;
-        slash2(q, a, n);
-      }
-    }
-    inp.l = n;
-  }
-  function move(e) {
-    const [x, y] = toW(e);
-    inp.at = t;
-    trail.push({ x, y, l: 0.2 });
-    if (!inp.l) {
-      inp.l = [x, y];
-      return;
-    }
-    const l = inp.l,
-      d = hyp(x - l[0], y - l[1]),
-      n = Math.max(1, Math.ceil(d / 5));
-    for (let i = 1; i <= n; i++)
-      pt(l[0] + ((x - l[0]) * i) / n, l[1] + ((y - l[1]) * i) / n);
-  }
-  cv.addEventListener("pointerdown", (e) => {
-    if (inp.on) return;
-    audio();
-    inp.on = true;
-    inp.id = e.pointerId;
-    inp.l = null;
-    for (const q of parts) q.in = null;
-    trail = [];
-    try {
-      cv.setPointerCapture(e.pointerId);
-    } catch {}
-    move(e);
-  });
-  cv.addEventListener("pointermove", (e) => {
-    if (!inp.on || e.pointerId !== inp.id) return;
-    const l = e.getCoalescedEvents?.() || [];
-    for (const q of l.length ? l : [e]) move(q);
-  });
-  /* 途中で指を離したら、そこまでの深さで刃が止まる */
-  const up = (e) => {
-    if (e.pointerId !== inp.id) return;
-    inp.on = false;
-    const q = parts.find((q) => q.fixed);
-    if (q && q.in && inp.l) {
-      const a = toG(q, q.in);
-      if (hyp(inp.l[0] - a[0], inp.l[1] - a[1]) > 12) {
-        scar = [a, inp.l];
-        clang();
-      }
-    }
-    for (const q of parts) q.in = null;
-  };
-  cv.addEventListener("pointerup", up);
-  cv.addEventListener("pointercancel", up);
-
   function step(dt0) {
     t += dt0;
     const act = inp.on && t - inp.at < 0.12;
@@ -560,26 +498,7 @@
     inp.l = null;
     $("read").textContent = "0 太刀";
   }
-  $("new").onclick = () => {
-    audio();
-    resetMat();
-  };
-  $("matSound").onclick = () => {
-    audio();
-    setSound(!mute);
-  };
-  function setSound(v) {
-    mute = v;
-    $("matSound").textContent = mute ? "音 なし" : "音 あり";
-    if (master) master.gain.value = mute ? 0 : 0.9;
-  }
-  $("leave").onclick = () => {
-    active = false;
-    $("practice").hidden = true;
-    $("menu").hidden = $("bg").hidden = $("snd").hidden = false;
-    $("snd").textContent = mute ? "音 なし" : "音 あり";
-  };
-  const api = (window.matGame = {
+  window.duelMat = {
     setupDuel(width, height, scale, pixelRatio, x, y, w, h) {
       duelMode = true;
       W = width;
@@ -598,56 +517,5 @@
     },
     duelStep: step,
     drawDuel: render,
-    get count() {
-      return count;
-    },
-    get active() {
-      return active;
-    },
-    enter(v) {
-      duelMode = false;
-      active = true;
-      $("menu").hidden = $("bg").hidden = $("snd").hidden = true;
-      $("practice").hidden = false;
-      setSound(v);
-      audio();
-      size();
-      resetMat();
-      render();
-    },
-    frame(dt) {
-      if (!api.stop) {
-        step(dt);
-        render();
-      }
-    },
-  });
-  if (new URLSearchParams(location.search).has("dev"))
-    Object.assign(api, {
-      step,
-      render,
-      snapshot: () => ({
-        parts,
-        count,
-        S,
-        CX,
-        GY,
-        TOP,
-        R,
-        eyeY: tube.eyeY(),
-        W,
-        H,
-      }),
-      slash2,
-      toG,
-      faceOf: (...v) => tube.faceOf(...v),
-      at: (...v) => tube.at(...v),
-      zf: (x) => tube.zf(x),
-    });
-  addEventListener("resize", () => {
-    if (active) {
-      size();
-      resetMat();
-    }
-  });
+  };
 }
