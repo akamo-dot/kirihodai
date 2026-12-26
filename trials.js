@@ -269,7 +269,7 @@ function drawDuel() {
       g.font = '700 16px "Hiragino Sans","Noto Sans JP",sans-serif';
       g.lineWidth = 5;
       const b = ranks.setsuna[0],
-        m = q.best ? "最速" : "最速は " + b.n + " " + fmt("setsuna", b.v);
+        m = q.best ? "最速" : "最速 " + fmt("setsuna", b.v);
       g.strokeText(m, W / 2, 228);
       g.fillText(m, W / 2, 228);
     }
@@ -989,7 +989,11 @@ function drawTrial() {
       g.globalAlpha = 0.85;
       g.fillRect(-L, -m, 18, m * 2);
       g.fillRect(L - 18, -m, 18, m * 2);
-      g.fillRect(-L, -0.8, L * 2, 1.6);
+      g.globalAlpha = 1;
+      g.fillStyle = "#251905";
+      g.fillRect(-L, -2.6, L * 2, 5.2);
+      g.fillStyle = "#ffdf56";
+      g.fillRect(-L, -1.35, L * 2, 2.7);
       g.globalAlpha = 1;
       g.restore();
     } else {

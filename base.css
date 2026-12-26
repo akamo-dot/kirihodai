@@ -121,3 +121,11 @@ button:focus-visible {
   flex: 0 1 170px;
   font-size: 18px;
 }
+#msg small {
+  font-size: min(4.4vw, 18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  #msg.on {
+    animation: none;
+  }
+}

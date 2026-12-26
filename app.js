@@ -15,7 +15,28 @@ function size() {
 
   paintBg();
 }
-addEventListener("resize", size);
+addEventListener("resize", () => {
+  if (document.activeElement !== $("name")) size();
+});
+function keepEntryVisible() {
+  const vv = window.visualViewport;
+  const focused = document.activeElement === $("name");
+  $("end").style.visibility =
+    focused && vv && innerHeight - vv.height > 80 ? "hidden" : "";
+  $("entry").style.bottom =
+    focused && vv && innerHeight - vv.height > 80
+      ? Math.max(10, innerHeight - vv.height - vv.offsetTop + 10) + "px"
+      : "";
+}
+window.visualViewport?.addEventListener("resize", keepEntryVisible);
+window.visualViewport?.addEventListener("scroll", keepEntryVisible);
+$("name").addEventListener("focus", keepEntryVisible);
+$("name").addEventListener("blur", () =>
+  requestAnimationFrame(() => {
+    keepEntryVisible();
+    size();
+  }),
+);
 cv.addEventListener("touchstart", (e) => e.preventDefault(), {
   passive: false,
 });
@@ -140,13 +161,16 @@ async function share(result) {
       if (e.name === "AbortError") return;
     }
   try {
-    await navigator.clipboard.writeText(url);
+    const copy = result ? data.text + " " + url : url;
+    await navigator.clipboard.writeText(copy);
     $("toast").hidden = false;
-    $("toast").textContent = "URLをコピーしました";
+    $("toast").textContent = result
+      ? "記録とURLをコピーしました"
+      : "URLをコピーしました";
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => ($("toast").hidden = true), 1800);
   } catch {
-    prompt("URLをコピー", url);
+    prompt("コピー", result ? data.text + " " + url : url);
   }
 }
 $("share").onclick = () => share(false);
@@ -157,7 +181,7 @@ async function boot() {
     loadPhotos(),
   ]);
   Object.assign(F, feel);
-  queueGiant();
+
   size();
   toMenu();
   if (new URLSearchParams(location.search).has("dev")) {

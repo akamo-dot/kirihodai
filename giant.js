@@ -218,7 +218,7 @@ function giantStep(dt) {
       st = 0;
       lv++;
       nextPhoto = null;
-      queueGiant();
+
       got = 0;
       need = Math.min(F.ceiling, F.first + lv * F.increment);
       if (life < 3) {

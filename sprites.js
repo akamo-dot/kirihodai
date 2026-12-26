@@ -173,6 +173,21 @@ function sprite(o, p, inn, edge) {
 }
 
 /* 絵は種類ごとに一度だけ描いて使い回す */
-function texOf(t) {
+function texOf(t, w, h, p = 0) {
+  if (t === "bldg" && p) {
+    const photo = photos.get(t);
+    photo.colors ??= [];
+    if (!photo.colors[p]) {
+      const [front, back] = photo.tex;
+      const surface = mk(front.naturalWidth, front.naturalHeight);
+      const ctx = surface.getContext("2d");
+      ctx.drawImage(front, 0, 0);
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.fillStyle = ["", "#ff9d473f", "#32bfbf40", "#8956d344"][p];
+      ctx.fillRect(0, 0, surface.width, surface.height);
+      photo.colors[p] = [surface, back];
+    }
+    return photo.colors[p];
+  }
   return photos.get(t).tex;
 }

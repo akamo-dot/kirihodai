@@ -160,7 +160,7 @@ input {
 }
 @keyframes hit {
   from {
-    transform: scale(2.2);
+    transform: scale(1.14);
     opacity: 0;
   }
 }

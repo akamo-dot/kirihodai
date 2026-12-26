@@ -86,7 +86,7 @@ function clean() {
   lv = 0;
   sent = 0;
   seen.clear();
-  queueGiant();
+  nextPhoto = null;
   nextS = 0.35;
   R = null;
   cracks = [];
@@ -219,9 +219,19 @@ function waveOf() {
     v = 60 + lv * 16,
     top = -90,
     r = Math.random();
+  // 常にリンゴ、タンク、ハードでは爆弾の場所を確保する。
+  const onScreen = new Set(q0.map((q) => q.o.t));
+  onScreen.add("apple");
+  onScreen.add("tank");
+  if (mode === "hard") onScreen.add("bomb");
   const pool = sequence
     .slice(0, 5 + lv * 3)
-    .filter((id) => id !== "tank" && photos.has(id));
+    .filter(
+      (id) =>
+        id !== "tank" &&
+        photos.has(id) &&
+        (onScreen.size < 6 || onScreen.has(id)),
+    );
   const intro = pool.find((id) => !seen.has(id));
   if (intro) {
     seen.add(intro);
@@ -236,7 +246,13 @@ function waveOf() {
     );
     return 1.15;
   }
-  const pick = () => any(pool);
+  const pick = () => {
+    const id = any(
+      onScreen.size < 6 ? pool : pool.filter((k) => onScreen.has(k)),
+    );
+    onScreen.add(id);
+    return id;
+  };
   const scaled = (id, maxW, maxH) =>
     Math.min(maxW / KIND[id][0], maxH / KIND[id][1]);
   if (sent % 6 === 4 || r < 0.2) {
@@ -271,7 +287,9 @@ function waveOf() {
     return 1.4;
   }
   if (r < 0.6) {
-    toss("tank", m + rnd(-45, 45), top, 0, v).o.explosive = true;
+    const pair = lv > 0 && Math.random() < 0.35;
+    toss("tank", m + (pair ? -46 : rnd(-45, 45)), top, 0, v).o.explosive = true;
+    if (pair) toss("tank", m + 46, top - 46, 0, v).o.explosive = true;
     for (const s of [-1, 1]) toss("apple", m + s * 115, top - 10, 0, v);
     return 1.5;
   }
@@ -307,7 +325,9 @@ const inside = (q, x, y) => {
   if (q.giant)
     return opaque(q.o, x - q.x, y - q.y) && inP(q.hull, x - q.x, y - q.y);
   if (hyp(x - q.x, y - q.y) > q.rad) return false;
-  const [u, v] = loc(q, x, y);
+  const [u, v] = q.bomb
+    ? loc(q, q.x + (x - q.x) / 0.8, q.y + (y - q.y) / 0.8)
+    : loc(q, x, y);
   return opaque(q.o, u, v) && inP(q.p, u, v);
 };
 function sound(o) {
@@ -337,7 +357,10 @@ function tally(n) {
     nz("lowpass", 700, 60, 1, 0.3, 0.8, 0, true, 0.002, true);
   }
   bump = 1;
-  if (state === "play" && !R) got += n;
+  if (state === "play" && !R) {
+    if (!got) queueGiant();
+    got += n;
+  }
 }
 function pop(q, n = 4) {
   const i = q0.indexOf(q);

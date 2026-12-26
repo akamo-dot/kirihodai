@@ -7,6 +7,22 @@ function katana() {
     h = 17;
   g.save();
   g.translate(0, y);
+  const metal = (...colors) => {
+    const gradient = g.createLinearGradient(0, -h, 0, h);
+    colors.forEach((color, i) =>
+      gradient.addColorStop(i / (colors.length - 1), color),
+    );
+    return gradient;
+  };
+  const gold = metal("#713e17", "#ffe9a4", "#bc7925", "#f7c860", "#65360e");
+  const lacquer = metal(
+    "#04030b",
+    "#474056",
+    "#15121d",
+    "#07060b",
+    "#2b2030",
+    "#08070c",
+  );
   g.fillStyle = "#0003";
   g.fillRect(X - o - vw * 0.3, 17, vw * 2, 9);
   /* 刃 */
@@ -33,23 +49,23 @@ function katana() {
   g.fill();
   g.restore();
   /* 鞘 */
-  g.fillStyle = "#16121f";
+  g.fillStyle = lacquer;
   g.beginPath();
   g.moveTo(X, -h + 4);
   g.lineTo(vw + 40, -h + 4);
   g.lineTo(vw + 40, h - 3);
   g.lineTo(X, h - 3);
   g.fill();
-  g.fillStyle = "#4a4166";
+  g.fillStyle = "#ac9fbd66";
   g.fillRect(X, -h + 7, vw, 4);
-  g.fillStyle = "#d9a72e";
+  g.fillStyle = gold;
   g.fillRect(X, -h + 2, 11, h * 2 - 3);
-  g.fillStyle = "#e8262a";
+  g.fillStyle = metal("#4f060a", "#fa6544", "#bd131b", "#650510", "#c72b22");
   g.fillRect(X + vw * 0.17, -h + 1, 16, h * 2 - 1);
   g.fillRect(X + vw * 0.17 + 22, -h + 1, 7, h * 2 - 1);
   /* 柄 */
   const E = X - o;
-  g.fillStyle = "#16121f";
+  g.fillStyle = lacquer;
   g.fillRect(E - vw * 0.5 - 10, -h + 4, vw * 0.5, h * 2 - 8);
   g.fillStyle = "#f4ead8";
   for (let x = E - 24; x > E - vw * 0.5; x -= 22) {
@@ -60,13 +76,13 @@ function katana() {
     g.lineTo(x - 7, 0);
     g.fill();
   }
-  g.fillStyle = "#d9a72e";
+  g.fillStyle = gold;
   g.beginPath();
   g.roundRect(E - 13, -25, 12, 50, 5);
   g.fill();
   g.fillStyle = "#8a6210";
   g.fillRect(E - 4, -22, 3, 44);
-  if (spark > 0) {
+  if (!calm && spark > 0) {
     g.translate(X, 0);
     g.fillStyle = "rgba(255,255,255," + spark + ")";
     for (let i = 0; i < 8; i++) {
@@ -371,7 +387,7 @@ function render() {
   g.restore();
   if (state !== "over" && !X?.done && !Z?.done && Z?.phase !== "foul") katana();
   if (state !== "play" && state !== "giant") {
-    if (flash > 0 && state !== "over") {
+    if (!calm && flash > 0 && state !== "over") {
       g.fillStyle = "rgba(255,255,255," + Math.min(0.9, flash * 0.75) + ")";
       g.fillRect(0, 0, vw, vh);
     }
@@ -405,7 +421,7 @@ function render() {
     }
     g.restore();
   }
-  if (flash > 0) {
+  if (!calm && flash > 0) {
     g.fillStyle = "rgba(255,255,255," + Math.min(0.9, flash * 0.75) + ")";
     g.fillRect(0, 0, vw, vh);
   }
