@@ -130,7 +130,7 @@ function makeBoard(target,images,host){
  }
  function paintBase(g){
    const bg=images[target.background],w=Math.min(W,H*.82),h=w*bg.height/bg.width;
-   g.fillStyle="#181613";g.fillRect(-W/2,-H/2,W,H);
+   g.fillStyle="#181613";g.fillRect(-W/2,-H/2,W,H);if(W>w){g.save();g.globalAlpha=.54;for(let i=1;i*w<W/2+w*.5;i++){for(let side of [-1,1]){g.save();g.translate(side*w*i,0);g.scale(i%2?-1:1,1);g.drawImage(bg,-w/2,-h/2,w,h);g.restore()}}g.restore()}
    g.drawImage(bg,-w/2,-h/2,w,h);
  }
  function paintPart(g,q,mask=false){

@@ -290,6 +290,7 @@ async function boot() {
     const dt = clamp((n - last) / 1000, 0, 0.04);
     last = n;
     if (pathA.freeze){requestAnimationFrame(loop);return}
+    if(document.body.classList.contains("opening")||state==="menu"&&!matGame.active&&!musou.active){requestAnimationFrame(loop);return}
     if (musou.active) musou.frame(n);
     else if (matGame.active) {
       if (!gear.modal) matGame.frame(dt);
@@ -307,6 +308,6 @@ boot()
       navigator.serviceWorker.register("./sw.js").catch(() => {});
   })
   .catch((e) => {
-    $("hint").textContent = "読み込めません。再度開いてください";
+    $("intro").hidden=true;document.body.classList.remove("opening");$("hint").textContent = "読み込めません。再度開いてください";
     console.error(e);
   });

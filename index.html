@@ -6,6 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
     />
+    <link rel="preload" as="image" href="./night.webp" fetchpriority="high" />
     <link rel="preload" as="fetch" href="./feel.json" crossorigin />
     <link rel="preload" as="fetch" href="./objects.json" crossorigin />
     <link
@@ -48,8 +49,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="./app.webmanifest?v=51" />
     <link rel="apple-touch-icon" href="./180.png?v=51" />
-    <link rel="icon" href="./192.png" />
-    <link rel="apple-touch-startup-image" href="./launch.png" />
+    <link rel="icon" href="./192.png?v=51" />
+    <link rel="apple-touch-startup-image" href="./launch.png?v=51" />
     <link rel="stylesheet" href="./base.css" />
     <link rel="stylesheet" href="./ui.css" />
     <link rel="preload" href="./brush.ttf" as="font" crossorigin />
@@ -77,10 +78,10 @@
     <main id="menu">
       <button id="feelSettings" aria-haspopup="dialog">設定</button>
       <h1 aria-label="ズバババーン">
-        <button id="replay" tabindex="-1" aria-label="ズバババーン">
+        <div id="replay" aria-label="ズバババーン">
           <canvas id="logo" width="1400" height="600"
             >ズバババーン</canvas
-          ></button
+          ></div
         ><small>もう、ズバるしかない。</small>
       </h1>
       <img id="mark" hidden src="./512.png" alt="" />
@@ -91,7 +92,7 @@
         ><button id="maki" disabled><span class="modeTitle">試し斬り</span></button>
       </div>
       <div id="roomRow"><button id="runCity" ><span>疾走</span><small id="runBest"></small></button><button id="musouStart" disabled><b>無双</b><small>キッチン　60秒</small></button><button id="mr">ランキング</button></div>
-      <small id="hint">音を出してズバる</small>
+      <small id="hint">準備中…</small>
       <nav>
         <button id="share">
           <svg viewBox="0 0 24 24">

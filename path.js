@@ -36,7 +36,7 @@ const pathA=(()=>{
     $("ken").disabled=!allowed(5);
     $("ken").title=allowed(5)?"":"腕前5で開く";
     $("levelPick").value=p.level;
-    $("progress").hidden=p.gold||(!matGame.active&&mode==="normal"&&p.level!==6)||(!matGame.active&&["menu","over"].includes(state))||(matGame.active&&$("arena").hidden)||state==="end";
+    $("progress").hidden=p.gold||(!matGame.active&&(mode!=="normal"||p.level!==6))||(matGame.active&&gear.all)||(!matGame.active&&["menu","over"].includes(state))||(matGame.active&&$("arena").hidden)||state==="end";
   }
   function popup(name,line,callback){
     clearTimeout(noticeTimer);clearTimeout(advanceTimer);
@@ -88,8 +88,8 @@ const pathA=(()=>{
   function resume(){
     const map=[null,["kyuri","kitchen"],["root","kitchen"],["maki",p.wood?"wood":"kitchen"],["maki","katana"],["maki","katana",true]];
     if(map[p.level])return matGame.direct(...map[p.level]);
-    if(p.level===6)return launch("normal");
-    if(p.level===7)return launch("sen");
+    if(p.level===6)return window.modeReady(...MODES[0]);
+    if(p.level===7)return window.modeReady(...MODES[3]);
     return matGame.direct(p.level===8?"desk":"maki","katana",true);
   }
   function selectLevel(l){

@@ -1,5 +1,5 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "54";
+  version = prefix + "57";
 const files =
   "./ flair.js opening.js polish.css night.webp pile.webp street-home.webp city/r019_mid.webp actions.js weak.js carve-physics.js carving.js public/art/room_paper.webp public/art/room_grain.webp public/art/room_in3.webp room-sections.js public/art/room_in0.webp public/art/room_in1.webp public/art/room_in2.webp rooms.json musou.css musou.js public/art/room_kitchen.webp public/art/room_fridge.webp public/art/room_oven.webp public/art/room_cooker.webp public/art/room_cupboard.webp public/art/room_sink.webp public/art/room_table.webp public/art/room_bag.webp public/art/room_cabbage.webp public/art/room_egg.webp public/art/room_milk.webp public/art/room_pudding.webp public/art/room_plate.webp public/art/room_tomato.webp public/art/room_rice.webp public/art/room_kettle.webp path.css path.js training.js board.js levels.json public/art/kyuri.webp public/art/root.webp public/art/kyuri-face.webp public/art/root-face.webp public/art/board.webp feedback.js index.html brand.js brand.css gear.js gear.css impact.js public/art/plume.webp core.js dojo.css matter.js cylinder.js practice.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
     " ",
@@ -176,12 +176,16 @@ files.push(
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches.open(version).then(async (c) => {
-      for (let i = 0; i < files.length; i += 6)
-        await c.addAll(
-          files
-            .slice(i, i + 6)
-            .map((path) => new Request(path, { cache: "reload" })),
-        );
+      // Update the shell atomically. A temporary miss on a secondary texture
+      // must not strand existing players on the previous release.
+      const required=files.filter(path=>!path.startsWith("public/")||path==="public/audio/index.json");
+      const optional=files.filter(path=>!required.includes(path));
+      for(const batch of [required,optional]){
+        for(let i=0;i<batch.length;i+=5)await Promise.all(batch.slice(i,i+5).map(async path=>{
+          try{await c.add(new Request(path,{cache:"reload"}))}
+          catch(e){if(batch===required)await c.add(new Request(path,{cache:"reload"}))}
+        }))
+      }
       const audio = await (await c.match("public/audio/index.json")).json();
       for (const f of Object.values(audio).flat())
         if (/^[a-zA-Z0-9_-]+[.](wav|mp3|m4a)$/i.test(f))

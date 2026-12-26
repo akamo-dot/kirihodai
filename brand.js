@@ -2,38 +2,6 @@
 const brand = (() => {
   const name = "ズバババーン",
     motto = "もう、ズバるしかない。";
-  const dak = "M63 7L76 2 83 21 73 23Z M80 1L94 -3 98 16 88 18Z";
-  const glyph = {
-    ズ:
-      "M7 22L58 13 76 30Q63 50 54 57Q77 61 97 88L77 100 49 67Q29 87 -6 96L3 89 -7 92Q32 70 48 36L16 47Z" +
-      dak,
-    バ:
-      "M25 29L49 38Q38 77 -6 96L3 88 -6 92Q19 61 25 29ZM53 36L64 29Q89 48 96 84L75 96 74 87 71 94Q68 66 53 36Z" +
-      dak,
-    ー: "M0 42L98 34 91 40 100 39 76 59 13 66Z",
-    ン: "M4 13Q23 15 44 29L30 52 3 21 14 26ZM2 75Q52 66 99 10L91 30 100 19Q78 72 17 100Z",
-    "！": "M9 4L44 -5 21 66 3 68ZM0 77L22 73 20 95 -3 100Z",
-  };
-  // Keep the text label accessible while using the title lettering on the start button.
-  const startLabel = $("m0").querySelector(".modeTitle");
-  const ru =
-    "M13 13L76 6 86 20 52 45C109 29 115 98 49 100C9 101 12 59 46 68Q59 71 63 84C88 75 77 48 44 60Q28 65 11 84L-2 66 47 28 18 34Z M48 86Q44 75 36 80Q33 86 48 86Z";
-  const word = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  word.setAttribute("aria-hidden", "true");
-  word.setAttribute("viewBox", "0 0 330 120");
-  for (const [d, transform] of [
-    [glyph.ズ, "translate(32 14) skewX(-10)"],
-    [glyph.バ, "translate(136 10) skewX(-10)"],
-    [ru, "translate(238 11) skewX(-10) scale(.94)"],
-  ]) {
-    const path = document.createElementNS(word.namespaceURI, "path");
-    path.setAttribute("d", d);
-    path.setAttribute("transform", transform);
-    path.setAttribute("fill-rule", "evenodd");
-    word.append(path);
-  }
-  startLabel.append(word);
-
   const make = (w, h) => {
     const c = document.createElement("canvas");
     c.width = w;
@@ -44,62 +12,109 @@ const brand = (() => {
     ctx = logo.getContext("2d"),
     layer = make(1400, 600);
   // Independent ink strokes for the title, drawn once at twice display size.
-  const beats = [0,178,305,399,473];
-  const clamp = x => Math.max(0,Math.min(1,x));
+
   const marks = "M58 9L72 1 79 22 70 27 67 22 67 25Z M76 4L92 -2 96 19 86 22Z";
   const strokes = {
-    ズ:"M-1 23L6 25 53 14 67 29 54 55Q88 66 111 100L89 91 96 100 73 91 43 67Q19 92 -22 104L-7 93 -21 98Q17 70 33 40L5 51Z"+marks,
-    バ:"M14 31L25 31 46 40Q30 87 -13 99L-4 92 -17 97 4 76 -4 82Q14 55 14 31M48 33L57 27Q89 44 99 82L91 78 96 87 72 99 70 90 68 94Q67 64 48 33Z"+marks,
-    ー:"M-4 39L5 45 103 29 93 34 106 34 86 54 63 55 77 57 4 68Z",
-    ン:"M-2 11Q18 13 46 26L31 54 3 24 12 27ZM-5 71L4 73Q52 65 105 2L90 32 104 18Q85 70 9 102L12 96 5 99Z",
-    "！":"M14 3L50 -6 23 65 4 69ZM1 77L24 71 18 94 -6 100Z"
+    ズ:
+      "M-1 23L6 25 53 14 67 29 54 55Q88 66 111 100L89 91 96 100 73 91 43 67Q19 92 -22 104L-7 93 -21 98Q17 70 33 40L5 51Z" +
+      marks,
+    バ:
+      "M14 31L25 31 46 40Q30 87 -13 99L-4 92 -17 97 4 76 -4 82Q14 55 14 31M48 33L57 27Q89 44 99 82L91 78 96 87 72 99 70 90 68 94Q67 64 48 33Z" +
+      marks,
+    ー: "M-4 39L5 45 103 29 93 34 106 34 86 54 63 55 77 57 4 68Z",
+    ン: "M-2 11Q18 13 46 26L31 54 3 24 12 27ZM-5 71L4 73Q52 65 105 2L90 32 104 18Q85 70 9 102L12 96 5 99Z",
+    "！": "M14 3L50 -6 23 65 4 69ZM1 77L24 71 18 94 -6 100Z",
   };
   let seed = 841;
-  const random = () => (seed = seed*16807%2147483647)/2147483647;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function stamp(key, red) {
-    const image = make(400,320), g = image.getContext("2d");
-    g.setTransform(2,0,-.32,2,108,40);
+    const image = make(400, 320),
+      g = image.getContext("2d");
+    g.setTransform(2, 0, -0.32, 2, 108, 40);
     const p = new Path2D(strokes[key]);
-    const ink = g.createLinearGradient(0,0,0,104);
-    ink.addColorStop(0,red?"#ff6334":"#fffef8");
-    ink.addColorStop(.45,red?"#ff3620":"#fffdfa");
-    ink.addColorStop(1,red?"#c6110d":"#e7e6db");
-    g.lineJoin="round";
-    g.strokeStyle="#090709";
-    g.lineWidth=red?9:7;
+    const ink = g.createLinearGradient(0, 0, 0, 104);
+    ink.addColorStop(0, red ? "#ff6334" : "#fffef8");
+    ink.addColorStop(0.45, red ? "#ff3620" : "#fffdfa");
+    ink.addColorStop(1, red ? "#c6110d" : "#e7e6db");
+    g.lineJoin = "round";
+    g.strokeStyle = "#090709";
+    g.lineWidth = red ? 9 : 7;
     g.stroke(p);
-    g.fillStyle=g.strokeStyle=ink;
-    g.lineWidth=red?3:1;
+    g.fillStyle = g.strokeStyle = ink;
+    g.lineWidth = red ? 3 : 1;
     g.stroke(p);
     g.fill(p);
     g.clip(p);
-    g.globalCompositeOperation="destination-out";
-    for(let i=0;i<230;i++){
-      const x=random()*115-12,y=random()*111;
-      g.globalAlpha=.24+random()*.75;
+    g.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 230; i++) {
+      const x = random() * 115 - 12,
+        y = random() * 111;
+      g.globalAlpha = 0.24 + random() * 0.75;
       g.beginPath();
-      g.moveTo(x,y);
-      g.lineTo(x+(random()-.4)*1.8,y+random()*1.35);
-      g.lineTo(x-2-random()**4*18,y+random()**3*8);
+      g.moveTo(x, y);
+      g.lineTo(x + (random() - 0.4) * 1.8, y + random() * 1.35);
+      g.lineTo(x - 2 - random() ** 4 * 18, y + random() ** 3 * 8);
       g.fill();
     }
     return image;
   }
 
-  const tiles=Array.from(name,(key,i)=>stamp(key,i>=3));
-  function finish(){
-    const g=layer.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,700,300);
-    g.save();g.translate(5,35);g.rotate(-.064);
-    const widths=[1.1,.89,.94,1.12,.77,1.12];
-    tiles.forEach((tile,i)=>{let k=widths[i];g.drawImage(tile,[58,159,257,367,460,560][i]-48*k,72-42*k,200*k,204*k)});g.restore();
-    ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,700,300);
-    for(let sign of [-1,1]){ctx.save();ctx.beginPath();ctx.moveTo(0,209);ctx.lineTo(700,65);ctx.lineTo(700,sign<0?0:300);ctx.lineTo(0,sign<0?0:300);ctx.closePath();ctx.clip();ctx.translate(sign*5,sign*4);ctx.drawImage(layer,0,0,700,300);ctx.restore()}
-    let l=ctx.createLinearGradient(0,209,700,65);l.addColorStop(0,'#49cfff00');l.addColorStop(.38,'#e2ffff');l.addColorStop(.75,'#60cdff');l.addColorStop(1,'#35bfff00');ctx.shadowBlur=13;ctx.shadowColor='#00baff';ctx.strokeStyle=l;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,209);ctx.lineTo(700,65);ctx.stroke();ctx.shadowBlur=0;
+  const tiles = Array.from(name, (key, i) => stamp(key, i >= 3));
+  function finish() {
+    const g = layer.getContext("2d");
+    g.setTransform(2, 0, 0, 2, 0, 0);
+    g.clearRect(0, 0, 700, 300);
+    g.save();
+    g.translate(5, 35);
+    g.rotate(-0.064);
+    const widths = [1.1, 0.89, 0.94, 1.12, 0.77, 1.12];
+    tiles.forEach((tile, i) => {
+      let k = widths[i];
+      g.drawImage(
+        tile,
+        [58, 159, 257, 367, 460, 560][i] - 48 * k,
+        72 - 42 * k,
+        200 * k,
+        204 * k,
+      );
+    });
+    g.restore();
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, 700, 300);
+    for (let sign of [-1, 1]) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, 209);
+      ctx.lineTo(700, 65);
+      ctx.lineTo(700, sign < 0 ? 0 : 300);
+      ctx.lineTo(0, sign < 0 ? 0 : 300);
+      ctx.closePath();
+      ctx.clip();
+      ctx.translate(sign * 5, sign * 4);
+      ctx.drawImage(layer, 0, 0, 700, 300);
+      ctx.restore();
+    }
+    let l = ctx.createLinearGradient(0, 209, 700, 65);
+    l.addColorStop(0, "#49cfff00");
+    l.addColorStop(0.38, "#e2ffff");
+    l.addColorStop(0.75, "#60cdff");
+    l.addColorStop(1, "#35bfff00");
+    ctx.shadowBlur = 13;
+    ctx.shadowColor = "#00baff";
+    ctx.strokeStyle = l;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 209);
+    ctx.lineTo(700, 65);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
   }
   finish();
   let item = "",
     n = 0;
-  function hit(id, swing) {if(["sen","setsuna","spot"].includes(mode))flair.hit(0,.5,.52,photos.get(id)?.tex?.[0]);
+  function hit(id, swing) {
+    if (["sen", "setsuna", "spot"].includes(mode))
+      flair.hit(0, 0.5, 0.52, photos.get(id)?.tex?.[0]);
     item = catalog.get(id)?.name || item;
     if (swing) {
       if (swing.scored) return;
@@ -120,7 +135,8 @@ const brand = (() => {
       ? r.what + "を、ズバった。"
       : "もう、ズバるしかない。";
   }
-  function show() {flair.finale();
+  function show() {
+    flair.finale();
     const r = result();
     $("outcome").textContent = caption(r);
     $("resultBrand").hidden = false;
@@ -166,7 +182,10 @@ const brand = (() => {
       const r = result(),
         choices = ["ストレスやわー。もうズバるしかないわ。", motto];
       if (r.what && r.count) choices.push(caption(r) + r.count + "太刀。");
-      return { r, text:name+"　"+choices[Math.floor(Math.random() * choices.length)] };
+      return {
+        r,
+        text: name + "　" + choices[Math.floor(Math.random() * choices.length)],
+      };
     },
   };
 })();

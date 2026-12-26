@@ -51,7 +51,7 @@
     "event": "ken",
     "goal": 3,
     "label": "剣豪で解放",
-    "reward": "仕事机・斬り放題",
+    "reward": "仕事机",
     "opens": [
       "desk",
       "normal"

@@ -212,7 +212,7 @@ const gear = (() => {
             : o.access === "free"
               ? "無料"
               : "マスター";
-      if (!locked) status.textContent = (o===selected?"✓ ":"")+(o.access==="future"?"販売予定・今は無料":o.practice&&!onUse?"試し斬りへ":o===selected?"選択中":"使用可");
+      if (!locked) status.textContent = (o===selected?"✓ ":"")+(o.access==="future"?"使用可":o.practice&&!onUse?"試し斬りへ":o===selected?"選択中":"使用可");
       b.append(picture(o), name, status);
       b.onclick = () => {
         audio();
@@ -251,7 +251,7 @@ const gear = (() => {
     blades.stop();
     const choices = cb
       ? [...list.filter((o) => !o.practice || available(o)), ...list.filter((o) => o.practice && !available(o))]
-      : list;
+      : list.filter(o=>!o.practice);
     $("armory").classList.toggle("training", !!cb);
     $("armory").querySelector("h2").textContent = cb
       ? "武器を選ぶ"

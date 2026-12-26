@@ -731,13 +731,13 @@ function bar(k) {
   g.fillRect(28, 124, w * clamp(k, 0, 1), 8);
 }
 // 盛りつけの量には、二度切りを除いた有効な線だけを使う。
-const senPlate = new Image(),
+const senBoard=new Image(),senPlate = new Image(),
   senRecordKey = "kirihodai-v1-sen-cuts";
 let bestCuts = 0;
 try {
   bestCuts = Number(localStorage.getItem(senRecordKey)) || 0;
 } catch {}
-function preparePlate() {
+function preparePlate() {if(!senBoard.src)senBoard.src="./public/art/board.webp";
   if (!senPlate.src) senPlate.src = "./public/art/sen_plate.webp";
 }
 function serveCabbage(q) {
@@ -868,6 +868,12 @@ function drawTrial() {
     if (q.phase === "cut" || q.phase === "beat") {
       g.save();
       feedback.view(g, S);
+      if(senBoard.naturalWidth){
+      const tw=Math.min(W-18,q.o.w*1.42),th=tw*.704;
+      g.save();g.shadowBlur=14;g.shadowColor="#090708a6";g.shadowOffsetY=10;
+      g.drawImage(senBoard,0,senBoard.height*.299,senBoard.width,senBoard.height*.401,(W-tw)/2,q.y+q.o.h*.57-th/2,tw,th);
+      g.restore();
+      }else{
       g.fillStyle = "#8a5c30";
       g.beginPath();
       g.roundRect(14, q.y + q.o.h * 0.16, W - 28, q.o.h * 0.92, 16);
@@ -876,7 +882,7 @@ function drawTrial() {
       g.beginPath();
       g.roundRect(14, q.y + q.o.h * 0.13, W - 28, q.o.h * 0.92, 16);
       g.fill();
-      g.drawImage(q.o.tex[0], q.x, q.y, q.o.w, q.o.h);
+      }g.save();g.shadowBlur=12;g.shadowOffsetY=8;g.shadowColor="#30100999";g.drawImage(q.o.tex[0], q.x, q.y, q.o.w, q.o.h);g.restore();
       if (q.holes) {
         g.save();
         g.translate(q.x, q.y);

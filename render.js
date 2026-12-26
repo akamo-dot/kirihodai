@@ -175,7 +175,7 @@ function glowOf(q) {
   b.scale(k, k);
   b.translate(P - x0 - far, P - y0);
   b.shadowOffsetX = far * k;
-  b.shadowColor = q.bomb ? "#ff1030" : "#fff";
+  b.shadowColor = q.bomb ? "#ff1030" : "#d8f3ff";
   b.fillStyle = "#fff";
   b.strokeStyle = "#fff";
   b.lineJoin = "round";
@@ -183,8 +183,8 @@ function glowOf(q) {
   q.p.forEach((a, i) => (i ? b.lineTo(a[0], a[1]) : b.moveTo(a[0], a[1])));
   b.closePath();
   for (const [v, l] of [
-    [20, 9],
-    [8, 5],
+    [15, 7],
+    [5, 3],
   ]) {
     b.shadowBlur = v * k;
     b.lineWidth = l;
@@ -201,11 +201,11 @@ function glowOf(q) {
 function rim(q) {
   const G = (q.glow ||= glowOf(q)),
     u = clamp(q.y / GY, 0, 1),
-    pulse = u > 0.6 && !calm ? 0.7 + 0.3 * Math.sin(t * 20) : 1;
+    pulse = u > 0.6 && !calm ? 0.7 + 0.3 * Math.sin(t * 12) : 1;
   g.save();
   g.translate(q.x, q.y);
   g.rotate(q.r);
-  g.globalAlpha = (0.62 + 0.38 * u) * pulse;
+  g.globalAlpha = (q.bomb?.93:.25+.32*u) * pulse;
   g.drawImage(G.c, G.x - q.c[0], G.y - q.c[1], G.w, G.h);
   g.restore();
 }
