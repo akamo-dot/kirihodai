@@ -409,3 +409,34 @@
 #senActions button:active {
   filter: brightness(1.35);
 }
+
+#entry #players:empty {
+  display: none;
+}
+#entry #players {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  margin: 0 0 7px;
+  gap: 6px;
+}
+#entry #players button {
+  flex: 1 0 auto;
+  min-width: 78px;
+  height: 44px;
+  padding: 0 13px;
+  color: #fff0cd;
+  white-space: nowrap;
+  background: #3d3025;
+  border: 1px solid #ad8a51;
+}
+#entry #players button:first-child {
+  background: #f7d48e;
+  color: #2e1e16;
+}
+#entry #players button:active {
+  filter: brightness(1.3);
+}
+#entry input {
+  min-width: 0;
+}

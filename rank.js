@@ -24,6 +24,38 @@ try {
 } catch {}
 const placeOf = (m, v) =>
   ranks[m].filter((q) => (asc(m) ? q.v <= v : q.v >= v)).length + 1;
+const playerKey = "kirihodai-v1-players";
+let players = [];
+try {
+  const names = JSON.parse(localStorage.getItem(playerKey));
+  if (Array.isArray(names)) players = names;
+  players.unshift(localStorage.getItem("kirihodai-v1-name"));
+} catch {}
+players = [
+  ...new Set(
+    [
+      ...players,
+      ...Object.values(ranks)
+        .flat()
+        .map((q) => q.n),
+    ]
+      .filter((n) => typeof n === "string" && n.trim())
+      .map((n) => n.trim().slice(0, 8)),
+  ),
+];
+function offerPlayers() {
+  const row = $("players");
+  row.replaceChildren(
+    ...players.map((name) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = name;
+      b.onclick = () => saveRank(name);
+      return b;
+    }),
+  );
+  row.scrollLeft = 0;
+}
 function ending(v) {
   resultValue = v;
   $("end").hidden = false;
@@ -32,11 +64,10 @@ function ending(v) {
   const n = placeOf(mode, v);
   if (n > 10) return;
   pend = { m: mode, v };
-  $("place").textContent = n + "位に入った";
-  try {
-    $("name").value = localStorage.getItem("kirihodai-v1-name") || "";
-  } catch {}
+  $("place").textContent = n + "位入賞　誰の記録？";
+  $("name").value = "";
   $("entry").hidden = false;
+  offerPlayers();
 }
 function showRank(m, me) {
   tab = m;
@@ -68,21 +99,25 @@ function showRank(m, me) {
 }
 $("entry").addEventListener("submit", (e) => {
   e.preventDefault();
+  saveRank($("name").value.trim().slice(0, 8) || "名無し");
+});
+function saveRank(n) {
   if (!pend) return;
-  const n = $("name").value.trim().slice(0, 8) || "名無し",
-    q = { n, v: pend.v },
+  players = [n, ...players.filter((name) => name !== n)];
+  const q = { n, v: pend.v },
     l = ranks[pend.m];
   l.splice(placeOf(pend.m, pend.v) - 1, 0, q);
   l.length = Math.min(10, l.length);
   try {
     localStorage.setItem("kirihodai-v1-name", n);
     localStorage.setItem("kirihodai-v1-rank", JSON.stringify(ranks));
+    localStorage.setItem(playerKey, JSON.stringify(players));
   } catch {}
   $("name").blur();
   $("entry").hidden = true;
   showRank(pend.m, q);
   pend = null;
-});
+}
 MODES.forEach(([k, n]) => {
   const b = document.createElement("button");
   b.textContent = n;
