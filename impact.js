@@ -5,108 +5,111 @@ const impact = (() => {
   const bursts = [];
   function fire(x, y, p) {
     if (bursts.length >= 4) bursts.shift();
-    const pieces = [];
-    for (let i = 0; i < (calm ? 16 : 84); i++) {
-      const a = i * 2.39996 + rnd(-0.28, 0.28),
-        speed = rnd(150, 920) * p;
-      pieces.push({
-        dx: Math.cos(a) * speed,
-        dy: Math.sin(a) * speed - 65,
-        spin: rnd(-3, 3),
+    const clouds = [],
+      debris = [],
+      drift = rnd(-32, 32);
+    // 重い煙が横へ押し出されてから上昇する。手前の煤で炎の輪郭を隠す。
+    for (let i = 0; i < (calm ? 7 : 14); i++) {
+      const a = i * 2.4 + rnd(-0.5, 0.5),
+        d = i === 0 ? 0 : rnd(36, 111);
+      clouds.push({
+        dx: Math.cos(a) * d,
+        dy: Math.sin(a) * d * 0.78,
+        rise: rnd(55, 122),
+        spin: rnd(-0.85, 0.85),
         ang: a,
         tile: i % 4,
-        delay: rnd(0, 0.07),
-        life: rnd(0.42, 1.05),
-        r: rnd(28, 66) * p,
+        delay: i < 4 ? 0 : rnd(0, 0.075),
+        life: rnd(1.05, 1.65),
+        r: rnd(60, 98),
+        heat: rnd(0.22, 0.46),
       });
     }
-    bursts.push({ x, y, p, age: 0, pieces });
+    for (let i = 0; i < (calm ? 2 : 11); i++) {
+      debris.push({
+        dx: rnd(-625, 625),
+        dy: rnd(-730, 210),
+        life: rnd(0.3, 0.73),
+        r: rnd(1.3, 3.5),
+      });
+    }
+    bursts.push({ x, y, p, age: 0, clouds, debris, drift });
   }
   function step(dt) {
     for (let i = bursts.length - 1; i >= 0; i--)
-      if ((bursts[i].age += dt) > 1.25) bursts.splice(i, 1);
+      if ((bursts[i].age += dt) > 1.75) bursts.splice(i, 1);
   }
   function paint() {
-    if (!bursts.length) return;
-    g.save();
-    for (const { x, y, p, age, pieces } of bursts) {
+    for (const { x, y, p, age, clouds, debris, drift } of bursts) {
       g.save();
       g.translate(x, y);
-      if (calm) g.scale(0.68, 0.68);
-      const hot = Math.exp(-age * 8),
-        r = p * (46 + 150 * (1 - Math.exp(-age * 12)));
-      if (age < 0.46) {
-        const l = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.55);
-        l.addColorStop(0, "#ffffec");
-        l.addColorStop(0.23, "#ffbd47");
-        l.addColorStop(0.56, "#ff480477");
-        l.addColorStop(1, "#ff520000");
-        g.fillStyle = l;
-        g.globalAlpha = Math.min(1, hot * 2);
-        g.globalCompositeOperation = "lighter";
-        g.fillRect(-2 * r, -2 * r, 4 * r, 4 * r);
+      const scale = p * (calm ? 0.68 : 1);
+      g.scale(scale, scale);
+      for (const f of debris) {
+        const u = age / f.life;
+        if (u >= 1) continue;
+        const d = (1 - Math.exp(-age * 2.3)) / 2.3;
+        g.save();
+        g.translate(f.dx * d, f.dy * d + 420 * age * age);
+        g.rotate(f.dx * 0.02 * age);
+        g.globalAlpha = Math.min(1, (1 - u) * 3);
+        g.fillStyle = u < 0.34 ? "#ffaf42" : "#271d1a";
+        g.fillRect(-f.r, -f.r * 0.5, f.r * 2, f.r);
+        g.restore();
       }
       if (sheet.naturalWidth)
-        for (let pass = 2; pass >= 0; pass--) {
-          g.globalCompositeOperation = pass === 2 ? "source-over" : "lighter";
-          for (const f of pieces.slice(0, 16)) {
-            const a = age - f.delay,
-              u = a / f.life;
-            if (a < 0 || u > 1) continue;
-            const alpha =
-              pass === 2
-                ? Math.min(1, u * 4) * (1 - u) ** 1.2
-                : pass === 1
-                  ? Math.max(0, 1 - 1.8 * u)
-                  : Math.max(0, 1 - 3.7 * u);
-            if (alpha < 0.02) continue;
-            const d = (1 - Math.exp(-a * 7)) * 0.17,
-              s = f.r * (0.24 + Math.sqrt(u) * 1.48) * (pass === 0 ? 0.84 : 1);
-            g.save();
-            g.translate(f.dx * d, f.dy * d - 65 * a * a);
-            g.rotate(f.ang + f.spin * a);
-            g.globalAlpha = alpha * (pass === 0 ? 0.7 : 1);
+        for (let i = 0; i < clouds.length; i++) {
+          const f = clouds[i],
+            a = age - f.delay,
+            u = a / f.life;
+          if (u < 0 || u >= 1) continue;
+          const d = 1 - Math.exp(-a * 14),
+            s = f.r * (0.16 + 0.74 * d + 0.55 * u),
+            heat = Math.max(0, 1 - a / f.heat),
+            opacity = Math.min(1, a * 22) * (1 - u * u * (3 - 2 * u));
+          g.save();
+          g.translate(
+            f.dx * d + drift * a,
+            f.dy * d - f.rise * a * (0.38 + 0.62 * u),
+          );
+          g.rotate(f.ang + f.spin * a);
+          const draw = (row, size, alpha) => {
+            if (alpha < 0.015) return;
+            g.globalAlpha = alpha;
             g.drawImage(
               sheet,
               f.tile * 192,
-              pass * 192,
+              row * 192,
               192,
               192,
-              -s,
-              -s,
-              2 * s,
-              2 * s,
+              -size,
+              -size,
+              2 * size,
+              2 * size,
             );
-            g.restore();
+          };
+          draw(2, s, opacity);
+          if (heat > 0) {
+            draw(1, s * (0.55 + 0.44 * heat), heat * 0.93);
+            draw(0, s * (0.26 + 0.62 * heat), heat ** 2);
           }
+          g.restore();
         }
-      g.globalCompositeOperation = "lighter";
-      g.lineCap = "round";
-      for (const f of pieces) {
-        const a = age - f.delay,
-          u = a / f.life;
-        if (u < 0 || u > 1) continue;
-        const d = (1 - Math.exp(-a * 2.8)) / 2.8,
-          X = f.dx * d,
-          Y = f.dy * d + 340 * a * a;
-        g.globalAlpha = (1 - u) ** 1.5;
-        g.beginPath();
-        g.moveTo(X, Y);
-        g.lineTo(
-          X - f.dx * 0.044 * (1 - u),
-          Y - (f.dy + 680 * a) * 0.044 * (1 - u),
-        );
-        g.strokeStyle = "#ff541450";
-        g.lineWidth = 4;
-        g.stroke();
-        g.strokeStyle = f.tile ? "#ffbc58" : "#fffae4";
-        g.lineWidth = 0.65 + f.tile * 0.34;
-        g.stroke();
+      if (age < 0.29) {
+        const r = 56 + 135 * (1 - Math.exp(-age * 17)),
+          l = g.createRadialGradient(0, 0, 0, 0, 0, r);
+        l.addColorStop(0, "#fff5cb");
+        l.addColorStop(0.38, "#ff892bba");
+        l.addColorStop(1, "#ff410000");
+        g.fillStyle = l;
+        g.globalAlpha = (1 - age / 0.29) ** 2 * (calm ? 0.4 : 1);
+        g.globalCompositeOperation = "lighter";
+        g.fillRect(-r, -r, 2 * r, 2 * r);
       }
       g.restore();
     }
-    g.restore();
   }
+
   function fracture(x, y, n, R0) {
     const count = 11 + n * 3,
       rays = [],

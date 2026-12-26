@@ -104,6 +104,7 @@ function clean() {
   inp.on = false;
   inp.id = null;
   for (const k of ["menu", "end"]) $(k).hidden = true;
+  $("tune").open = false;
   $("bg").hidden = false;
   say("", "");
 }
@@ -480,9 +481,6 @@ function blast(q) {
   boomSnd(0.6);
   flash = calm ? 0 : 0.19;
   shake = 20;
-  ring = 0.001;
-  rx = q.x;
-  ry = q.y;
   buzz([60, 20, 40]);
   fire(q.x, q.y, 0.9);
   for (const o of [...q0]) {

@@ -40,6 +40,8 @@ window.matGame = (() => {
   }
   function select() {
     close();
+    $("tune").open = false;
+    $("picker").append($("tune"));
     $("picker").hidden = false;
     $("choiceStatus").textContent = "斬る物を選ぶ";
     blade = gear.current;
@@ -99,6 +101,8 @@ window.matGame = (() => {
   $("leave").onclick = select;
   $("titleBack").onclick = () => {
     close();
+    $("tune").open = false;
+    document.body.append($("tune"));
     $("practice").hidden = true;
     $("menu").hidden = $("bg").hidden = $("snd").hidden = false;
     $("snd").textContent = mute ? "音 なし" : "音 あり";

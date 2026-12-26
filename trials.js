@@ -996,9 +996,6 @@ function bombHit(q) {
   boomSnd(0.8);
   flash = calm ? 0 : 0.18;
   shake = 26;
-  ring = 0.001;
-  rx = q.x;
-  ry = q.y;
   buzz([90, 30, 90]);
   fire(q.x, q.y, 1);
   for (const o of q0)

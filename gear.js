@@ -178,6 +178,7 @@ const gear = (() => {
     const rail = $(id),
       parent = rail.parentElement;
     rail.replaceChildren();
+    parent.classList.toggle("allItems", unlocked);
     for (const o of items) {
       const b = document.createElement("button"),
         name = document.createElement("strong"),
@@ -206,7 +207,7 @@ const gear = (() => {
       };
       rail.append(b);
     }
-    if (id === "cards")
+    if (id === "cards" && !unlocked)
       for (let i = 0; i < 2; i++) {
         const box = document.createElement("div");
         box.className = "tile future";
@@ -250,7 +251,9 @@ const gear = (() => {
       if (onUse) onUse(b);
       else preview(b.id);
     });
-    $("gearLabel").textContent = "左右にスワイプして選択";
+    $("gearLabel").textContent = unlocked
+      ? "マスター・全解除"
+      : "左右にスワイプして選択";
     $("armory").showModal();
     const rail = $("weapons"),
       current = rail.querySelector(".chosen");
@@ -275,9 +278,9 @@ const gear = (() => {
     $("gearClose").onclick = () => $("armory").close();
     $("buyClose").onclick = () => $("purchase").close();
     if (!dev) $("masterSwitch").remove();
-    if (dev)
-      $("masterSwitch").onclick = () => {
-        unlocked = !unlocked;
+    if (dev) {
+      const setMaster = (enabled) => {
+        unlocked = enabled;
         $("masterSwitch").textContent = "マスター " + (unlocked ? "入" : "切");
         $("masterSwitch").setAttribute("aria-pressed", unlocked);
         if (!available(equipped)) use(list[0]);
@@ -285,8 +288,18 @@ const gear = (() => {
         $("tune").querySelector("summary").textContent = unlocked
           ? "調整・全解除"
           : "調整";
+      };
+      try {
+        setMaster(sessionStorage.getItem("kirihodai.master") === "on");
+      } catch {}
+      $("masterSwitch").onclick = () => {
+        setMaster(!unlocked);
+        try {
+          sessionStorage.setItem("kirihodai.master", unlocked ? "on" : "off");
+        } catch {}
         matGame.refresh();
       };
+    }
   }
   return {
     init,

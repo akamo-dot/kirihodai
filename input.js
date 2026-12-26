@@ -198,9 +198,6 @@ function sheathe(h, n) {
           flash = calm ? 0 : p * 0.5;
           const x = l.reduce((a, q) => a + q.x, 0) / l.length,
             y = l.reduce((a, q) => a + q.y, 0) / l.length;
-          ring = 0.001;
-          rx = x;
-          ry = y;
           fire(x, y, p * 0.6);
         } else rubble(0.22, 0.5);
         shake = Math.max(shake, 5 + p * 16);

@@ -276,12 +276,27 @@
   }
 }
 
-body:has(#practice:not([hidden]) #arena:not([hidden])) #tune,
-body:has(#menu[hidden] + #practice[hidden]) #tune {
+#menu[hidden] ~ #tune {
   display: none;
 }
-body:has(#practice:not([hidden])) #tune {
-  top: calc(var(--t) + 64px);
+#tune {
+  left: calc(var(--l) + 12px);
+  top: calc(var(--t) + 80px);
+  max-height: min(75vh, calc(100% - var(--t) - var(--b) - 90px));
+  touch-action: pan-y;
+}
+#picker #tune {
+  left: auto;
+  right: calc(var(--r) + 14px);
+  top: calc(var(--t) + 14px);
+  max-width: calc(100% - var(--l) - var(--r) - 136px);
+}
+#tune summary {
+  position: sticky;
+  top: -8px;
+  background: #211e2c;
+  cursor: pointer;
+  padding: 6px;
 }
 #armory button,
 #purchase button,
@@ -295,11 +310,51 @@ body:has(#practice:not([hidden])) #tune {
 }
 
 #tune:not([open]) {
-  top: calc(var(--t) + 73px);
   font-size: 12px;
 }
 #menu #chooseGear strong {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+.allItems .arrows {
+  display: none;
+}
+.allItems #weapons,
+.allItems #cards.reel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 12px;
+  scroll-snap-type: none;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.allItems #weapons {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.allItems #weapons .tile {
+  padding: 6px 2px;
+  gap: 3px;
+  --card-height: clamp(112px, calc(41dvh - 68px), 214px);
+  height: var(--card-height);
+  touch-action: pan-y;
+}
+.allItems #weapons .tile img {
+  max-width: calc(var(--card-height) - 62px);
+  transform: rotate(-38deg);
+}
+.allItems #weapons .tile strong {
+  font-size: 18px;
+}
+.allItems #weapons .tile[data-id="beam"] strong {
+  font-size: clamp(12px, 3.6vw, 17px);
+}
+@media (max-width: 499px) and (min-height: 540px) {
+  .allItems #weapons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .allItems #weapons .tile {
+    --card-height: min(200px, calc(29dvh - 44px));
+  }
 }

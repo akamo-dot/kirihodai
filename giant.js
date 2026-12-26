@@ -183,9 +183,6 @@ function giantStep(dt) {
       boomSnd(1.15);
       flash = calm ? 0 : 0.28;
       shake = 36;
-      ring = 0.001;
-      rx = X;
-      ry = Y;
       buzz([180, 40, 90]);
       for (const x of [X - 90, X, X + 90]) fire(x, Y + rnd(-40, 40), 1);
       for (const q of R.bits) {
