@@ -1618,7 +1618,7 @@
         a = rnd(-0.5, 0.5);
       split(q, [-3, y - 3 * a], [3, y + 3 * a]);
     }
-    big = { s: "バババーン！", l: 1.5 };
+    big = { s: "ズバババーン", l: 1.5 };
   }
   function safeHit(q) {
     if (safe > 0) return;
@@ -2636,7 +2636,7 @@
       g.lineWidth = z * 0.2;
       g.strokeStyle = "#1a0805";
       g.strokeText(big.s, 0, 0);
-      g.fillStyle = big.s === "バババーン！" ? "#ff4a2e" : "#fff";
+      g.fillStyle = big.s === "ズバババーン" ? "#ff4a2e" : "#fff";
       g.fillText(big.s, 0, 0);
       g.restore();
     }
@@ -2721,7 +2721,7 @@
       zone = 0;
       newRun();
       DEF.fallpole = DEF.pole;
-      TEX.fallpole = TEX.pole;
+      TEX.fallpole = TEX.pole;try{if(sessionStorage.getItem("dashGo")==="yes"){sessionStorage.removeItem("dashGo");start()}}catch{}
       render();
       requestAnimationFrame(loop);
     })

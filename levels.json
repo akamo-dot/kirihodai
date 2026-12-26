@@ -76,7 +76,7 @@
     "event": "trials",
     "goal": 5,
     "label": "千切り・指定斬り",
-    "reward": "刹那・急所斬り",
+    "reward": "刹那",
     "opens": [
       "setsuna",
       "point"
@@ -117,3 +117,4 @@
     ]
   }
 ]
+

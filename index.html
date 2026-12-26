@@ -22,12 +22,12 @@
     />
     <link rel="preload" as="image" href="./public/art/apple_out.webp" />
     <link rel="preload" as="image" href="./public/art/apple_in.webp" />
-    <title>ズババババ バババーン！</title>
-    <meta name="application-name" content="ズババン" />
-    <meta name="apple-mobile-web-app-title" content="ズババン" />
+    <title>ズバババーン</title>
+    <meta name="application-name" content="ズバババーン" />
+    <meta name="apple-mobile-web-app-title" content="ズバババーン" />
     <meta
       name="description"
-      content="ズババンで、指のままにズバる。巻藁や仕事机をなぞって斬れるスマホゲーム。もう、ズバるしかない。"
+      content="ズバババーンで、指のままにズバる。巻藁や仕事机をなぞって斬れるスマホゲーム。もう、ズバるしかない。"
     />
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#0c0b10" />
@@ -36,18 +36,18 @@
       name="apple-mobile-web-app-status-bar-style"
       content="black-translucent"
     />
-    <meta property="og:title" content="ズババババ バババーン！" />
+    <meta property="og:title" content="ズバババーン" />
     <meta
       property="og:description"
-      content="ズババンで、指のままにズバる。巻藁や仕事机をなぞって斬れるスマホゲーム。もう、ズバるしかない。"
+      content="ズバババーンで、指のままにズバる。巻藁や仕事机をなぞって斬れるスマホゲーム。もう、ズバるしかない。"
     />
     <meta
       property="og:image"
-      content="https://akamo-dot.github.io/kirihodai/preview.png?v=29"
+      content="https://akamo-dot.github.io/kirihodai/preview.png?v=51"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="manifest" href="./app.webmanifest?v=22" />
-    <link rel="apple-touch-icon" href="./180.png?v=22" />
+    <link rel="manifest" href="./app.webmanifest?v=51" />
+    <link rel="apple-touch-icon" href="./180.png?v=51" />
     <link rel="icon" href="./192.png" />
     <link rel="apple-touch-startup-image" href="./launch.png" />
     <link rel="stylesheet" href="./base.css" />
@@ -57,8 +57,8 @@
     <link rel="stylesheet" href="./dojo.css" />
     <link rel="stylesheet" href="./gear.css" />
     <link rel="stylesheet" href="./brand.css" />
-  <link rel="stylesheet" href="path.css"><link rel="stylesheet" href="musou.css"></head>
-  <body>
+  <link rel="stylesheet" href="path.css"><link rel="stylesheet" href="musou.css"><link rel="stylesheet" href="polish.css"></head>
+  <body class="opening"><canvas id="intro" aria-label="斬れ"></canvas><div id="wipe" hidden></div>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
     <button class="toHome" id="playHome" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button>
     <div id="senActions" hidden>
@@ -72,25 +72,25 @@
       <button id="vibration" role="switch" hidden>振動</button>
       <button id="motion" role="switch">画面の揺れ</button>
       <select id="lightChoice" aria-label="刀の光の色" hidden><option value="#b2faff">氷青</option><option value="#ff6940">朱</option><option value="#ffca36">金</option><option value="#98ffab">若葉</option></select>
-      <button id="feelClose">閉じる</button>
+      <button id="movieReplay">起動ムービーを再生</button><button id="feelClose">閉じる</button>
     </dialog>
     <main id="menu">
       <button id="feelSettings" aria-haspopup="dialog">設定</button>
-      <h1 aria-label="ズババババ バババーン！">
-        <button id="replay" aria-label="題字を再生">
+      <h1 aria-label="ズバババーン">
+        <button id="replay" tabindex="-1" aria-label="ズバババーン">
           <canvas id="logo" width="1400" height="600"
-            >ズババババ<br />バババーン！</canvas
+            >ズバババーン</canvas
           ></button
         ><small>もう、ズバるしかない。</small>
       </h1>
       <img id="mark" hidden src="./512.png" alt="" />
-      <button id="journey"></button><span id="goldTitle" hidden>剣聖</span><div id="modes"></div>
+      <button id="journey"></button><span id="goldTitle" hidden>剣聖</span><button id="styleToggle"></button><div id="modes"></div>
       <div id="loadout">
         <button id="chooseGear">
           <small>刃物を選ぶ</small><strong id="equipped">包丁</strong></button
         ><button id="maki" disabled><span class="modeTitle">試し斬り</span></button>
       </div>
-      <div id="roomRow"><button id="runCity" onclick="location.href='./dash.html'">疾走</button><button id="musouStart" disabled><b>無双</b><small>キッチン　60秒</small></button><button id="mr">ランキング</button></div>
+      <div id="roomRow"><button id="runCity" ><span>疾走</span><small id="runBest"></small></button><button id="musouStart" disabled><b>無双</b><small>キッチン　60秒</small></button><button id="mr">ランキング</button></div>
       <small id="hint">音を出してズバる</small>
       <nav>
         <button id="share">
@@ -108,7 +108,7 @@
         マスターモード
       </button>
     </main>
-    <section id="practice" hidden>
+    <dialog id="readyMode"><h2></h2><p></p><button id="begin">ズバる</button><button id="cancelMode">ホーム</button></dialog><section id="practice" hidden>
       <div id="picker">
         <button id="titleBack" class="toHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button>
         <div>
@@ -151,7 +151,7 @@
       <button id="close">閉じる</button>
     </div>
     <div id="resultBrand" hidden>
-      <small>ズババババ バババーン！</small><strong id="outcome"></strong>
+      <small>ズバババーン</small><strong id="outcome"></strong>
     </div>
     <div id="end" hidden>
       <button id="again">もう一回ズバる</button><button id="send">共有</button
@@ -219,6 +219,6 @@
   <div id="roomTools"><button id="roomWeapon"></button><div id="roomMap"><i></i></div><button id="roomSound"></button></div>
   <div id="roomEnd" hidden><button id="roomAgain">もう一回ズバる</button><button id="roomShare">共有</button></div>
 </section>
-<script src="./room-sections.js"></script><script src="./musou.js"></script><script src="./app.js"></script>
+<script src="./room-sections.js"></script><script src="./musou.js"></script><script src="opening.js"></script><script src="./app.js"></script>
   </body>
 </html>

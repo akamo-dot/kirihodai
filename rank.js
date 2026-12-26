@@ -129,7 +129,7 @@ function saveRank(n) {
   showRank(pend.m, q);
   pend = null;
 }
-MODES.forEach(([k, n]) => {
+MODES.forEach(([k, n]) => {if(k==="point")return;
   const b = document.createElement("button");
   b.textContent = n;
   b.onclick = () => showRank(k);
@@ -152,6 +152,6 @@ MODES.forEach(([k, n, d], i) => {
   q.textContent = i === 0 ? n : d;
   b.append(q);
   b.disabled = true;
-  b.onclick = () => launch(k);
+  if(k==="point")b.hidden=true;b.onclick=()=>window.modeReady(k,n,d);
   $("modes").append(b);
 });

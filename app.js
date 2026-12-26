@@ -143,7 +143,7 @@ $("install").onclick = () => {
     android ? "メニューを開く" : "Safariの「共有」をタップ",
     android
       ? "「ホーム画面に追加」を選択"
-      : "「ホーム画面に追加」を選び、名前を「ズババン」にして追加",
+      : "「ホーム画面に追加」を選び、名前を「ズバババーン」にして追加",
   ].forEach((v, i) => {
     const p = document.createElement("p");
     p.append($(i ? "install" : "share").firstElementChild.cloneNode(true), v);
@@ -283,7 +283,7 @@ async function boot() {
     }
   };
   await pathA.init();
-  $("musouStart").disabled=false;
+  setupHome();
   warmCatalog();
   let last = performance.now();
   function loop(n) {

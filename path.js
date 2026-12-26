@@ -32,7 +32,7 @@ const pathA=(()=>{
 
     $("lightChoice").hidden=!p.mastered&&!all();
     $("goldTitle").hidden=!p.gold;
-    modeAt.forEach((n,i)=>{const b=$("m"+i);b.disabled=!allowed(n);b.classList.toggle("sealed",b.disabled);b.querySelector("small").textContent=b.disabled?"腕前 "+n+" で開く":i?MODES[i][2]:MODES[i][1]});
+    modeAt.forEach((n,i)=>{const b=$("m"+i);b.disabled=i!==0&&!allowed(n);b.classList.toggle("sealed",b.disabled);b.querySelector("small").textContent=b.disabled?"腕前 "+n+" で開く":i?MODES[i][2]:"自己最高 "+recs.normal.n+" 斬"});
     $("ken").disabled=!allowed(5);
     $("ken").title=allowed(5)?"":"腕前5で開く";
     $("levelPick").value=p.level;
@@ -120,7 +120,7 @@ const pathA=(()=>{
     $("lightChoice").value=p.light;
     $("lightChoice").onchange=e=>{p.light=e.target.value;save()};
     ready=true;update();save();
-    if(!new URLSearchParams(location.search).has("home")&&p.level<=4&&!all()&&!location.search.includes("dev")){brand.finish();await resume()}
+
   }
   return {init,update,record,save,allowed,wooden,resume,
     gate(id){return 1+(levels?.find(r=>r.opens.includes(id))?.level||0)},

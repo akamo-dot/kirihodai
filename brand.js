@@ -1,6 +1,6 @@
 "use strict";
 const brand = (() => {
-  const name = "ズババババ バババーン！",
+  const name = "ズバババーン",
     motto = "もう、ズバるしかない。";
   const dak = "M63 7L76 2 83 21 73 23Z M80 1L94 -3 98 16 88 18Z";
   const glyph = {
@@ -85,131 +85,18 @@ const brand = (() => {
     }
     return image;
   }
-  const rows=[
-    ["ズババババ",[[96,26,1.32,-.085],[214,36,1.05,-.09],[313,36,.94,-.05],[405,24,1.1,-.06],[516,14,1.18,.015]]],
-    ["バババーン！",[[67,148,1.37,-.07],[192,142,1.22,-.07],[301,138,1.27,-.045],[403,126,.94,-.085],[497,116,1.37,-.02],[612,107,1.5,.045]]]
-  ].map(([text,pos],row)=>Array.from(text,(ch,i)=>({image:stamp(ch,row),pos:pos[i]})));
-  function row(g,n,ms){
-    rows[n].forEach(({image,pos:[x,y,k,r]},i)=>{
-      const u=clamp((ms-(n?1550:beats[i]))/150);
-      if(!u)return;
-      g.save();
-      g.translate(x+38*k,y+52*k);
-      g.rotate(r);
-      const scale=k*(1+.56*(1-u)**3);
-      g.scale(scale,scale);
-      g.globalAlpha=Math.min(1,u*4);
-      g.drawImage(image,-92,-72,200,160);
-      g.restore();
-    });
-  }
-  const paper=layer.getContext("2d");
-  const bottom=make(1400,600), base=bottom.getContext("2d");
-  base.scale(2,2);
-  row(base,1,2000);
-  // One shared blade plane for the two displaced pieces and the edge highlight.
 
-  function draw(ms){
-    paper.setTransform(2,0,0,2,0,0);
-    paper.clearRect(0,0,700,300);
-    row(paper,0,ms);
-    ctx.setTransform(2,0,0,2,0,0);
-    ctx.clearRect(0,0,700,300);
-    const split=1-(1-clamp((ms-1550)/135))**3;
-    for(const sign of [-1,1]){
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(0,161);
-      ctx.lineTo(700,62);
-      ctx.lineTo(700,sign<0?0:300);
-      ctx.lineTo(0,sign<0?0:300);
-      ctx.closePath();
-      ctx.translate(sign*6*split,sign*4*split);
-      ctx.clip();
-      ctx.drawImage(layer,0,0,700,300);
-      ctx.restore();
-    }
-    if(ms>1550){
-      const k=1+.49*(1-clamp((ms-1550)/150))**3;
-      ctx.save();
-      ctx.translate(350,211);
-      ctx.scale(k,k);
-      ctx.drawImage(bottom,-350,-211,700,300);
-      ctx.restore();
-    }
-    if(ms>658){
-      const u=clamp((ms-658)/380), v=clamp((ms-1550)/250);
-      ctx.save();
-      ctx.translate(0,161);
-      ctx.rotate(Math.atan2(-99,700));
-      const end=700*u;
-      function stroke(x,y,w,color){
-        ctx.fillStyle=color;
-        ctx.beginPath();
-        ctx.moveTo(x,0);
-        ctx.lineTo((x+y)*.5,-w);
-        ctx.lineTo(y,0);
-        ctx.lineTo((x+y)*.4,w);
-        ctx.fill();
-      }
-      stroke(0,end,8,"#09070bee");
-      stroke(0,end,6-4*v,"#34ccff");
-      stroke(12,end,2.6-1.7*v,"#edffff");
-      ctx.restore();
-    }
+  const tiles=Array.from(name,(key,i)=>stamp(key,i>=3));
+  function finish(){
+    const g=layer.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,700,300);
+    g.save();g.translate(5,35);g.rotate(-.064);
+    const widths=[1.1,.89,.94,1.12,.77,1.12];
+    tiles.forEach((tile,i)=>{let k=widths[i];g.drawImage(tile,[58,159,257,367,460,560][i]-48*k,72-42*k,200*k,204*k)});g.restore();
+    ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,700,300);
+    for(let sign of [-1,1]){ctx.save();ctx.beginPath();ctx.moveTo(0,209);ctx.lineTo(700,65);ctx.lineTo(700,sign<0?0:300);ctx.lineTo(0,sign<0?0:300);ctx.closePath();ctx.clip();ctx.translate(sign*5,sign*4);ctx.drawImage(layer,0,0,700,300);ctx.restore()}
+    let l=ctx.createLinearGradient(0,209,700,65);l.addColorStop(0,'#49cfff00');l.addColorStop(.38,'#e2ffff');l.addColorStop(.75,'#60cdff');l.addColorStop(1,'#35bfff00');ctx.shadowBlur=13;ctx.shadowColor='#00baff';ctx.strokeStyle=l;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,209);ctx.lineTo(700,65);ctx.stroke();ctx.shadowBlur=0;
   }
-
-  let frame = 0,
-    started = 0,
-    skipped = false;
-  function finish() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    draw(1940);
-  }
-  function play() {
-    if (calm) {
-      finish();
-      return;
-    }
-    audio();
-    started = performance.now();
-    let index = 0;
-    const times = [...beats, 658, 796, 912, 1490, 1550];
-    function tick(now) {
-      const ms = now - started;
-      while (index < times.length && times[index] <= ms) {
-        const n = index++;
-        if (!ac || ac.state !== "running" || mute || ms - times[n] > 95)
-          continue;
-        if (n < 5) {
-          nz("bandpass", 5600, 490 + n * 65, 1.4, 0.105, 0.63);
-          osc("triangle", 360, 75, 0.08, 0.2);
-        } else if (n < 8) nz("highpass", 7400, 1100, 0.9, 0.135, 0.28);
-        else if (n === 8) blades.chin();
-        else thud(0.8);
-      }
-      draw(ms);
-      frame = ms < 1940 ? requestAnimationFrame(tick) : 0;
-    }
-    frame = requestAnimationFrame(tick);
-  }
-  addEventListener(
-    "pointerdown",
-    (e) => {
-      skipped = !!frame && $("replay").contains(e.target);
-      if (frame) finish();
-    },
-    true,
-  );
-  $("replay").onclick = (e) => {
-    if (!skipped || !e.detail) {
-      finish();
-      play();
-    }
-    skipped = false;
-  };
-  play();
+  finish();
   let item = "",
     n = 0;
   function hit(id, swing) {
@@ -279,7 +166,7 @@ const brand = (() => {
       const r = result(),
         choices = ["ストレスやわー。もうズバるしかないわ。", motto];
       if (r.what && r.count) choices.push(caption(r) + r.count + "太刀。");
-      return { r, text: choices[Math.floor(Math.random() * choices.length)] };
+      return { r, text:name+"　"+choices[Math.floor(Math.random() * choices.length)] };
     },
   };
 })();
