@@ -2,10 +2,10 @@
 (() => {
   const $ = (i) => document.getElementById(i),
     cv = $("c"),
-    world = streetScene($("street")),
     g = cv.getContext("2d"),
     TAU = Math.PI * 2,
     calm = motionOff() || matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let world = streetScene($("street"));
   const hyp = Math.hypot,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     rnd = (a, b) => a + Math.random() * (b - a),
@@ -478,6 +478,79 @@
     skills = [],
     chosen = 0,
     stagePool = [];
+  // Keep a small, immediately playable tier. Only decode the largest sprites
+  // near their wave. Use current artwork at every distance, even offline mid-run.
+  const nearArt = new Map();
+  let queue = [],
+    running = 0;
+  function prefetch(index) {
+    // Bound peak decoded memory during the last four dense waves. Always
+    // favour large foreground silhouettes; small things never exceed 480px.
+    const names = new Set();
+    let pixels = 0;
+    for (const wave of waves.slice(index, index + 2)) {
+      const order = wave[1].slice().sort((a, b) => DEF[b].h - DEF[a].h);
+      for (const name of order) {
+        const d = DEF[name];
+        if (!d.pixels || names.has(name)) continue;
+        const [w, h] = d.pixels;
+        if (
+          (Math.max(d.w, d.h) * F * S * dpr) / 1.12 < 410 ||
+          pixels + w * h > 12000000
+        )
+          continue;
+        names.add(name);
+        pixels += w * h;
+      }
+    }
+    for (const [name] of nearArt) if (!names.has(name)) nearArt.delete(name);
+    queue = [];
+    for (const n of names) {
+      if (nearArt.has(n) || !DEF[n].pixels) continue;
+      const entry = {};
+      nearArt.set(n, entry);
+      queue.push({ n, entry });
+    }
+    // Carry pending requests for a wave that has become current.
+    for (const n of names) {
+      const entry = nearArt.get(n);
+      if (entry && !entry.started && !queue.some((r) => r.n === n))
+        queue.push({ n, entry });
+    }
+    pump();
+  }
+  function pump() {
+    while (queue.length && running < 2) {
+      const { n, entry } = queue.shift();
+      entry.started = true;
+      running++;
+      const im = new Image();
+      im.decoding = "async";
+      im.src = "./city/" + DEF[n].id + "_out.webp?run=2";
+      im.decode()
+        .then(async () => {
+          entry.tex = im;
+          if (nearArt.get(n) !== entry) return;
+          const cut = new Image();
+          cut.decoding = "async";
+          cut.src = "./city/" + DEF[n].id + "_in.webp?run=2";
+          await cut.decode();
+          entry.cut = cut;
+        })
+        .catch(() => {})
+        .finally(() => {
+          running--;
+          pump();
+        });
+    }
+  }
+  function detail(q) {
+    const d = DEF[q.n],
+      px = Math.max(d.h, d.w) * sc(q.z) * dpr * S;
+    if (px < 138) return d.far;
+    return (px > 408 && nearArt.get(q.n)?.tex) || q.tex;
+  }
+
   function motionOff() {
     try {
       return localStorage.getItem("kirihodai-feedback-motion") === "off";
@@ -487,13 +560,13 @@
   }
   const image = async (name) => {
     const im = new Image();
-    im.src = "./city/" + name + ".webp";
+    im.src = "./city/" + name + ".webp?run=2";
     await im.decode();
     $("go").textContent = "準備中　" + Math.floor((++loaded / 122) * 100) + "%";
     return im;
   };
   async function art() {
-    const list = await (await fetch("./city/objects.json")).json();
+    const list = await (await fetch("./city/objects.json?run=2")).json();
     const tasks = [];
     for (const [arr, n, prefix] of [[chips, 9, "chip"]])
       for (let j = 0; j < n; j++)
@@ -502,10 +575,13 @@
       tasks.push(async () => {
         const n = d.key,
           [tex, it, far] = await Promise.all(
-            ["out", "in", "far"].map((f) => image(d.id + "_" + f)),
+            (d.pixels ? ["mid", "section", "far"] : ["out", "in", "far"]).map(
+              (f) => image(d.id + "_" + f),
+            ),
           );
         const h = d.height_m,
-          w = (h * tex.width) / tex.height;
+          w =
+            h * (d.pixels ? d.pixels[0] / d.pixels[1] : tex.width / tex.height);
         const c = document.createElement("canvas"),
           b = c.getContext("2d");
         c.width = Math.ceil(w * 140);
@@ -525,6 +601,11 @@
             h: c.height,
           },
         };
+
+        b.globalCompositeOperation = "source-in";
+        b.fillStyle = "#13111e";
+        b.fillRect(0, 0, c.width, c.height);
+        DEF[n].shadow = c;
         TEX[n] = [tex];
       });
     await Promise.all([
@@ -548,7 +629,10 @@
       h = Math.max(...ys) - y;
     const c = document.createElement("canvas"),
       b = c.getContext("2d"),
-      px = clamp(sc(q.z) * dpr * S * 1.35, 110, 490);
+      px = Math.min(
+        2048 / Math.max(w, h),
+        clamp(sc(q.z) * dpr * S * 1.35, 110, 710),
+      );
     c.width = Math.ceil(w * px);
     c.height = Math.ceil(h * px);
     b.setTransform(
@@ -563,7 +647,7 @@
     for (const p of q.P) b.lineTo(p[0], p[1]);
     b.closePath();
     b.clip();
-    b.drawImage(q.tex, d.b[0], d.b[1], d.w, d.h);
+    b.drawImage(detail(q), d.b[0], d.b[1], d.w, d.h);
     b.globalCompositeOperation = "source-atop";
     for (let i = 0; i < q.P.length; i++) {
       const p = q.P[i],
@@ -587,7 +671,7 @@
       b.lineTo(e[0] + nx - dx * 0.04, e[1] + ny - dy * 0.04);
       b.lineTo(p[0] + nx + dx * 0.04, p[1] + ny + dy * 0.04);
       b.clip();
-      b.drawImage(d.it, d.b[0], d.b[1], d.w, d.h);
+      b.drawImage(nearArt.get(q.n)?.cut || d.it, d.b[0], d.b[1], d.w, d.h);
       const grad = b.createLinearGradient(p[0], p[1], p[0] + nx, p[1] + ny);
       grad.addColorStop(0, "#ffeedec7");
       grad.addColorStop(0.05, "#ffeedc29");
@@ -680,8 +764,12 @@
       [X, Y] = at3(q, m),
       z = q.z,
       add = (k, n, o) => {
-        for (let i = 0; i < n; i++)
+        const count = Math.ceil(n * (limit <= 32 ? 0.32 : 0.63));
+        for (let i = 0; i < count; i++)
           fx.push({
+            material: k === "chip" ? q.tex : null,
+            u: clamp(m[0] / d.w + 0.5 + rnd(-0.07, 0.07), 0.06, 0.94),
+            v: clamp(m[1] / d.h + 1 + rnd(-0.07, 0.07), 0.06, 0.94),
             k,
             X: X + rnd(-0.2, 0.2),
             Y: Y + rnd(-0.2, 0.2),
@@ -1002,6 +1090,8 @@
     chosen = shield = 0;
     mask = big = null;
     next = 0;
+    prefetch(0);
+    $("quit").hidden = false;
 
     stepN = 0;
     speed = 11;
@@ -1061,7 +1151,19 @@
     const [at, names] = row;
     const air = ["flyer", "test", "pants", "bucket", "vase"];
     names.forEach((n, i) => {
-      const x = (i - (names.length - 1) / 2) * (names.length > 3 ? 0.82 : 1.19);
+      // The runner can pass small, peripheral targets without losing a heart.
+      const lateral = {
+        33: 0.32,
+        49.5: -0.87,
+        66: 0.81,
+        82.5: -0.91,
+        118: -0.16,
+        154: 0.25,
+        211: -0.27,
+      };
+      const x =
+        (i - (names.length - 1) / 2) * (names.length > 3 ? 0.82 : 1.19) +
+        (lateral[at] ?? 0);
       const z = at - dist + adv + (at < 100 ? 15.6 : 16) + i * 1.06;
       if (air.includes(n)) thrown(n, z, { x });
       else items.push(make(n, x, z));
@@ -1241,21 +1343,30 @@
     const adv = over ? 0 : Math.min(speed * dt, (chosen + 1) * 250 - dist);
     const prev = dist;
     dist += adv;
-    while (!over && next < waves.length && dist >= waves[next][0])
+    while (!over && next < waves.length && dist >= waves[next][0]) {
       releaseRow(waves[next++], adv);
-    if (Math.floor((prev + 13) / 16) !== Math.floor((dist + 13) / 16))
-      nz("bandpass", 740, 166, 0.86, 0.29, 0.2, 0, false, 0.075);
+      prefetch(next - 1);
+    }
+    if (
+      Math.floor((prev + 13) / 16) !== Math.floor((dist + 13) / 16) ||
+      Math.floor((prev + 6) / 16) !== Math.floor((dist + 6) / 16)
+    )
+      nz("bandpass", 740, 166, 0.86, 0.26, 0.14, 0, false, 0.075);
     if (zoneAt(dist) !== zone) {
       zone = zoneAt(dist);
       say(ZONE[zone]);
       hud();
     }
-    if (dist - stepN > 2.7) {
+    if (dist - stepN >= 2.72) {
       stepN = dist;
       nz("lowpass", 190, 70, 1, 0.05, 0.28, 0, false, 0.002, true);
     }
-    cam.y = calm ? 0 : Math.sin(dist * 1.15) * 0.045;
-    cam.x = calm ? 0 : Math.sin(dist * 0.575) * 0.05;
+    cam.y = calm
+      ? 0
+      : Math.sin(dist * 1.15) * 0.052 + Math.sin(dist * 2.3) * 0.009;
+    cam.x = calm
+      ? 0
+      : Math.sin(dist * 0.575) * 0.056 + Math.sin(dist * 0.19) * 0.079;
     $("num").textContent = Math.floor(dist) + " m";
     $("bar").value = dist;
     if (!over && dist >= (chosen + 1) * 250) {
@@ -1329,6 +1440,7 @@
       n = Math.max(1, Math.ceil(d / 2.5)),
       sx = Math.sign(p[0] - l[0]);
     if (sx && d > 2 && sx !== inp.sx) {
+      trail = trail.slice(-2);
       inp.sx = sx;
       strokeN = 0;
     }
@@ -1478,8 +1590,8 @@
         !over &&
         !q.cut &&
         q.z < 1.15 &&
-        Math.abs(q.X + (q.n === "signal" ? DEF.signal.w * 0.4 : 0) - cam.x) <
-          (DEF[q.n].cw || DEF[q.n].w) / 2 + 0.3 &&
+        Math.abs(q.X - cam.x) <
+          (DEF[q.n].cw || DEF[q.n].w) / 2 + (dist < 250 ? 0.16 : 0.3) &&
         !q.side &&
         q.n !== "arch" &&
         (!q.fl || Math.abs(q.c[1] + q.y + EYE) < 1.1)
@@ -1521,7 +1633,7 @@
         }
         q.cut = true;
         q.hit = true;
-        speed = Math.max(7, speed * 0.55);
+        speed = dist < 100 ? 10.6 : Math.max(9, speed * 0.76);
         combo = 0;
         hitT = 0;
         shake = calm ? 0 : 18;
@@ -1550,8 +1662,8 @@
     items.sort((a, b) => b.z - a.z);
     for (const f of fx) {
       f.l -= dt;
-      f.z -= adv * 0.25;
-      f.l = Math.min(f.l, 0.53);
+      f.z -= Math.min(adv * 0.14, dt * f.z * 0.53);
+      f.l = Math.min(f.l, 0.43);
       const G =
         f.k === "leaf"
           ? 0
@@ -1592,7 +1704,7 @@
     g.translate(...p);
     g.rotate(f.r);
     g.globalAlpha = clamp(f.l * 3, 0, 1);
-    const size = f.s * k;
+    const size = Math.min(48, f.s * k);
     const id = {
       sheet: 0,
       box: 1,
@@ -1608,6 +1720,33 @@
       if (f.k === "sheet")
         g.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(t * 2.4 + f.p)));
       g.drawImage(a, -w / 2, -w / 2, w, w);
+    } else if (f.material || f.k === "conf" || f.k === "fiber") {
+      const a = f.material,
+        h = size * (f.k === "fiber" ? 0.09 : 0.76) * Math.cos(t * 8 + f.w);
+      g.beginPath();
+      g.moveTo(-size, -h * 0.54);
+      g.lineTo(size * 0.7, -h);
+      g.lineTo(size, 0.35 * h);
+      g.lineTo(-0.43 * size, h);
+      g.closePath();
+      g.fillStyle = f.c || "#cbbaa7";
+      g.fill();
+      if (a) {
+        g.clip();
+        g.drawImage(
+          a,
+          (f.u - 0.05) * a.width,
+          (f.v - 0.05) * a.height,
+          0.1 * a.width,
+          0.1 * a.height,
+          -size,
+          -size,
+          2 * size,
+          2 * size,
+        );
+        g.fillStyle = Math.sin(f.r) > 0.2 ? "#fff9eb38" : "#140d0744";
+        g.fillRect(-size, -size, size * 2, size * 2);
+      }
     } else if (f.k === "mist") {
       const m = g.createRadialGradient(0, 0, 0, 0, 0, size);
       m.addColorStop(0, f.c);
@@ -1640,7 +1779,7 @@
     g.scale(k, k);
     g.translate(-q.c[0], -q.c[1]);
     if (q.sp) g.drawImage(q.sp.c, q.sp.x, q.sp.y, q.sp.w, q.sp.h);
-    else g.drawImage(q.z > 12 ? d.far : q.tex, d.b[0], d.b[1], d.w, d.h);
+    else g.drawImage(detail(q), d.b[0], d.b[1], d.w, d.h);
     g.restore();
   }
   function render() {
@@ -1673,7 +1812,17 @@
           k = sc(q.z),
           w = DEF[q.n].w;
         g.save();
-        g.translate(x - k * 0.085, y);
+
+        if (!q.fl) {
+          const d = DEF[q.n];
+          g.save();
+          g.translate(x, y);
+          g.transform(k, 0, -k * 0.51, k * Math.min(0.25, 1.45 / q.z), 0, 0);
+          g.globalAlpha = 0.32 * clamp(q.z - 0.5, 0, 1);
+          g.drawImage(d.shadow, -d.w * 0.5, -d.h, d.w, d.h);
+          g.restore();
+        }
+        g.translate(x + k * 0.03, y);
         g.scale((w * 0.75 + 0.14) * k, Math.min(0.3, w * 0.2) * k);
         const v = g.createRadialGradient(0, 0, 0, 0, 0, 1);
         v.addColorStop(0, q.fl ? "#11101857" : "#0e0e18c7");
@@ -1725,20 +1874,6 @@
       }
       debris(f, p, k);
     }
-    if (m > 0 && mode > 0 && speed > 12 && !calm) {
-      g.strokeStyle =
-        "rgba(255,255,255," + clamp((speed - 12) / 22, 0, 0.4) + ")";
-      g.lineWidth = 2;
-      for (let i = 0; i < 14; i++) {
-        const a = rnd(0, TAU),
-          r0 = rnd(170, 240),
-          r1 = r0 + rnd(60, 170);
-        g.beginPath();
-        g.moveTo(CX + Math.cos(a) * r0, HY + Math.sin(a) * r0);
-        g.lineTo(CX + Math.cos(a) * r1, HY + Math.sin(a) * r1);
-        g.stroke();
-      }
-    }
     if (mask) {
       const z = 330,
         q = mask.tex,
@@ -1785,7 +1920,7 @@
         for (let i = 1; i < trail.length; i++) {
           const a = trail[i - 1],
             b = trail[i];
-          g.globalAlpha = v * clamp(b.l * 6, 0, 1);
+          g.globalAlpha = v * clamp(b.l * 12, 0, 1);
           g.lineWidth = 1 + (((w * b.l) / 0.115) * i) / trail.length;
           g.beginPath();
           g.moveTo(a.x, a.y);
@@ -1797,7 +1932,7 @@
     }
     if (big) {
       const u = clamp((1.05 - Math.min(1.05, big.l % 1.5)) * 9, 0, 1),
-        z = Math.min(56, (W * 0.92) / Math.max(4, big.s.length));
+        z = Math.min(38, (W * 0.78) / Math.max(4, big.s.length));
       g.save();
       g.translate(CX, H * 0.24);
       g.rotate(-0.05);
@@ -1849,6 +1984,24 @@
     }
     requestAnimationFrame(loop);
   }
+  $("street").addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    pause();
+  });
+  $("street").addEventListener("webglcontextrestored", async () => {
+    try {
+      world = streetScene($("street"));
+      await world.load(async (name) => {
+        const im = new Image();
+        im.src = "./city/" + name + ".webp?run=2";
+        await im.decode();
+        return im;
+      });
+      render();
+    } catch (e) {
+      console.error(e);
+    }
+  });
   size();
   addEventListener("resize", () => {
     size();
@@ -1856,6 +2009,7 @@
   });
   art()
     .then(() => {
+      prefetch(0);
       phase = "title";
       $("go").disabled = false;
       $("go").textContent = "ズバる";

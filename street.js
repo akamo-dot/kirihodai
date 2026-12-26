@@ -65,10 +65,11 @@ function streetScene(canvas) {
    vec4 tex;
    if(id>59.5){
      vec2 sky=vec2(.5+(uv.x-.5)*.86,min(1.,uv.y/.45));
-     vec3 c=texture(photos,vec3(sky,40.)).rgb*times.x+
-       texture(photos,vec3(sky,41.)).rgb*times.y+
-       texture(photos,vec3(sky,42.)).rgb*times.z+
-       texture(photos,vec3(sky,43.)).rgb*times.w;
+     vec3 c=vec3(0.);
+     if(times.x>0.)c+=texture(photos,vec3(sky,40.)).rgb*times.x;
+     if(times.y>0.)c+=texture(photos,vec3(sky,41.)).rgb*times.y;
+     if(times.z>0.)c+=texture(photos,vec3(sky,42.)).rgb*times.z;
+     if(times.w>0.)c+=texture(photos,vec3(sky,43.)).rgb*times.w;
      color=vec4(mix(c,fog,smoothstep(.72,.97,sky.y)),1.);
      return;
    }
@@ -77,7 +78,7 @@ function streetScene(canvas) {
    }else{
      tex=texture(photos,uv);
      if(id<36. && depth<12. && blur>.0){
-       vec2 d=vec2(.003*blur*(1.-smoothstep(1.,12.,depth)),0.);
+       vec2 d=vec2(.005*blur*(1.-smoothstep(1.,12.,depth)),0.);
        tex=tex*.44+.28*(texture(photos,uv+vec3(d,0.))+texture(photos,uv-vec3(d,0.)));
      }
    }
@@ -90,25 +91,34 @@ function streetScene(canvas) {
    }
    if(abs(id-36.)<.3){
      float x=abs(pos.x),z=pos.z;
-     vec2 micro=1.-abs(1.-mod(pos.xz*vec2(.69,.77),2.));
+     vec2 micro=1.-abs(1.-mod(pos.xz*vec2(.69,.77)+vec2(.31,.18),2.));
      vec3 small=texture(photos,vec3(micro,36.)).rgb;
      vec3 wet=texture(photos,vec3(micro,38.)).rgb;
-     rgb=mix(small,rgb,.14)*.82;
-     wet=wet*.7+texture(photos,vec3(uv.xy,38.)).rgb*.3;
+     rgb=mix(small,rgb,.13)*.86;
+     float track=abs(x-1.16);
+     rgb*=1.-.105*(1.-smoothstep(.08,.39,track));
+     if(times.z>.0)wet=wet*.7+texture(photos,vec3(uv.xy,38.)).rgb*.3;
      rgb=mix(rgb,wet,times.z);
      float wear=smoothstep(.18,.47,tex.r);
      float line=1.-smoothstep(.043,.058,abs(x-2.38));
      float center=(1.-smoothstep(.049,.058,x))*(1.-smoothstep(1.48,1.51,abs(mod(z,8.)-4.)));
      rgb=mix(rgb,vec3(.94,.93,.86),max(line,center)*(.42+.55*wear));
+     float crosswalk=(1.-smoothstep(1.64,1.7,abs(mod(z+4.,125.)-121.)))*(1.-smoothstep(.166,.18,abs(mod(pos.x+.28,.56)-.28)))*(1.-smoothstep(2.12,2.18,x));
+     rgb=mix(rgb,vec3(.89,.885,.81),crosswalk*(.31+.51*wear));
      float trees=smoothstep(.03,.085,abs(mod(z+pos.x*.46,16.)-1.));
      float wire=smoothstep(.002,.035,abs(mod(z+pos.x*.46,16.)-1.64));
      float edge=smoothstep(1.4,2.55,x);
-     float eave=smoothstep(.96,1.08,pos.x+.43*cos(z*.785)+.7*smoothstep(2.,2.14,mod(z-.43*pos.x,8.)));
+     float facet=abs(mod(z+pos.x*.43,8.)-4.);
+     float eave=smoothstep(.96,1.08,pos.x+.36*cos(z*.785)+.69*smoothstep(2.48,2.61,facet));
      rgb*=1.-edge*.2-(.34*eave+.28*(1.-trees)+.14*(1.-wire))*(1.-times.z);
      rgb+=times.z*vec3(.42,.21,.048)*pow(max(0.,cos(z*.393)),6.)*pow(x/2.75,3.);
    }
    if(id>=0.&&id<32.){
      rgb*=.7+.3*smoothstep(0.,1.45,pos.y);
+   }
+   if(times.z>.0 && id>=0. && id<36.){
+     float sodium=pow(max(0.,cos((pos.z+pos.x*.68)*.393)),4.);
+     rgb+=times.z*vec3(.33,.158,.055)*sodium*exp(-.42*abs(pos.y-2.));
    }
    float mist=.85*smoothstep(9.,67.,depth)+.15*smoothstep(0.,42.,depth);
    color=vec4(mix(rgb*grade*light,fog,clamp(mist,0.,1.)),1.);
@@ -190,15 +200,65 @@ function streetScene(canvas) {
     const id = 8 * scene + ((j * 5 + (s > 0 ? 3 : 0) + 48) % 8);
     const x = s * (4.08 + v * 0.68),
       h = [5.45, 6.8, 10.4, 9.5][scene] + v2 * 1.6;
-    const d = 0.13 + v2 * 0.37,
+    const d = 0.26 + v2 * 0.72,
       B = z + 8 - d;
     const light = (s > 0 ? 0.88 : 1.04) * (0.94 + v * 0.09);
     // Recessed lot, return walls, projecting eaves, fascia and coping.
     wall(x, z, B, 0.09, h, id, light);
-    const inset = [0.03, 0, 0.45, 1];
-    front(x + s * 2.5, z, 0.09, 5, h, id, 0.5, inset);
+    const inset = [0.05, 0, 0.77, 1];
+    front(x + s * 2.5, z, 0.09, 5, h, id, 0.57, inset);
     front(x + s * 2.5, B, 0.09, 5, h, id, 0.63, [0.51, 0, 0.99, 1]);
     wall(8 * s, z, z + 8, 0.02, h * 0.9, id, 0.34);
+    if (scene !== 2) {
+      // Narrow rainwater pipe, lit rim and contact shadow on the facade.
+      const pipe = x - 0.1 * s,
+        p = z + 0.16;
+      wall(x - 0.01 * s, p, p + 0.19, 0.11, h - 0.08, -1, 0.083);
+      wall(
+        pipe,
+        p,
+        p + 0.105,
+        0.11,
+        h - 0.08,
+        37,
+        light * 0.66,
+        [0.15, 0.21, 0.155, 0.28],
+      );
+      front(
+        (x + pipe) / 2,
+        p,
+        0.11,
+        0.1,
+        h - 0.08,
+        37,
+        light * 0.98,
+        [0.13, 0.21, 0.14, 0.28],
+      );
+      for (let i = 0; i < h - 1; i += 1.7)
+        wall(pipe - 0.018 * s, p, p + 0.11, 0.71 + i, 0.042, -1, 0.057);
+      // Hip roof with a darker return and layered gutter.
+      if (scene === 0) {
+        const ridge = x + 2.6 * s;
+        quad(
+          [ridge, h + 1.82, z],
+          [ridge, h + 1.82, B],
+          [x - 0.39 * s, h + 0.115, B],
+          [x - 0.39 * s, h + 0.115, z],
+          35,
+          light * 0.41,
+          [0.04, 0.04, 0.92, 0.18],
+        );
+        quad(
+          [ridge, h + 1.82, z],
+          [ridge, h + 0.08, z],
+          [x - 0.39 * s, h + 0.08, z],
+          [x - 0.39 * s, h + 0.115, z],
+          id,
+          0.63,
+          [0.02, 0.02, 0.1, 0.15],
+        );
+      }
+    }
     for (const [Y, lip] of [
       [h, 0.38],
       [2.83, 0.21 + v * 0.38],
@@ -262,20 +322,25 @@ function streetScene(canvas) {
     const dw = [1.09, 0.68, 1.4, 1.35, 1.1, 0.75, 1.06, 0.76][deco - 44];
     shade(s * 3.2, dp - 0.24, dw * 0.78, 0.42);
     front(s * 3.19, dp, 0.113, dw, dh, deco, light);
-    if (scene === 0 && v > 0.28)
+    if (scene === 0 && v > 0.62)
       front(s * 3.35, dp + 1, 0.12, 0.75, 0.72, 48, light * 0.9);
+    if (scene === 1 && v2 > 0.44) {
+      const far = z + 6.11;
+      front(3.51 * s, far, 0.127, 0.72, 0.74, 48, 0.96);
+      shade(3.49 * s, far - 0.19, 0.54, 0.42);
+    }
     if (j % 2 === 0) {
       const a = z + 4 + (s > 0 ? 7 : 0);
       const X = s * 2.83;
       // Reference plane z+4 also passes through the centre of the facade bay.
-      front(X, a, 0, 2.1, 8, 52, light * 0.79);
+      front(X, a, 0, 2.06, 8, 52, light * 0.79);
       shade(X, a - 0.09, 0.28, 0.21);
       for (const [offset, Y] of [
-        [-0.67, 7.43],
-        [0.54, 7.43],
-        [0.24, 6.75],
+        [-0.83, 7.76],
+        [0.83, 7.76],
+        [0.27, 7.13],
       ]) {
-        const x = X + offset * s;
+        const x = X + offset;
         for (let k = 0; k < 8; k++) {
           const t = k / 8,
             u = (k + 1) / 8,
@@ -291,17 +356,6 @@ function streetScene(canvas) {
           );
         }
       }
-      if (j % 4 === 0)
-        front(
-          X - s * 0.41,
-          a - 0.035,
-          4.22,
-          0.56,
-          0.17,
-          52,
-          0.7,
-          [0.33, 0.045, 0.71, 0.11],
-        );
     }
   }
   function build() {
@@ -406,12 +460,13 @@ function streetScene(canvas) {
     gl.uniform1f(blur, calm ? 0 : Math.min(2, speed / 10));
     const start = Math.max(0, Math.floor(D / 8) + 2),
       end = Math.min(ranges.length - 1, start + 12);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
     gl.drawArrays(
       gl.TRIANGLES,
       ranges[start][1],
       ranges[end][1] - ranges[start][1],
     );
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
     return { tint, haze };
   }
   async function load(image) {

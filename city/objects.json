@@ -16,7 +16,15 @@
     "big": 1,
     "elec": true,
     "stick": false,
-    "cw": 0.4
+    "cw": 0.4,
+    "pixels": [
+      589,
+      2048
+    ],
+    "sourcePixels": [
+      504,
+      1753
+    ]
   },
   {
     "id": "r002",
@@ -34,7 +42,15 @@
     "out": "letter",
     "big": 0,
     "elec": false,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      1950,
+      2048
+    ],
+    "sourcePixels": [
+      1194,
+      1254
+    ]
   },
   {
     "id": "r003",
@@ -52,7 +68,15 @@
     "out": "dust",
     "big": 1,
     "elec": false,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      2048,
+      989
+    ],
+    "sourcePixels": [
+      1743,
+      842
+    ]
   },
   {
     "id": "r004",
@@ -70,7 +94,15 @@
     "out": "can",
     "big": 1,
     "elec": true,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      1726,
+      2048
+    ],
+    "sourcePixels": [
+      1065,
+      1264
+    ]
   },
   {
     "id": "r005",
@@ -89,7 +121,15 @@
     "big": 0,
     "elec": false,
     "stick": false,
-    "cw": 0.24
+    "cw": 0.24,
+    "pixels": [
+      825,
+      2048
+    ],
+    "sourcePixels": [
+      711,
+      1766
+    ]
   },
   {
     "id": "r006",
@@ -108,7 +148,15 @@
     "big": 0,
     "elec": false,
     "stick": false,
-    "cw": 0.3
+    "cw": 0.3,
+    "pixels": [
+      716,
+      2048
+    ],
+    "sourcePixels": [
+      844,
+      2415
+    ]
   },
   {
     "id": "r007",
@@ -126,7 +174,15 @@
     "out": "-",
     "big": 0,
     "elec": false,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      1329,
+      2048
+    ],
+    "sourcePixels": [
+      986,
+      1520
+    ]
   },
   {
     "id": "r008",
@@ -144,7 +200,15 @@
     "out": "oil",
     "big": 1,
     "elec": false,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      1342,
+      2048
+    ],
+    "sourcePixels": [
+      997,
+      1522
+    ]
   },
   {
     "id": "r009",
@@ -162,7 +226,15 @@
     "out": "saw",
     "big": 0,
     "elec": false,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      2048,
+      1512
+    ],
+    "sourcePixels": [
+      1414,
+      1044
+    ]
   },
   {
     "id": "r010",
@@ -180,7 +252,15 @@
     "out": "foam",
     "big": 0,
     "elec": false,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      2048,
+      1980
+    ],
+    "sourcePixels": [
+      1260,
+      1218
+    ]
   },
   {
     "id": "r011",
@@ -199,7 +279,15 @@
     "big": 0,
     "elec": true,
     "stick": false,
-    "cw": 0.6
+    "cw": 0.6,
+    "pixels": [
+      1789,
+      2048
+    ],
+    "sourcePixels": [
+      1139,
+      1304
+    ]
   },
   {
     "id": "r012",
@@ -218,7 +306,15 @@
     "big": 1,
     "elec": true,
     "stick": false,
-    "cw": 1.7
+    "cw": 1.7,
+    "pixels": [
+      2048,
+      1857
+    ],
+    "sourcePixels": [
+      1285,
+      1165
+    ]
   },
   {
     "id": "r013",
@@ -236,7 +332,15 @@
     "out": "box",
     "big": 2,
     "elec": false,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      1961,
+      2048
+    ],
+    "sourcePixels": [
+      1216,
+      1270
+    ]
   },
   {
     "id": "r014",
@@ -255,7 +359,15 @@
     "big": 1,
     "elec": true,
     "stick": false,
-    "cw": 0.26
+    "cw": 0.26,
+    "pixels": [
+      961,
+      2048
+    ],
+    "sourcePixels": [
+      1751,
+      3733
+    ]
   },
   {
     "id": "r015",
@@ -273,7 +385,15 @@
     "out": "spark2",
     "big": 1,
     "elec": true,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      2048,
+      1970
+    ],
+    "sourcePixels": [
+      1256,
+      1208
+    ]
   },
   {
     "id": "r016",
@@ -291,7 +411,15 @@
     "out": "flower",
     "big": 0,
     "elec": false,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      1012,
+      2048
+    ],
+    "sourcePixels": [
+      874,
+      1768
+    ]
   },
   {
     "id": "r017",
@@ -309,7 +437,15 @@
     "out": "trash",
     "big": 0,
     "elec": false,
-    "stick": false
+    "stick": false,
+    "pixels": [
+      1975,
+      2048
+    ],
+    "sourcePixels": [
+      1223,
+      1268
+    ]
   },
   {
     "id": "r018",
@@ -327,7 +463,15 @@
     "out": "fiber",
     "big": 0,
     "elec": false,
-    "stick": true
+    "stick": true,
+    "pixels": [
+      2048,
+      1872
+    ],
+    "sourcePixels": [
+      1294,
+      1183
+    ]
   },
   {
     "id": "r019",
@@ -345,7 +489,15 @@
     "out": "letter",
     "big": 0,
     "elec": false,
-    "stick": true
+    "stick": true,
+    "pixels": [
+      1615,
+      2048
+    ],
+    "sourcePixels": [
+      995,
+      1262
+    ]
   },
   {
     "id": "r020",
@@ -363,6 +515,14 @@
     "out": "letter",
     "big": 0,
     "elec": false,
-    "stick": true
+    "stick": true,
+    "pixels": [
+      2048,
+      1875
+    ],
+    "sourcePixels": [
+      1287,
+      1178
+    ]
   }
 ]
