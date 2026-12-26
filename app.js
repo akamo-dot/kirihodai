@@ -131,18 +131,22 @@ async function share(result) {
   const url = new URL("./", location.href).href,
     data = { url, title: "斬り放題" };
   if (result) {
-    data.text = !["normal", "hard"].includes(mode)
-      ? MODES.find((q) => q[0] === mode)[1] + " " + fmt(mode, resultValue)
-      : (mode === "hard" ? "斬り放題 ハード " : "斬り放題 ") +
-        cnt +
-        "斬・最大" +
-        maxc +
-        "コンボ・巨体" +
-        felled.length +
-        "体";
+    data.text = matGame.active
+      ? "試し斬り " + matGame.count + "太刀"
+      : !["normal", "hard"].includes(mode)
+        ? MODES.find((q) => q[0] === mode)[1] + " " + fmt(mode, resultValue)
+        : (mode === "hard" ? "斬り放題 ハード " : "斬り放題 ") +
+          cnt +
+          "斬・最大" +
+          maxc +
+          "コンボ・巨体" +
+          felled.length +
+          "体";
     if (navigator.canShare)
       try {
-        const bytes = atob(cv.toDataURL().split(",")[1]);
+        const bytes = atob(
+          (matGame.active ? $("mat") : cv).toDataURL().split(",")[1],
+        );
         const files = [
           new File(
             [Uint8Array.from(bytes, (x) => x.charCodeAt(0))],
@@ -174,7 +178,7 @@ async function share(result) {
   }
 }
 $("share").onclick = () => share(false);
-$("send").onclick = () => share(true);
+$("matShare").onclick = $("send").onclick = () => share(true);
 async function boot() {
   const [feel] = await Promise.all([
     fetch("./feel.json").then((r) => r.json()),
@@ -242,12 +246,34 @@ async function boot() {
     };
   }
   for (const b of $("modes").children) b.disabled = false;
+  $("maki").disabled = false;
+  $("maki").onclick = async () => {
+    if (starting) return;
+    starting = true;
+    audio();
+    const hint = $("hint");
+    const prev = hint.textContent;
+    try {
+      if (!photos.has("maki")) {
+        hint.textContent = "巻藁を準備中…";
+        await ensurePhoto("maki");
+      }
+      hint.textContent = prev;
+      matGame.enter(mute);
+    } catch (e) {
+      console.error(e);
+      hint.textContent = "巻藁を読み込めません。再度お試しください";
+    } finally {
+      starting = false;
+    }
+  };
   warmCatalog();
   let last = performance.now();
   function loop(n) {
     const dt = clamp((n - last) / 1000, 0, 0.04);
     last = n;
-    if (!window.dbg?.stop) {
+    if (matGame.active) matGame.frame(dt);
+    else if (!window.dbg?.stop) {
       step(dt);
       render();
     }

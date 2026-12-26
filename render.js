@@ -207,6 +207,10 @@ function draw(q, s = q.spr) {
       s.w / s.k,
       s.h / s.k,
     );
+  if (s?.side && q.o?.tube) {
+    g.translate(q.o.w / 2 - q.c[0], -q.c[1]);
+    q.o.tube.shade(g, q.r, s.side);
+  }
   g.restore();
 }
 function render() {
@@ -359,6 +363,24 @@ function render() {
       g.beginPath();
       g.arc(f.x, f.y, f.r, 0, TAU);
       g.fill();
+    } else if (f.straw != null) {
+      g.save();
+      g.translate(f.x, f.y);
+      g.rotate(f.straw + f.l * 8);
+      g.globalAlpha = clamp(f.l * 6, 0, 1);
+      const h = f.r * 3.8;
+      g.drawImage(
+        photos.get("maki").images.bits,
+        (f.straw % 4) * 128,
+        Math.floor(f.straw / 4) * 170,
+        128,
+        170,
+        -h * 0.38,
+        -h * 0.5,
+        h * 0.76,
+        h,
+      );
+      g.restore();
     } else {
       g.fillStyle = f.c;
       g.beginPath();

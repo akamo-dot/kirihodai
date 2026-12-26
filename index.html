@@ -48,6 +48,7 @@
     <link rel="stylesheet" href="./ui.css" />
     <link rel="preload" href="./brush.ttf" as="font" crossorigin />
     <link rel="stylesheet" href="./modes.css" />
+    <link rel="stylesheet" href="./dojo.css" />
   </head>
   <body>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
@@ -57,7 +58,8 @@
       <h1>斬り放題</h1>
       <img src="./hero.webp" alt="" />
       <div id="modes"></div>
-      <button id="mr">ランキング</button>
+      <button id="maki" disabled>試し斬り<small>巻藁を自由に斬る</small></button
+      ><button id="mr">ランキング</button>
       <small id="hint">音を出して遊ぶ</small>
       <nav>
         <button id="share">
@@ -72,6 +74,14 @@
         </button>
       </nav>
     </main>
+    <section id="practice" hidden>
+      <canvas id="mat" aria-label="巻藁をなぞって斬る"></canvas>
+      <div id="read" role="status">0 太刀</div>
+      <button id="leave">‹ 題字へ</button><button id="matSound">音 あり</button>
+      <div id="matActions">
+        <button id="new">新しい巻藁</button><button id="matShare">共有</button>
+      </div>
+    </section>
     <form id="entry" hidden autocomplete="off">
       <label for="name" id="place"></label>
       <div>
@@ -109,6 +119,9 @@
     <script src="./sprites.js"></script>
     <script src="./sound.js"></script>
     <script src="./gallery.js"></script>
+    <script src="./matter.js"></script>
+    <script src="./cylinder.js"></script>
+    <script src="./practice.js"></script>
     <script src="./game.js"></script>
     <script src="./input.js"></script>
     <script src="./giant.js"></script>

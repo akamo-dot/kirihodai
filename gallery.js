@@ -48,6 +48,44 @@ function ensurePhoto(id) {
   return loading.get(id);
 }
 async function decodePhoto(item) {
+  if (item.shape === "cylinder") {
+    const names = ["skin", "face", "long", "bits"].filter((k) => item[k]);
+    const images = Object.fromEntries(
+      await Promise.all(
+        names.map(async (key) => [key, await readPhoto(item[key])]),
+      ),
+    );
+    if (!images.long) {
+      const img = await readPhoto(item.in);
+      images.long = img;
+      if (item.axis === "x") {
+        const surface = mk(img.height, img.width),
+          b = surface.getContext("2d");
+        b.translate(0, img.width);
+        b.rotate(-Math.PI / 2);
+        b.drawImage(img, 0, 0);
+        images.long = surface;
+      }
+    }
+    // 丸太も縦の筒として切り、物体の向きで横向きに戻す。
+    const w = item.axis === "x" ? item.h : item.w,
+      h = item.axis === "x" ? item.w : item.h;
+    HULL[item.id] = (w, h) => [
+      [0, 0],
+      [w, 0],
+      [w, h],
+      [0, h],
+    ];
+    KIND[item.id] = [w, h, 0, item.juice];
+    photos.set(item.id, {
+      ...item,
+      w,
+      h,
+      images,
+      tex: [images.skin, images.long],
+    });
+    return;
+  }
   const tex = await Promise.all([item.out, item.in].map(readPhoto));
   const w = item.w,
     h = item.h,
@@ -131,7 +169,7 @@ function queueGiant() {
 }
 function opaque(o, x, y) {
   const a = o.photo;
-  if (!a) return true;
+  if (!a?.mask) return true;
   if (x < 0 || x >= o.w || y < 0 || y >= o.h) return false;
   return !!a.mask[
     Math.floor((y * a.h) / o.h) * a.w + Math.floor((x * a.w) / o.w)
@@ -140,7 +178,7 @@ function opaque(o, x, y) {
 // 凸多角形の左右の境界を走査し、各行の累積値から絵が含まれるか判定する。
 function visiblePart(o, p) {
   const a = o.photo;
-  if (!a) return true;
+  if (!a?.mask) return true;
   const sx = a.w / o.w,
     sy = a.h / o.h;
   let y0 = a.h,

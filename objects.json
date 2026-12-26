@@ -253,7 +253,13 @@
         "#c9a55c"
       ],
       "out": "art/maki_out.webp",
-      "in": "art/maki_in.webp"
+      "in": "art/maki_in.webp",
+      "shape": "cylinder",
+      "axis": "y",
+      "face": "art/maki_face.webp",
+      "skin": "art/maki_skin.webp",
+      "long": "art/maki_long.webp",
+      "bits": "art/maki_bits.webp"
     },
     {
       "id": "bamboo",
@@ -268,7 +274,11 @@
         "#4f9a45"
       ],
       "out": "art/bamboo_out.webp",
-      "in": "art/bamboo_in.webp"
+      "in": "art/bamboo_in.webp",
+      "shape": "cylinder",
+      "axis": "y",
+      "face": "art/bamboo_face.webp",
+      "skin": "art/bamboo_skin.webp"
     },
     {
       "id": "kokeshi",
@@ -443,7 +453,11 @@
         "#7a4f2a"
       ],
       "out": "art/log_out.webp",
-      "in": "art/log_in.webp"
+      "in": "art/log_in.webp",
+      "shape": "cylinder",
+      "axis": "x",
+      "face": "art/log_face.webp",
+      "skin": "art/log_skin.webp"
     },
     {
       "id": "train",

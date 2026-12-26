@@ -1,10 +1,18 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "8";
+  version = prefix + "10";
 const files =
-  "./ index.html core.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest hero.webp gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
+  "./ index.html core.js dojo.css matter.js cylinder.js practice.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest hero.webp gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
     " ",
   );
 const gallery = [
+  "public/art/maki_skin.webp",
+  "public/art/maki_face.webp",
+  "public/art/maki_long.webp",
+  "public/art/maki_bits.webp",
+  "public/art/bamboo_skin.webp",
+  "public/art/bamboo_face.webp",
+  "public/art/log_skin.webp",
+  "public/art/log_face.webp",
   "public/art/alien_big_in.webp",
   "public/art/alien_big_out.webp",
   "public/art/alien_in.webp",
@@ -14,7 +22,6 @@ const gallery = [
   "public/art/apple_in.webp",
   "public/art/apple_out.webp",
   "public/art/bamboo_in.webp",
-  "public/art/bamboo_out.webp",
   "public/art/baum_in.webp",
   "public/art/baum_out.webp",
   "public/art/bldg2_in.webp",
@@ -81,9 +88,6 @@ const gallery = [
   "public/art/liberty_in.webp",
   "public/art/liberty_out.webp",
   "public/art/log_in.webp",
-  "public/art/log_out.webp",
-  "public/art/maki_in.webp",
-  "public/art/maki_out.webp",
   "public/art/melon_big_in.webp",
   "public/art/melon_big_out.webp",
   "public/art/melon_in.webp",

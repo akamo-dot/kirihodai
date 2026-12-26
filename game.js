@@ -153,7 +153,7 @@ function say(a, b, ms) {
       1,
     ]);
 }
-function make(o, p, x, y, r, vx, vy, w, gen, inn) {
+function make(o, p, x, y, r, vx, vy, w, gen, inn, planes = null) {
   const c = cen(p);
   let rad = 0;
   for (const q of p) rad = Math.max(rad, hyp(q[0] - c[0], q[1] - c[1]));
@@ -170,10 +170,12 @@ function make(o, p, x, y, r, vx, vy, w, gen, inn) {
     gen,
     a: area(p),
     rad,
-    spr: sprite(o, p, inn, gen > 0),
+    planes,
+    spr: planes ? o.tube.sprite(planes) : sprite(o, p, inn, gen > 0),
     born: t,
     hold: 0,
   };
+  if (!q.spr) q.spr = sprite(o, p, inn, false);
   q0.push(q);
   return q;
 }
@@ -192,8 +194,14 @@ function toss(k, x, y, vx, vy, z = 1) {
       tex: texOf(k, w, h, p),
     };
   o.a = area(o.hull);
-  const c = cen(o.hull);
-  return make(o, o.hull, x, y, rnd(-0.3, 0.3), vx, vy, rnd(-1, 1), 0, false);
+  let angle = rnd(-0.3, 0.3),
+    planes = null;
+  if (o.photo.shape === "cylinder") {
+    if (o.photo.axis === "x") angle += Math.PI / 2;
+    o.tube = fallingTube(o);
+    planes = o.tube.initial;
+  }
+  return make(o, o.hull, x, y, angle, vx, vy, rnd(-1, 1), 0, false, planes);
 }
 
 /* ---------- 降らせ方：一筆でまとめて斬れる並びを混ぜる ---------- */
@@ -420,6 +428,7 @@ function cutPiece(q, A, B) {
   recycle(q);
   const cs = Math.cos(q.r),
     sn = Math.sin(q.r);
+  const children = q.planes ? q.o.tube.divide(q, a, b) : null;
   for (const [p, s] of [
     [P, 1],
     [Q, -1],
@@ -439,6 +448,7 @@ function cutPiece(q, A, B) {
         0,
         q.gen + 1,
         false,
+        children?.[s > 0 ? 0 : 1],
       );
     /* 斬るたびに宙へ跳ねる。斬り続ける限り落ちてこない */
     m.vx = q.vx * 0.7 - dy * s * F.side;
@@ -449,6 +459,7 @@ function cutPiece(q, A, B) {
   for (let i = 0; i < 7; i++) {
     const k = rnd(0, L);
     fx.push({
+      straw: q.o.t === "maki" ? (cnt + i) % 12 : null,
       x: A[0] + dx * k,
       y: A[1] + dy * k,
       vx: dx * rnd(30, 260) + rnd(-90, 90),

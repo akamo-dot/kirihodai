@@ -41,6 +41,7 @@ function ready() {
     bits: null,
     beat: 0.4,
   };
+  matGame.setupDuel(W, H, S, dpr, Z.x, Z.y, w, h);
   say("構え", "「斬れ！」が出たら斬る", 1.1);
 }
 function foul() {
@@ -92,60 +93,15 @@ function crossed(a, b) {
   return (k * L) / n > 24;
 }
 function slice(a, b) {
-  const q = Z,
-    L = hyp(b[0] - a[0], b[1] - a[1]),
-    dx = (b[0] - a[0]) / L,
-    dy = (b[1] - a[1]) / L,
-    [A, B] = split(q.o.hull, a[0] - q.x, a[1] - q.y, -dy, dx);
-  q.phase = "cut";
-  q.t = 0;
-  stroke = null;
-  marks.push({
-    x: (a[0] + b[0]) / 2,
-    y: (a[1] + b[1]) / 2,
-    dx,
-    dy,
-    l: L * 0.5 + 70,
-    t: 0,
-  });
-  kind = 0;
-  slash(9, "straw");
-  flash = calm ? 0 : 0.7;
-  shake = 14;
-  buzz(30);
-  say("", "");
-  const s = dy >= 0 ? 1 : -1;
-  q.bits = [A, B]
-    .filter((p) => p.length > 2)
-    .map((p) => {
-      const c = cen(p);
-      return {
-        p,
-        c,
-        x: q.x + c[0],
-        y: q.y + c[1],
-        r: 0,
-        z: 1,
-        spr: sprite(q.o, p, false, true),
-        vx: 0,
-        vy: 0,
-      };
-    })
-    .sort((m, n) => m.y - n.y);
-  q.dir = [dx * s, Math.max(0.12, dy * s)];
-  for (let i = 0; i < 34; i++) {
-    const k = rnd(0, L);
-    fx.push({
-      x: a[0] + dx * k,
-      y: a[1] + dy * k,
-      vx: dx * rnd(40, 420) + rnd(-90, 90),
-      vy: dy * rnd(40, 420) - rnd(0, 190),
-      g: 700,
-      l: rnd(0.4, 1),
-      r: rnd(1.2, 3.6),
-      c: q.o.juice[i % 2],
-    });
+  if (!matGame.cutDuel(a, b)) {
+    Z.in = null;
+    return;
   }
+  Z.phase = "cut";
+  Z.t = 0;
+  stroke = null;
+  shake = 8;
+  say("", "");
 }
 function duelStep(dt) {
   const q = Z;
@@ -168,53 +124,7 @@ function duelStep(dt) {
     $("end").hidden = false;
     $("send").hidden = true;
   } else if (q.phase === "cut") {
-    const u = q.bits[0];
-    if (q.t > 0.34 && !u.fall) {
-      if (!q.slid) {
-        q.slid = true;
-        spark = 1;
-        click();
-        scrape(0.4);
-      }
-      const k = (q.t - 0.34) / 0.5;
-      const m = 62 * k * k;
-      u.x = q.x + u.c[0] + q.dir[0] * m;
-      u.y = q.y + u.c[1] + q.dir[1] * m;
-      if (k >= 1) {
-        u.fall = true;
-        u.vx = q.dir[0] * 230;
-        u.vy = q.dir[1] * 170;
-        u.w = q.dir[0] * 2.6;
-      }
-    }
-    if (u.fall && !u.rest) {
-      u.vy += 1300 * dt;
-      u.x += u.vx * dt;
-      u.y += u.vy * dt;
-      u.r += u.w * dt;
-      if (u.y > GY - 30) {
-        u.y = GY - 30;
-        u.rest = true;
-        thud(1);
-        shake = 14;
-        buzz(40);
-        for (let i = 0; i < 9; i++) {
-          const l = rnd(0.5, 1);
-          fx.push({
-            puff: 1,
-            dust: 1,
-            x: u.x + rnd(-50, 50),
-            y: GY,
-            vx: rnd(-160, 160),
-            vy: rnd(-60, 0),
-            r: rnd(8, 16),
-            gr: 30,
-            l,
-            m: l,
-          });
-        }
-      }
-    }
+    matGame.duelStep(dt);
     if (q.t > 1.5 && !q.done) {
       q.done = true;
       q.best = !ranks.setsuna.length || q.ms < ranks.setsuna[0].v;
@@ -224,16 +134,8 @@ function duelStep(dt) {
 }
 function drawDuel() {
   const q = Z,
-    F = 'px "Yuji Boku","Hiragino Mincho ProN",serif',
-    bx = q.x + q.o.w / 2;
-  g.fillStyle = "#3a2a1a";
-  g.fillRect(bx - 9, q.y + q.o.h - 4, 18, 40);
-  g.fillStyle = "#5a4128";
-  g.fillRect(bx - 62, GY - 13, 124, 13);
-  g.fillStyle = "#7b5a34";
-  g.fillRect(bx - 62, GY - 13, 124, 4);
-  if (q.bits) for (const b of [...q.bits].reverse()) draw(b);
-  else g.drawImage(q.o.tex[0], q.x, q.y, q.o.w, q.o.h);
+    F = 'px "Yuji Boku","Hiragino Mincho ProN",serif';
+  matGame.drawDuel(g);
   g.textAlign = "center";
   g.lineJoin = "round";
   if (q.phase === "go") {
