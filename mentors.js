@@ -12,7 +12,9 @@ const mentors=(()=>{
  const warm=url=>{const i=new Image();i.src=url;return i.decode().catch(()=>{})};
  function hide(){panel.hidden=true;start=null;clearTimeout(hideTimer);clearTimeout(switchTimer)}
  function paint(node,m,o,full=false){
-   const img=node.querySelector("img"),url=src(m,o.face,full&&m.body.includes(o.face));
+   const body=m.reaction==="catch"&&(node===scene||full&&m.body.includes(o.face));
+   const img=node.querySelector("img"),url=src(m,o.face,body);
+   node.dataset.shape=body?"body":m.reaction==="split"?"straw":"face";
    node.dataset.face=o.face;
    node.querySelectorAll(".inkFX").forEach(e=>e.remove());
    img.src=url;node.style.setProperty("--portrait","url("+url+")");
@@ -46,7 +48,7 @@ const mentors=(()=>{
    if(event==="preview")o=list.find(a=>a.face===m.stages[r-1].portrait);
    if(r>=6&&event!=="preview"&&event!=="one"&&++late%10===0)o=m.events.serious;
    if(!o||words(o)===prev&&event!=="preview"&&event!=="one"&&event!=="serious")o=any(list.filter(a=>words(a)!==prev))||list[0];
-   current=m;rank=r;panel.className="";panel.dataset.upper=String(matGame.active&&!!matGame.scene?.state?.objs);
+   current=m;rank=r;panel.className="";
    const enter=()=>{
      if(busy()||gear.modal)return hide();
      paint(panel,m,o,true);panel.hidden=false;
@@ -70,7 +72,13 @@ const mentors=(()=>{
    }else {panel.className="sliced";edgeSound("katana")}
    hideTimer=setTimeout(hide,1050)
  };
- document.addEventListener("pointerdown",e=>{if(!panel.contains(e.target))hide()},true);
+ document.addEventListener("pointerdown",e=>{if(!panel.contains(e.target)&&!e.target.closest("#matActions"))hide()},true);
+ // Keep the button under the finger until the tap has finished.
+ const controls=$("matActions");
+ controls.addEventListener("pointerdown",()=>{clearTimeout(hideTimer);clearTimeout(switchTimer)});
+ controls.addEventListener("pointerup",()=>{if(!panel.hidden)hideTimer=setTimeout(hide,500)});
+ controls.addEventListener("pointercancel",hide);
+ controls.addEventListener("click",hide,true);
  function burst(){
    if(calm)return;
    for(let i=0;i<20;i++){
@@ -87,7 +95,7 @@ const mentors=(()=>{
    const id=++serial,img=scene.querySelector("img"),wet=$("wetStraw"),delay=n>=20?400:0;
    scene.hidden=false;scene.className="";wet.hidden=m.reaction==="split";wet.className="";
    const after=(ms,fn)=>setTimeout(()=>{if(serial===id)fn()},ms+delay);
-   warm(src(m,"cry"));warm(root+"fx-tears.webp");
+   warm(src(m,"cry",m.reaction==="catch"));warm(root+"fx-tears.webp");
    if(delay)paint(scene,m,m.events.many);
    after(0,()=>{
      paint(scene,m,m.events.tremble);
