@@ -1,0 +1,454 @@
+"use strict";
+// World units are metres. All vertices including the road markings have
+// absolute station coordinates. Only the camera moves between frames.
+function streetScene(canvas) {
+  const gl = canvas.getContext("webgl2", {
+    alpha: false,
+    antialias: true,
+    preserveDrawingBuffer: false,
+    powerPreference: "high-performance",
+  });
+  if (!gl) throw Error("WebGL 2 unavailable");
+  const shader = (type, source) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, source);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const program = gl.createProgram();
+  gl.attachShader(
+    program,
+    shader(
+      gl.VERTEX_SHADER,
+      `#version 300 es
+ layout(location=0) in vec3 position;
+ layout(location=1) in vec3 atlas;
+ layout(location=2) in float brightness;
+ uniform vec3 eye;
+ uniform vec4 frame;
+ out vec3 uv;
+ out float light;
+ out vec3 pos;
+ out float depth;
+ void main(){
+   pos=position;
+   vec3 rel=position-eye;
+   depth=rel.z;
+   uv=atlas;
+   light=brightness;
+   if(atlas.z>59.5){gl_Position=vec4(position.xy,.99999,1.);return;}
+ gl_Position=vec4(rel.xy*frame.xy+frame.zw*rel.z,1.002*rel.z-.16,rel.z);
+ }`,
+    ),
+  );
+  gl.attachShader(
+    program,
+    shader(
+      gl.FRAGMENT_SHADER,
+      `#version 300 es
+ precision highp float;
+ precision highp sampler2DArray;
+ uniform sampler2DArray photos;
+ uniform vec3 fog;
+ uniform vec3 grade;
+ uniform vec4 times;
+ uniform float blur;
+ in vec3 pos;
+ in float depth;
+ in vec3 uv;
+ in float light;
+ out vec4 color;
+ void main(){
+   float id=uv.z;
+   vec4 tex;
+   if(id>59.5){
+     vec2 sky=vec2(.5+(uv.x-.5)*.86,min(1.,uv.y/.45));
+     vec3 c=texture(photos,vec3(sky,40.)).rgb*times.x+
+       texture(photos,vec3(sky,41.)).rgb*times.y+
+       texture(photos,vec3(sky,42.)).rgb*times.z+
+       texture(photos,vec3(sky,43.)).rgb*times.w;
+     color=vec4(mix(c,fog,smoothstep(.72,.97,sky.y)),1.);
+     return;
+   }
+   if(id<-.5){
+     tex=vec4(vec3(1.),1.);
+   }else{
+     tex=texture(photos,uv);
+     if(id<36. && depth<12. && blur>.0){
+       vec2 d=vec2(.003*blur*(1.-smoothstep(1.,12.,depth)),0.);
+       tex=tex*.44+.28*(texture(photos,uv+vec3(d,0.))+texture(photos,uv-vec3(d,0.)));
+     }
+   }
+   if(tex.a<.42)discard;
+   vec3 rgb=tex.rgb;
+   if(id<0. && light>.09){
+     float radius=length(uv.xy-.5);
+     if(radius>.49)discard;
+     rgb=texture(photos,vec3(fract(pos.xz*.5),37.)).rgb*(.36+smoothstep(.16,.53,radius)*.57)/light;
+   }
+   if(abs(id-36.)<.3){
+     float x=abs(pos.x),z=pos.z;
+     vec2 micro=1.-abs(1.-mod(pos.xz*vec2(.69,.77),2.));
+     vec3 small=texture(photos,vec3(micro,36.)).rgb;
+     vec3 wet=texture(photos,vec3(micro,38.)).rgb;
+     rgb=mix(small,rgb,.14)*.82;
+     wet=wet*.7+texture(photos,vec3(uv.xy,38.)).rgb*.3;
+     rgb=mix(rgb,wet,times.z);
+     float wear=smoothstep(.18,.47,tex.r);
+     float line=1.-smoothstep(.043,.058,abs(x-2.38));
+     float center=(1.-smoothstep(.049,.058,x))*(1.-smoothstep(1.48,1.51,abs(mod(z,8.)-4.)));
+     rgb=mix(rgb,vec3(.94,.93,.86),max(line,center)*(.42+.55*wear));
+     float trees=smoothstep(.03,.085,abs(mod(z+pos.x*.46,16.)-1.));
+     float wire=smoothstep(.002,.035,abs(mod(z+pos.x*.46,16.)-1.64));
+     float edge=smoothstep(1.4,2.55,x);
+     float eave=smoothstep(.96,1.08,pos.x+.43*cos(z*.785)+.7*smoothstep(2.,2.14,mod(z-.43*pos.x,8.)));
+     rgb*=1.-edge*.2-(.34*eave+.28*(1.-trees)+.14*(1.-wire))*(1.-times.z);
+     rgb+=times.z*vec3(.42,.21,.048)*pow(max(0.,cos(z*.393)),6.)*pow(x/2.75,3.);
+   }
+   if(id>=0.&&id<32.){
+     rgb*=.7+.3*smoothstep(0.,1.45,pos.y);
+   }
+   float mist=.85*smoothstep(9.,67.,depth)+.15*smoothstep(0.,42.,depth);
+   color=vec4(mix(rgb*grade*light,fog,clamp(mist,0.,1.)),1.);
+ }`,
+    ),
+  );
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const uniform = (name) => gl.getUniformLocation(program, name);
+  const [eye, frame, fog, grade, times, blur] = [
+    "eye",
+    "frame",
+    "fog",
+    "grade",
+    "times",
+    "blur",
+  ].map(uniform);
+  const tex = gl.createTexture(),
+    T = gl.TEXTURE_2D_ARRAY;
+  gl.bindTexture(T, tex);
+  const size = 512;
+  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 53);
+  gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  const af = gl.getExtension("EXT_texture_filter_anisotropic");
+  if (af)
+    gl.texParameterf(
+      T,
+      af.TEXTURE_MAX_ANISOTROPY_EXT,
+      Math.min(4, gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
+    );
+  const buf = gl.createBuffer(),
+    data = [],
+    ranges = [];
+  const vertex = (p, u, v, id, light) => data.push(...p, u, v, id, light);
+  function quad(a, b, c, d, id, l = 1, uv = [0, 0, 1, 1]) {
+    const [x, y, r, s] = uv;
+    vertex(a, x, y, id, l);
+    vertex(b, r, y, id, l);
+    vertex(c, r, s, id, l);
+    vertex(a, x, y, id, l);
+    vertex(c, r, s, id, l);
+    vertex(d, x, s, id, l);
+  }
+  const front = (x, z, y, w, h, id, l = 1, uv) =>
+    quad(
+      [x - w / 2, y + h, z],
+      [x + w / 2, y + h, z],
+      [x + w / 2, y, z],
+      [x - w / 2, y, z],
+      id,
+      l,
+      uv,
+    );
+  const wall = (x, a, b, y, h, id, l = 1, uv) =>
+    quad([x, y + h, a], [x, y + h, b], [x, y, b], [x, y, a], id, l, uv);
+  const ground = (x, X, z, Z, y, id, l = 1, uv) =>
+    quad([x, y, Z], [X, y, Z], [X, y, z], [x, y, z], id, l, uv);
+  const shade = (x, z, w, h) =>
+    ground(x - w * 0.5, x + w * 0.5, z, z + h, 0.12, -1, 0.115);
+  const mix = (arr, w) =>
+    arr[0].map((_, i) => arr.reduce((a, c, j) => a + w[j] * c[i], 0));
+  const rand = (n) => {
+    const x = Math.sin(n * 13.7621 + 911) * 3689.18;
+    return x - Math.floor(x);
+  };
+  const range = (z) => {
+    ranges.push([z, data.length / 7]);
+  };
+  function block(z, j, s) {
+    const i = j + (s > 0 ? 7 : 0),
+      v = rand(i + 51),
+      v2 = rand(i - 5);
+    const scene = Math.min(3, Math.max(0, Math.floor((z + 4) / 125)));
+    const id = 8 * scene + ((j * 5 + (s > 0 ? 3 : 0) + 48) % 8);
+    const x = s * (4.08 + v * 0.68),
+      h = [5.45, 6.8, 10.4, 9.5][scene] + v2 * 1.6;
+    const d = 0.13 + v2 * 0.37,
+      B = z + 8 - d;
+    const light = (s > 0 ? 0.88 : 1.04) * (0.94 + v * 0.09);
+    // Recessed lot, return walls, projecting eaves, fascia and coping.
+    wall(x, z, B, 0.09, h, id, light);
+    const inset = [0.03, 0, 0.45, 1];
+    front(x + s * 2.5, z, 0.09, 5, h, id, 0.5, inset);
+    front(x + s * 2.5, B, 0.09, 5, h, id, 0.63, [0.51, 0, 0.99, 1]);
+    wall(8 * s, z, z + 8, 0.02, h * 0.9, id, 0.34);
+    for (const [Y, lip] of [
+      [h, 0.38],
+      [2.83, 0.21 + v * 0.38],
+    ]) {
+      if (scene === 2 && Y < h) continue;
+      const e = x - s * lip,
+        u = Y === h ? 0 : 1 - (Y - 0.09) / h;
+      ground(e, x, z, B, Y, id, light * 0.39, [0, u, 1, u + 0.04]);
+      front((x + e) / 2, z, Y, lip, 0.134, id, 0.59, [0.3, u, 0.44, u + 0.04]);
+      wall(e, z, B, Y, 0.134, id, light * 0.81, [0, u, 1, u + 0.023]);
+    }
+    // Gates leave gaps in the nearer wall so shop thresholds remain visible.
+    const b = s * 3.77;
+    if (scene === 0 || scene === 2 || (scene === 3 && v > 0.64)) {
+      const m =
+        scene === 2 ? (j % 3 ? 35 : 34) : scene === 3 ? 32 : v > 0.6 ? 33 : 32;
+      const H = m === 35 ? 1.8 : m === 34 ? 0.96 : 0.62 + v * 0.43;
+      const end = z + (scene === 2 ? 7.92 : 5.23 + v * 1.4);
+      for (let a = z; a < end; a += 2.7) {
+        const r = Math.min(a + 2.7, end);
+        wall(b, a, r, 0.11, H, m, light, [0, 0, (r - a) / 2.7, 1]);
+        ground(
+          b,
+          b + s * 0.17,
+          a,
+          r,
+          H + 0.11,
+          m,
+          light * 1.1,
+          [0, 0, 1, 0.07],
+        );
+      }
+      front(b + s * 0.085, z, 0.11, 0.17, H, m, 0.56, [0, 0, 0.07, 1]);
+    }
+    if (scene === 1 || (scene === 3 && v > 0.4)) {
+      const p = z + 1.2 + v * 4;
+      front(
+        x - s * 0.47,
+        p,
+        2.22,
+        0.87,
+        1.17,
+        id,
+        1.15,
+        [0.21, 0.45, 0.33, 0.61],
+      );
+      wall(
+        x - 0.9 * s,
+        p,
+        p + 0.11,
+        2.22,
+        1.17,
+        id,
+        0.59,
+        [0.16, 0.45, 0.18, 0.61],
+      );
+    }
+    const deco = 44 + scene + ((j + (s > 0 ? 1 : 0)) % 2 ? 4 : 0);
+    const dp = z + 1.13 + v2 * 3.45,
+      dh = [1.05, 1.72, 1.02, 0.83, 1.08, 1.1, 1.1, 4.2][deco - 44];
+    const dw = [1.09, 0.68, 1.4, 1.35, 1.1, 0.75, 1.06, 0.76][deco - 44];
+    shade(s * 3.2, dp - 0.24, dw * 0.78, 0.42);
+    front(s * 3.19, dp, 0.113, dw, dh, deco, light);
+    if (scene === 0 && v > 0.28)
+      front(s * 3.35, dp + 1, 0.12, 0.75, 0.72, 48, light * 0.9);
+    if (j % 2 === 0) {
+      const a = z + 4 + (s > 0 ? 7 : 0);
+      const X = s * 2.83;
+      // Reference plane z+4 also passes through the centre of the facade bay.
+      front(X, a, 0, 2.1, 8, 52, light * 0.79);
+      shade(X, a - 0.09, 0.28, 0.21);
+      for (const [offset, Y] of [
+        [-0.67, 7.43],
+        [0.54, 7.43],
+        [0.24, 6.75],
+      ]) {
+        const x = X + offset * s;
+        for (let k = 0; k < 8; k++) {
+          const t = k / 8,
+            u = (k + 1) / 8,
+            y = Y - 0.39 * Math.sin(t * Math.PI),
+            b = Y - 0.39 * Math.sin(u * Math.PI);
+          quad(
+            [x, y, a + k * 2],
+            [x, b, a + k * 2 + 2],
+            [x, b - 0.032, a + k * 2 + 2],
+            [x, y - 0.032, a + k * 2],
+            -1,
+            0.065,
+          );
+        }
+      }
+      if (j % 4 === 0)
+        front(
+          X - s * 0.41,
+          a - 0.035,
+          4.22,
+          0.56,
+          0.17,
+          52,
+          0.7,
+          [0.33, 0.045, 0.71, 0.11],
+        );
+    }
+  }
+  function build() {
+    quad([-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0], 60);
+    for (let j = -3; j < 79; j++) {
+      const z = j * 8;
+      range(z);
+      ground(-2.57, 2.57, z, z + 8, 0, 36);
+      for (const s of [-1, 1]) {
+        for (let d = 0; d < 8; d += 2) {
+          ground(
+            s * 2.56,
+            s * 2.81,
+            z + d,
+            z + d + 2,
+            0.006,
+            37,
+            0.85,
+            [0.68, 0, 1, 1],
+          );
+          ground(s * 2.81, s * 8, z + d, z + d + 2, 0.11, 37, 0.9);
+          ground(
+            s * 2.81,
+            s * 4.15,
+            z + d,
+            z + d + 2,
+            0.116,
+            z >= 375 ? 39 : 37,
+            1,
+          );
+          wall(
+            s * 2.81,
+            z + d,
+            z + d + 2,
+            0.006,
+            0.106,
+            32,
+            0.7,
+            [0, 0.16, 1, 0.23],
+          );
+        }
+        block(z, j, s);
+      }
+    }
+    range(632);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    for (const [i, n, off] of [
+      [0, 3, 0],
+      [1, 3, 12],
+      [2, 1, 24],
+    ]) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, off);
+    }
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    data.length = 0;
+  }
+  const fogColors = [
+    [0.79, 0.87, 0.94],
+    [1, 0.74, 0.51],
+    [0.116, 0.163, 0.27],
+    [0.89, 0.78, 0.79],
+  ];
+  const grades = [
+    [1, 0.993, 0.974],
+    [1.06, 0.902, 0.775],
+    [0.72, 0.81, 0.98],
+    [0.956, 0.91, 1.008],
+  ];
+  function draw(D, W, H, F, CX, HY, cam, sx, sy, speed, calm) {
+    const a = Math.max(0, Math.min(3, (D + 21) / 125)),
+      i = Math.floor(a);
+    let u = Math.min(1, ((a - i) * 125) / 42);
+    u = u * u * (3 - 2 * u);
+    const w = [0, 0, 0, 0];
+    w[Math.max(0, i - 1)] = 1 - u;
+    w[i] += u;
+    if (D >= 354) {
+      const t = Math.min(1, (D - 354) / 42),
+        v = t * t * (3 - 2 * t);
+      w[2] = 1 - v;
+      w[3] = v;
+    }
+    const tint = mix(grades, w),
+      haze = mix(fogColors, w);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(...haze, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform3f(eye, cam.x, 1.5 + cam.y, D);
+    gl.uniform4f(
+      frame,
+      (2 * F) / W,
+      (2 * F) / H,
+      (2 * (CX + sx)) / W - 1,
+      1 - (2 * (HY + sy)) / H,
+    );
+    gl.uniform4fv(times, w);
+    gl.uniform3fv(fog, haze);
+    gl.uniform3fv(grade, tint);
+    gl.uniform1f(blur, calm ? 0 : Math.min(2, speed / 10));
+    const start = Math.max(0, Math.floor(D / 8) + 2),
+      end = Math.min(ranges.length - 1, start + 12);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.drawArrays(
+      gl.TRIANGLES,
+      ranges[start][1],
+      ranges[end][1] - ranges[start][1],
+    );
+    return { tint, haze };
+  }
+  async function load(image) {
+    const files = [
+      ...Array.from({ length: 44 }, (_, i) => "view" + i),
+      ...Array.from({ length: 4 }, (_, i) => "side" + i),
+      ...Array.from({ length: 4 }, (_, i) => "view" + (44 + i)),
+      "r001_out",
+    ];
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const g = c.getContext("2d");
+    let n = 0;
+    async function worker() {
+      while (n < files.length) {
+        const j = n++,
+          im = await image(files[j]);
+        g.clearRect(0, 0, size, size);
+        g.drawImage(im, 0, 0, size, size);
+        gl.texSubImage3D(
+          T,
+          0,
+          0,
+          0,
+          j,
+          size,
+          size,
+          1,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          c,
+        );
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, worker));
+    gl.generateMipmap(T);
+    build();
+  }
+  return { load, draw };
+}

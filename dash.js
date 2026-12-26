@@ -2,6 +2,7 @@
 (() => {
   const $ = (i) => document.getElementById(i),
     cv = $("c"),
+    world = streetScene($("street")),
     g = cv.getContext("2d"),
     TAU = Math.PI * 2,
     calm = motionOff() || matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -466,79 +467,8 @@
       ...o,
     };
   }
-  // Reproject the photographed asphalt between the lane edges into a looping road tile.
-  const pavement = [];
-  function asphalt(i) {
-    const c = document.createElement("canvas");
-    c.width = 768;
-    c.height = 1024;
-    const b = c.getContext("2d"),
-      im = scenes[i],
-      hx = [0.47, 0.51, 0.49, 0.477][i],
-      hy = [0.387, 0.354, 0.449, 0.381][i],
-      slope = [0.78, 1, 1.22, 1.04][i];
-    for (let j = 0; j < 1024; j++) {
-      const dy = im.height * (0.3 + 0.17 * Math.cos((2 * Math.PI * j) / 1024)),
-        w = Math.min(im.width * 0.48, dy * slope);
-      b.drawImage(
-        im,
-        hx * im.width - w,
-        hy * im.height + dy,
-        w * 2,
-        1.6,
-        0,
-        j,
-        768,
-        1,
-      );
-    }
-    b.fillStyle = "#f6f2dc";
-    b.globalAlpha = i === 2 ? 0.19 : 0.43;
-    b.drawImage(scenes[4], 0, 0, 768, 1024);
-    // Weathered center dashes, rubbed through to the aggregate.
-    for (let y = 60; y < 436; y++)
-      for (let x = 369; x < 400; x++) {
-        b.globalAlpha = Math.random() ** 0.36 * (i === 2 ? 0.38 : 0.78);
-        if (Math.random() > 0.13) b.fillRect(x, y, 1, 1);
-      }
-    return c;
-  }
-  function rolling(i, mix) {
-    if (mix <= 0) return;
-    const h = H - HY,
-      tex = pavement[i],
-      sl = [0.78, 1, 1.22, 1.04][i];
-    g.save();
-    g.beginPath();
-    g.moveTo(CX, HY);
-    g.lineTo(CX - (h + 24) * sl, H + 24);
-    g.lineTo(CX + (h + 24) * sl, H + 24);
-    g.clip();
-    for (let y = 22; y < h + 20; ) {
-      const step = y < 155 ? 2 : 3,
-        z = (F * EYE) / y,
-        v = (1 - ((dist + z) % 12) / 12) * 1024;
-      const dh = Math.min(1024 - v, ((F * EYE * step) / y / y) * 85.33);
-      g.globalAlpha = mix * Math.min(i === 2 ? 0.46 : 0.83, (y - 22) / 101);
-      g.drawImage(
-        tex,
-        0,
-        v,
-        768,
-        Math.max(0.1, dh),
-        CX - (y + step) * sl,
-        HY + y,
-        2 * (y + step) * sl,
-        step + 0.14,
-      );
-      y += step;
-    }
-    g.restore();
-  }
   const DEF = {},
     TEX = {},
-    scenes = [],
-    sidesArt = [],
     chips = [];
   let loaded = 0,
     phase = "load",
@@ -559,17 +489,13 @@
     const im = new Image();
     im.src = "./city/" + name + ".webp";
     await im.decode();
-    $("go").textContent = "準備中　" + Math.floor((++loaded / 78) * 100) + "%";
+    $("go").textContent = "準備中　" + Math.floor((++loaded / 122) * 100) + "%";
     return im;
   };
   async function art() {
     const list = await (await fetch("./city/objects.json")).json();
     const tasks = [];
-    for (const [arr, n, prefix] of [
-      [scenes, 5, "street"],
-      [sidesArt, 4, "side"],
-      [chips, 9, "chip"],
-    ])
+    for (const [arr, n, prefix] of [[chips, 9, "chip"]])
       for (let j = 0; j < n; j++)
         tasks.push(async () => (arr[j] = await image(prefix + j)));
     for (const d of list)
@@ -602,6 +528,7 @@
         TEX[n] = [tex];
       });
     await Promise.all([
+      world.load(image),
       fetch("./city/blade.json")
         .then((r) => r.json())
         .then((a) => (SMP.katana = a)),
@@ -712,38 +639,17 @@
           x: q.c[0] + q.x + X * cs - Y * sn - c[0],
           y: q.c[1] + q.y + X * sn + Y * cs - c[1],
         };
-      const rooted =
-        !isUp &&
-        !q.free &&
-        !q.fl &&
-        !q.vz &&
-        !DEF[q.n].fly &&
-        P.some((p) => p[1] > -0.05);
-      if (!rooted) {
-        k.free = true;
-        const e = isUp ? 1 : -1,
-          run = mode > 0;
-        if (q.cyl2 || DEF[q.n].cyl) {
-          k.vx =
-            q.vx +
-            (isUp
-              ? down * (1.1 + Math.min(1.2, Math.abs(sl))) * (run ? 2 : 1)
-              : -down * 0.6);
-          k.vy =
-            q.vy +
-            (isUp ? Math.max(-0.2, Math.min(2.4, Math.abs(sl) * 1.1)) : 0.3);
-          k.w =
-            q.w +
-            (isUp ? down * rnd(0.15, 0.5) * (run ? 2.2 : 1) : -down * 0.4);
-        } else {
-          k.vx =
-            q.vx -
-            l[0] * 3.1 * e * -1 * -1 +
-            (Math.sign(c[0] - q.c[0]) || down) * 1.5;
-          k.vy = q.vy - l[1] * 2.7 * e - 1;
-          k.w = q.w + rnd(0.8, 2.6) * (isUp ? down : -down);
-        }
-      }
+
+      const sign = isUp ? down : -down;
+      Object.assign(k, {
+        free: true,
+        life: DEF[q.n].big ? 1.2 : 0.7,
+        age: 0,
+        sideFlight: sign,
+        vx: sign * ((W * 0.83) / sc(q.z) + Math.abs(q.X) + DEF[q.n].w * 0.45),
+        vy: isUp ? -0.34 : 0.21,
+        w: sign * rnd(0.45, 1.06),
+      });
       bake(k);
       return k;
     };
@@ -988,17 +894,12 @@
     hitT = 9,
     big = null,
     strokeN = 0;
-  function sides(z) {
-    for (const s of [-1, 1])
-      items.push(make("pole", s * 3.05, z + (s > 0 ? 5 : 0), { side: s }));
-  }
   let hp = 3,
     safe = 0,
     mask = null,
     stickT = 0;
   let stopT = 0,
     zone = -1,
-    sideN = 0,
     stepN = 0,
     passT = 0,
     near = 0,
@@ -1026,7 +927,7 @@
         !q.side
       ) {
         near++;
-        speed = Math.min(25, speed + 1.8);
+        speed = dist < 100 ? speed : Math.min(17, speed + 0.85);
         say("間一髪！");
       }
     }
@@ -1036,7 +937,7 @@
     strokeN++;
     shake = Math.max(shake, mode ? 6 : 3);
     if (mode > 0) {
-      speed = Math.min(26, speed + 0.35);
+      speed = dist < 100 ? speed : Math.min(17, speed + 0.14);
       if (q.n !== "cone") flash = Math.max(flash, calm ? 0 : 0.1);
     }
     if (mode === 0 && strokeN >= 6) say("一閃 " + strokeN + "本！");
@@ -1060,7 +961,7 @@
           y0: (o.top ? -7.5 : -rnd(0.6, 3.4)) - mid,
           yT,
           arc: o.top ? 0 : rnd(0.6, 2),
-          vz: o.top ? 0 : rnd(3, 7),
+          vz: 0,
           top: o.top,
         },
         spin: d.stick ? 0 : rnd(-3.4, 3.4),
@@ -1078,7 +979,7 @@
   let cur = { w: 0 };
   function start() {
     $("bar").value = 0;
-    lane = -1;
+
     strokeN = 0;
     audio();
     loadSnd();
@@ -1101,20 +1002,18 @@
     chosen = shield = 0;
     mask = big = null;
     next = 0;
-    sideN = 15;
+
     stepN = 0;
     speed = 11;
     hp = 3;
     zone = 0;
     hitT = 9;
-    truckAt = -75;
+
     fx = [];
     trail = [];
     items = [];
     stagePool = [];
     cam = { x: 0, y: 0 };
-    for (let z = 24; z < 46; ) z += spawn(z);
-    for (let z = 5; z < 48; z += 15) sides(z);
     $("menu").hidden = true;
     $("hud").hidden = false;
     hud();
@@ -1129,144 +1028,44 @@
     $("num").textContent = Math.floor(dist) + " m";
     $("place").textContent = ZONE[zone];
   }
-  const ZLIST = [
-    ["posts", "signs", "cones", "pole", "car", "laundry", "vases", "bikes"],
-    ["arch", "vends", "signs", "boxes", "flyers", "bikes", "buckets", "lamps"],
-    ["wall", "cones", "drums", "woods", "signs", "car", "buckets", "woods"],
-    ["sig", "cars", "vends", "tests", "boxes", "arch", "bikes", "car"],
-  ];
   const zoneAt = (d) => Math.min(3, Math.floor(d / 125));
-  let truckAt = -75,
-    lane = -1;
-  function spawn(z = 46) {
-    const far = dist + z;
-    if (far >= 498) return 50;
-    const zn = zoneAt(far),
-      s = pick([-1, 1]);
-    const put = (n, x, d = 0, e) => items.push(make(n, x, z + d, e));
-    if (far >= truckAt + 130) {
-      truckAt = far;
-      put("truck", s * 0.35);
-      put("cone", -s * 1.7, -1.5);
-      return 7;
-    }
-    if (far > 70 && Math.random() < 0.45 + dist / 1600)
-      toss(pick(DROP[zn]), z + rnd(-2, 2));
-    if (lane !== zn || !stagePool.length) {
-      lane = zn;
-      stagePool = [...ZLIST[zn]];
-      for (let j = stagePool.length - 1; j > 0; j--) {
-        let k = Math.floor(Math.random() * (j + 1));
-        [stagePool[k], stagePool[j]] = [stagePool[j], stagePool[k]];
-      }
-    }
-    const name = far < 25 ? "posts" : far < 40 ? "cones" : stagePool.pop();
-    return patterns(name, put, s, z) + (far < 100 ? 4.5 - far * 0.03 : 0);
-  }
-  function patterns(name, put, s, z) {
-    const P = {
-      cones: () => {
-        for (let i = -2; i <= 2; i++) put("cone", i * 0.78, Math.abs(i) * 0.5);
-        return 4;
-      },
-      posts: () => {
-        for (let i = 0; i < 4; i++)
-          put("post", (i % 2 ? 1 : -1) * s * 0.75, i * 1.7);
-        return 8.4;
-      },
-      signs: () => {
-        for (let i = 0; i < 3; i++)
-          put("sign", [-0.95, 0.95, 0][i] * s, i * 2.1);
-        return 7.8;
-      },
-      wall: () => {
-        put("barrier", 0);
-        return 4.4;
-      },
-      vends: () => {
-        put("vend", -1.15);
-        put("vend", 0, 0.5);
-        put("vend", 1.15);
-        return 5;
-      },
-      boxes: () => {
-        put("boxes", -1.1);
-        put("boxes", 0.9, 1.4);
-        put("boxes", -0.1, 2.8);
-        return 6.6;
-      },
-      drums: () => {
-        for (let i = 0; i < 5; i++) put("drum", -1.5 + i * 0.75, i * 0.55);
-        return 5.6;
-      },
-      pole: () => {
-        put("pole", s * 0.4);
-        put("cone", -s * 1.1, -0.8);
-        return 4.2;
-      },
-      lamps: () => {
-        put("mirror", -1.15, 0);
-        put("mirror", 0.95, 1.6);
-        return 5;
-      },
-      car: () => {
-        put("car", s * 0.55, 6, { vz: 7 });
-        put("cone", -s * 1.3);
-        return 5.5;
-      },
-      cars: () => {
-        put("car", -1.05, 6, { vz: 8 });
-        put("car", 1.05, 12, { vz: 8 });
-        return 7;
-      },
-      bikes: () => {
-        for (let i = 0; i < 3; i++)
-          put("bike", [-0.9, 0.8, 0][i] * s, 4 + i * 4, { vz: 9 });
-        return 6;
-      },
-      laundry: () => {
-        for (let i = 0; i < 4; i++) thrown("pants", z + i * 1.8);
-        return 7;
-      },
-      vases: () => {
-        for (let i = 0; i < 4; i++)
-          thrown("vase", z + i * 2.2, {
-            top: 1,
-            x: [-0.8, 0.6, -0.3, 0.9][i] * s,
-          });
-        return 8.6;
-      },
-      flyers: () => {
-        for (let i = 0; i < 8; i++)
-          thrown("flyer", z + i * 0.8, { x: rnd(-1, 1) });
-        return 6.5;
-      },
-      tests: () => {
-        for (let i = 0; i < 9; i++)
-          thrown("test", z + i * 0.7, { x: rnd(-1, 1) });
-        return 6.5;
-      },
-      buckets: () => {
-        for (let i = 0; i < 3; i++)
-          thrown("bucket", z + i * 2.2, { x: [-0.7, 0.6, 0][i] * s });
-        return 6.8;
-      },
-      woods: () => {
-        for (let i = 0; i < 3; i++) thrown("wood", z + i * 2.4);
-        return 7.4;
-      },
-      sig: () => {
-        put("signal", s * 0.5);
-        put("post", -s * 1, 1.2);
-        return 4.6;
-      },
-      arch: () => {
-        put("arch", 0);
-        put("sign", 0, 1.6);
-        return 6.5;
-      },
-    };
-    return P[name]();
+  // Each row has a camera station and a set of staggered targets, never scenery.
+  const waves = [
+    [0, "post"],
+    [16.5, "sign"],
+    [33, "pants"],
+    [49.5, "bike"],
+    [66, "vase"],
+    [82.5, "cone"],
+    [100, "post"],
+    [118, "mirror bucket"],
+    [136, "vend"],
+    [154, "flyer boxes"],
+    [174, "car"],
+    [193, "pants test"],
+    [211, "bike sign"],
+    [229, "flyer"],
+    [251, "cone drum"],
+    [270, "wood barrier bucket"],
+    [291, "pole sign"],
+    [312, "truck cone"],
+    [333, "drum wood test"],
+    [354, "barrier bike"],
+    [374, "boxes vase signal"],
+    [403, "cone post bike flyer"],
+    [425, "arch bucket test sign boxes"],
+    [448, "car mirror cone vend"],
+    [470, "drum truck flyer pants bucket"],
+  ].map(([at, s]) => [at, s.split(" ")]);
+  function releaseRow(row, adv) {
+    const [at, names] = row;
+    const air = ["flyer", "test", "pants", "bucket", "vase"];
+    names.forEach((n, i) => {
+      const x = (i - (names.length - 1) / 2) * (names.length > 3 ? 0.82 : 1.19);
+      const z = at - dist + adv + (at < 100 ? 15.6 : 16) + i * 1.06;
+      if (air.includes(n)) thrown(n, z, { x });
+      else items.push(make(n, x, z));
+    });
   }
   const perks = [
     ["二の太刀", "ひと振りにもう一筋、刃が走る"],
@@ -1439,13 +1238,13 @@
     }
   }
   function advance(dt) {
-    const adv = (over ? speed * 0.35 : speed) * dt;
-    if (!over) dist = Math.min(500, dist + adv);
-    if (!over && (next -= adv) <= 0) next += spawn();
-    if (!over && (sideN -= adv) <= 0) {
-      sideN += 15;
-      if (dist < 452) sides(48);
-    }
+    const adv = over ? 0 : Math.min(speed * dt, (chosen + 1) * 250 - dist);
+    const prev = dist;
+    dist += adv;
+    while (!over && next < waves.length && dist >= waves[next][0])
+      releaseRow(waves[next++], adv);
+    if (Math.floor((prev + 13) / 16) !== Math.floor((dist + 13) / 16))
+      nz("bandpass", 740, 166, 0.86, 0.29, 0.2, 0, false, 0.075);
     if (zoneAt(dist) !== zone) {
       zone = zoneAt(dist);
       say(ZONE[zone]);
@@ -1503,6 +1302,7 @@
   function pt(p) {
     const R = reach();
     for (const q of items.slice()) {
+      if (q.cut) continue;
       if (q.z > R || q.z < 0.8) {
         q.in = null;
         continue;
@@ -1519,7 +1319,7 @@
   }
   function move(e) {
     const p = toW(e);
-    trail.push({ x: p[0], y: p[1], l: 0.2 });
+    trail.push({ x: p[0], y: p[1], l: 0.075 });
     if (!inp.l) {
       pt(p);
       return;
@@ -1631,13 +1431,22 @@
       if (comboT <= 0) combo = 0;
     }
     hitT += dt0;
-    speed += (Math.min(21, 11 + dist / 130) - speed) * dt0 * 0.12;
+    speed += (11 + Math.max(0, dist - 100) / 90 - speed) * dt0 * 0.12;
     const adv = advance(dt);
     if (skills[5])
       for (const q of items)
         if (!q.cut && !q.side && !q.fl) q.X *= Math.exp(-dt * 0.42 * skills[5]);
     chain();
     for (const q of items) {
+      if (q.life) {
+        q.age += dt0;
+        const u = q.age / q.life;
+        const delta = dt0 / q.life;
+        q.x += q.vx * delta * (0.22 + 1.56 * u);
+        q.y += ((q.vy + 0.55 * u) * delta * H) / sc(q.z);
+        q.r += delta * q.w;
+        continue;
+      }
       q.z -= adv;
       if (!q.cut && dt > 0 && mode >= 0) {
         if (q.vz) {
@@ -1663,28 +1472,6 @@
         q.y = -(DEF[q.n].fly || 0) - Math.abs(Math.sin(t * 4 + q.tilt)) * 0.28;
       }
       if (q.spin2 && !q.cut) q.r += q.spin2 * dt;
-      if (q.free) {
-        q.vy += (mode === 1 && (cur.w === 2 || cur.w === 4) ? 1.2 : 9.8) * dt;
-        q.x += q.vx * dt;
-        q.y += q.vy * dt;
-        q.r += q.w * dt;
-        const g0 = -Math.min(0.5, Math.sqrt(area(q.P)) * 0.35);
-        if (
-          q.c[1] + q.y > g0 &&
-          q.vy > 0 &&
-          !(mode === 1 && (cur.w === 2 || cur.w === 4))
-        ) {
-          if (q.vy > 2.4 && q.n !== "take0" && t - sT > 0.06) {
-            sT = t;
-            nz("lowpass", 500, 80, 1, 0.12, 0.45, 0, false, 0.001, true);
-          }
-          q.y = g0 - q.c[1];
-          q.vy *= -0.22;
-          q.vx *= 0.6;
-          q.w *= 0.5;
-          if (mode <= 0) q.gone = (q.gone || 0) + 1;
-        }
-      }
       if (
         phase === "run" &&
         mode > 0 &&
@@ -1701,7 +1488,7 @@
           q.z = 0.3;
           if (t < stickT) continue;
           stickT = t + 6;
-          mask = { tex: q.tex, l: 0.55, r: rnd(-0.25, 0.25) };
+          mask = { tex: q.tex, l: 0.32, r: rnd(-0.25, 0.25) };
           nz("highpass", 1400, 700, 0.7, 0.12, 0.6, 0, false, 0.001);
           say("ペタッ");
           continue;
@@ -1752,8 +1539,8 @@
           nz("bandpass", 900, 300, 1.1, 0.16, 0.28, 0, false, 0.05);
         }
       }
-    items = items.filter(
-      (q) => q.z > 0.45 && !(mode <= 0 && q.free && (q.gone > 3 || q.y > 3)),
+    items = items.filter((q) =>
+      q.life ? q.age < q.life : !q.cut && q.z > 0.45,
     );
     while (items.length > 150) {
       const i = items.findIndex((q) => q.free);
@@ -1763,7 +1550,8 @@
     items.sort((a, b) => b.z - a.z);
     for (const f of fx) {
       f.l -= dt;
-      f.z -= adv;
+      f.z -= adv * 0.25;
+      f.l = Math.min(f.l, 0.53);
       const G =
         f.k === "leaf"
           ? 0
@@ -1798,115 +1586,6 @@
     }
     fx = fx.filter((f) => f.l > 0 && f.z > 0.5);
     if (fx.length > limit) fx.splice(0, fx.length - limit);
-  }
-  function street(i, alpha) {
-    const im = scenes[i],
-      hy = [0.387, 0.354, 0.449, 0.381][i],
-      hx = [0.47, 0.51, 0.49, 0.477][i];
-    const scale =
-      Math.max(
-        (W + 36) / im.width,
-        (HY + 24) / (im.height * hy),
-        (H - HY + 24) / (im.height * (1 - hy)),
-      ) * 1.05;
-    const w = im.width * scale,
-      h = im.height * scale;
-    g.globalAlpha = alpha;
-    g.drawImage(im, CX - w * hx - cam.x * 35, HY - h * hy + cam.y * 38, w, h);
-    g.globalAlpha = 1;
-  }
-  function ground() {
-    street(zone, 1);
-    if (zone && dist - zone * 125 < 7)
-      street(zone - 1, 1 - (dist - zone * 125) / 7);
-    const mix = zone ? clamp((dist - 125 * zone) / 7, 0, 1) : 1;
-    if (mix < 1) rolling(zone - 1, 1);
-    rolling(zone, mix);
-    for (let n = 0; n < 6; n++) {
-      const z = 42 - ((dist + n * 7) % 42);
-      if (z < 1) continue;
-      const s = n % 2 ? -1 : 1,
-        k = sc(z),
-        [x, y] = toS(s * 2.65, 0, z);
-      const im = sidesArt[zone],
-        h = [1.1, 1.6, 0.9, 0.8][zone] * k,
-        w = (h * im.width) / im.height;
-      g.globalAlpha = clamp((42 - z) / 7, 0, 1);
-      g.drawImage(im, x - w / 2, y - h, w, h);
-    }
-    g.globalAlpha = 1;
-    if (dist > 451) {
-      const r = sc(Math.max(0.3, 500 - dist)) * 2.8;
-      g.save();
-      g.shadowBlur = 20;
-      g.shadowColor = "#64efff";
-      g.lineWidth = clamp(0.04 * r, 2, 32);
-      g.strokeStyle = "#cfffff";
-      g.beginPath();
-      g.arc(CX, HY, r, 0, TAU);
-      g.stroke();
-      g.restore();
-    }
-    const night = zone === 2 ? 1 : 0;
-    /* 電線 */ g.lineCap = "round";
-    for (const s of [-1, 1]) {
-      const P = items
-        .filter((q) => q.side === s && !q.free)
-        .sort((a, b) => a.z - b.z);
-      for (let i = 0; i < P.length; i++) {
-        const A = P[i],
-          B = P[i + 1];
-        for (const [dx, hy] of [
-          [-0.8, -7.1],
-          [0.8, -7.1],
-          [-0.6, -6.6],
-        ]) {
-          const c = (w) => {
-            g.strokeStyle =
-              "rgba(20,22,28," + clamp(1.25 - A.z / 42, 0, 0.85) + ")";
-            g.lineWidth = Math.max(0.7, w);
-          };
-          if (A.cut) continue;
-          const p0 = toS(A.X + dx, hy, A.z);
-          c(2.6 / Math.sqrt(A.z));
-          g.beginPath();
-          g.moveTo(p0[0], p0[1]);
-          if (B && !B.cut) {
-            const m = toS(A.X + dx, hy + 0.75, (A.z + B.z) / 2),
-              p1 = toS(B.X + dx, hy, B.z);
-            g.quadraticCurveTo(m[0], m[1], p1[0], p1[1]);
-          } else {
-            const sw = Math.sin(t * 5 + dx * 3) * 0.35;
-            const m = toS(A.X + dx, hy + 1.6, A.z + 0.5),
-              p1 = toS(A.X + dx + sw, hy + 3.6, A.z + 0.3 + sw);
-            g.quadraticCurveTo(m[0], m[1], p1[0], p1[1]);
-          }
-          g.stroke();
-        }
-      }
-    }
-    /* 影 */ for (const q of items) {
-      if (q.z > 40) continue;
-      const D = DEF[q.n],
-        k = sc(q.z),
-        up = clamp(-(q.c[1] + q.y), 0, 4),
-        w =
-          (q.cut
-            ? Math.min(D.w, Math.sqrt(area(q.P)) * 1.1)
-            : D.cw && q.n !== "sign"
-              ? D.cw * 1.5
-              : q.n === "beam"
-                ? 0
-                : D.w) * 0.56;
-      if (!w) continue;
-      const p = toS(q.X + (q.cut ? q.c[0] + q.x : 0), 0, q.z);
-      g.globalAlpha =
-        (q.free ? clamp(0.34 - up * 0.09, 0.04, 0.34) : 0.34) *
-        (1 - night * 0.4);
-      el(g, p[0], p[1], w * k, Math.max(1, w * k * 0.17), "#0a0c12");
-    }
-    g.globalAlpha = 1;
-    g.globalAlpha = 1;
   }
   function debris(f, p, k) {
     g.save();
@@ -1946,7 +1625,9 @@
 
   function drawQ(q) {
     const k = sc(q.z),
-      al = clamp((q.z - 0.5) / 0.7, 0, 1) * clamp((48 - q.z) / 9, 0, 1);
+      al = q.life
+        ? Math.pow(clamp((q.life - q.age) / (q.life - 0.115), 0, 1), 1.5)
+        : clamp((q.z - 0.5) / 0.7, 0, 1) * clamp((48 - q.z) / 9, 0, 1);
     if (al <= 0) return;
     const p = toS(q.X + q.c[0] + q.x, q.c[1] + q.y, q.z),
       d = DEF[q.n];
@@ -1959,33 +1640,60 @@
     g.scale(k, k);
     g.translate(-q.c[0], -q.c[1]);
     if (q.sp) g.drawImage(q.sp.c, q.sp.x, q.sp.y, q.sp.w, q.sp.h);
-    else g.drawImage(q.z > 17 ? d.far : q.tex, d.b[0], d.b[1], d.w, d.h);
+    else g.drawImage(q.z > 12 ? d.far : q.tex, d.b[0], d.b[1], d.w, d.h);
     g.restore();
   }
   function render() {
     g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
+
+    g.clearRect(0, 0, W, H);
+    const sh = calm ? 0 : shake * 0.42,
+      sx = rnd(-sh, sh),
+      sy = rnd(-sh, sh);
+    const { tint, haze } = world.draw(
+      dist,
+      W,
+      H,
+      F,
+      CX,
+      HY,
+      cam,
+      sx,
+      sy,
+      speed,
+      calm,
+    );
     g.save();
-    if (!calm && shake > 0.4)
-      g.translate(rnd(-shake, shake) * 0.6, rnd(-shake, shake) * 0.6);
+    g.translate(sx, sy);
     const m = mode < 0 ? lastM : mode;
     lastM = m;
-    ground(m);
-    let lastZ = 99;
     for (const q of items) {
-      if (m === 0 && lastZ - q.z > 0.55 && lastZ < 90) {
-        g.fillStyle = "rgba(170,208,150,.13)";
-        g.fillRect(-40, -40, W + 80, H + 80);
+      if (!q.cut) {
+        const [x, y] = toS(q.X, 0, q.z),
+          k = sc(q.z),
+          w = DEF[q.n].w;
+        g.save();
+        g.translate(x - k * 0.085, y);
+        g.scale((w * 0.75 + 0.14) * k, Math.min(0.3, w * 0.2) * k);
+        const v = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        v.addColorStop(0, q.fl ? "#11101857" : "#0e0e18c7");
+        v.addColorStop(1, "#15131d00");
+        g.fillStyle = v;
+        g.fillRect(-1, -1, 2, 2);
+        g.restore();
       }
-      lastZ = q.z;
       drawQ(q);
     }
-    if (zone) {
-      g.save();
-      g.globalCompositeOperation = "multiply";
-      g.fillStyle = ["", "#ffe1bd42", "#91b6d866", "#e7d6fd26"][zone];
-      g.fillRect(-24, -24, W + 48, H + 48);
-      g.restore();
-    }
+    g.save();
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle =
+      "rgba(" +
+      haze.map((x) => Math.round(255 * x)).join(",") +
+      "," +
+      (0.024 + Math.abs(tint[0] - 1) * 0.8) +
+      ")";
+    g.fillRect(-30, -30, W + 60, H + 60);
+    g.restore();
     for (const f of fx) {
       const p = toS(f.X, f.Y, f.z),
         k = sc(f.z);
@@ -2036,8 +1744,11 @@
         q = mask.tex,
         k = z / Math.max(q.width, q.height);
       g.save();
-      g.translate(CX, H * 0.5 + (0.75 - mask.l) * 120);
-      g.rotate(mask.r + Math.sin(t * 22) * 0.03);
+      g.translate(
+        CX + Math.sign(mask.r) * (1 - mask.l / 0.32) ** 2 * W,
+        H * 0.5 - 110 * (1 - mask.l / 0.32),
+      );
+      g.rotate(mask.r * (1 + 7 * (1 - mask.l / 0.32)));
       g.globalAlpha = clamp(mask.l * 5, 0, 1) * 0.96;
       g.drawImage(
         q,
@@ -2075,7 +1786,7 @@
           const a = trail[i - 1],
             b = trail[i];
           g.globalAlpha = v * clamp(b.l * 6, 0, 1);
-          g.lineWidth = 1 + (((w * b.l) / 0.2) * i) / trail.length;
+          g.lineWidth = 1 + (((w * b.l) / 0.115) * i) / trail.length;
           g.beginPath();
           g.moveTo(a.x, a.y);
           g.lineTo(b.x, b.y);
@@ -2120,7 +1831,9 @@
     H = vh / S;
     CX = W / 2;
     HY = H * 0.44;
-    F = 370;
+    F = Math.min(H * 0.74, Math.max(286, W * 0.58));
+    $("street").width = cv.width;
+    $("street").height = cv.height;
   }
 
   let last = performance.now(),
@@ -2130,7 +1843,7 @@
     last = n;
     if (phase === "run") {
       slow = clamp(slow + (dt > 0.026 ? 2 : -0.4), 0, 60);
-      limit = slow > 22 ? 105 : 260;
+      limit = slow > 22 ? 32 : 92;
       step(dt);
       render();
     }
@@ -2143,7 +1856,6 @@
   });
   art()
     .then(() => {
-      for (let i = 0; i < 4; i++) pavement.push(asphalt(i));
       phase = "title";
       $("go").disabled = false;
       $("go").textContent = "ズバる";
