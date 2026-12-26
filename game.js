@@ -362,7 +362,7 @@ function sound(o) {
     o.t === "alien"
       ? 0
       : 1;
-  slash(Math.min(12, holdN), o.photo?.sound);
+  slash(Math.min(12, holdN), ["bulb","beads"].includes(o.t)?"glass":o.photo?.sound);
 }
 function tally(n) {
   cnt += n;
@@ -557,20 +557,8 @@ function crack(x, y0) {
     y = n < 3 && y0 ? y0 : GY * [0.84, 0.52, 0.42][n - 1],
     R0 = [H * 0.42, H * 0.8, H * 1.2][n - 1];
   impact.fracture(x, y, n, R0);
-  if (!recording("glass"))
-    nz("highpass", 3200, 1500, 0.7, 0.16, 0.9, 0, true, 0.001, true);
-  for (let i = 0; i < 9 * n; i++)
-    nz(
-      "bandpass",
-      rnd(2600, 7200),
-      rnd(1800, 4000),
-      rnd(4, 12),
-      rnd(0.03, 0.09),
-      rnd(0.1, 0.3),
-      rnd(0.02, 0.4),
-      true,
-      0.001,
-    );
+  recording("glass",.77,.64);
+  thickGlass(osc,nz,1);
 }
 function drawCracks() {if(flair.reduce)return;
   impact.glass();

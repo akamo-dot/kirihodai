@@ -287,6 +287,7 @@
       m = DEF[id]?.mat,
       j = rnd(0.965, 1.035);
 
+    if(DEF[id]?.out==="glass"||id==="car"||id==="micro")thickGlass(osc,nz,q.cut ? .32 : .79);
     const v = side
       ? 0.51
       : m === "ceramic"
@@ -689,12 +690,20 @@
     );
     if (phase === "load")
       $("go").textContent =
-        "準備中　" + Math.floor((++loaded / 170) * 100) + "%";
+        "準備中　" + Math.min(99,Math.floor((++loaded / 201) * 100)) + "%";
     return im;
   };
   async function art() {
     const list = await jsonAsset("./city/objects.json?run=4");
     const tasks = [];
+    const nightProps=[
+      ["cask",1.28,"timber","wood"],["haycart",1.62,"timber","wood"],
+      ["parasol",1.34,"hoops","paper"],["paperLamp",1.26,"hoops","paper"],
+      ["micro",.94,"microIn","metal"],["oniLamp",1.74,"hoops","paper"],["wisp",.68,"wisp","paper"]
+    ];
+    for(const [key,height_m,inside,mat] of nightProps)
+      list.push({key,height_m,inside,mat,out:mat==="wood"?"saw":"paper",big:key==="haycart"?1:0,night:true});
+
     for (const [arr, n, prefix] of [[chips, 9, "chip"]])
       for (let j = 0; j < n; j++)
         tasks.push(async () => (arr[j] = await image(prefix + j)));
@@ -702,7 +711,7 @@
       tasks.push(async () => {
         const n = d.key,
           icon = n === "aid" ? "heart" : n === "lid" ? "guard" : null,
-          [tex, it, far] = icon
+          [tex, it, far] = d.night ? await Promise.all([image(n),image(d.inside)]).then(([a,b])=>[a,b,a]) : icon
             ? await (async () => {
                 const img = new Image();
                 img.src = "./city/" + icon + ".svg";
@@ -787,7 +796,7 @@
         key = "curb" + p.id + "_" + p.h;
       p.key = key;
       if (DEF[key]) continue;
-      const base = DEF[templates[index]],
+      const base = DEF[p.id===67?"paperLamp":p.id===68?"cask":templates[index]],
         w = p.w,
         h = p.h,
         c = document.createElement("canvas");
@@ -1297,7 +1306,7 @@
     passT = 0,
     near = 0,
     best1 = 0;
-  const ZONE = ["住宅街", "商店街", "工事中", "駅前"];
+  const ZONE = ["住宅街", "商店街", "工事中", "駅前", "妖怪街・宵の辻","妖怪街・傘小路","妖怪街・百鬼通り","妖怪街・鬼火横丁"];
   function onCut(q) {
     if (!over && !course.firing) {
       course.charge = Math.min(rules.frenzyCost, course.charge + 1);
@@ -1417,13 +1426,13 @@
     $("num").textContent = Math.floor(dist) + " m";
     $("place").textContent = ZONE[zone];
   }
-  const zoneAt = (d) => Math.min(3, Math.floor(d / 125));
+  const zoneAt = (d) => Math.min(7, Math.floor(d / 125));
 
   // Course balance. Distances in metres, times in seconds. Each schedule
   // entry is [activation, encounter station, targets with x and depth offsets].
   const rules = {
-    end: 500,
-    speeds: [7, 7, 10, 12, 14],
+    end: 1000,
+    speeds: [7, 7, 10, 12, 14, 14, 14, 14.5, 15, 15],
     ramp: 24,
 
     airArc: 0.42,
@@ -1449,7 +1458,7 @@
       [249, "lid", -1.05],
       [309, "aid", 1.18],
       [405, "lid", -1.12],
-      [441, "aid", 1.18],
+      [441, "aid", 1.18], [534,"lid",1.12],[633,"aid",-1.14],[716,"lid",-1.1],[802,"aid",1.12],[885,"lid",1.15],[946,"aid",-1.12],
     ],
     schedule: [
       [60, 77, "bike"],
@@ -1477,6 +1486,15 @@
       [430, 444, "mailbeast"],
       [450, 464, "mailbeast:-1.04 mailbeast:1.04"],
       [470, 498, "dispenser"],
+      [535,574,"cask"], [561,600,"haycart"],
+      [595,628,"parasol"],[619,652,"paperLamp"],[640,677,"cask:-.62 parasol:.85:3"],
+      [671,706,"paperLamp:-.8 paperLamp:.8:2"],[695,734,"haycart"],
+      [724,763,"micro"],[753,792,"parasol:-.83 cask:.8:3"],
+      [783,822,"cask:-.85 paperLamp:.82:2"],[811,850,"haycart"],
+      [840,879,"parasol:-.84 paperLamp:.83:2"],
+      [886,922,"oniLamp"],[924,960,"oniLamp:-.94 oniLamp:.94:2"],
+      [965,998,"oniLamp"]
+
     ],
   };
   const waves = rules.schedule
@@ -1507,8 +1525,8 @@
       ];
     })
     .sort((a, b) => a[0] - b[0]);
-  const airborne = new Set(["pants", "test", "flyer", "pot", "vase", "bucket"]);
-  const enemies = new Set(["fallpole", "mailbeast", "dispenser"]);
+  const airborne = new Set(["pants", "test", "flyer", "pot", "vase", "bucket","parasol","paperLamp"]);
+  const enemies = new Set(["fallpole", "mailbeast", "dispenser","oniLamp"]);
   const course = {};
   function newRun() {
     Object.assign(course, {
@@ -1538,7 +1556,7 @@
         enemy: enemies.has(n),
         air: airborne.has(n),
         age0: 0,
-        health: n === "dispenser" ? rules.vendingHealth : 1,
+        health: n === "dispenser" ? rules.vendingHealth : n==="oniLamp" ? (at===998?3:2) : 1,
         lastStrike: -10,
       });
       if (q.air) q.direction = next % 2 ? 1 : -1;
@@ -1620,7 +1638,7 @@
     panel(
       "result",
       m + " m",
-      m === 500 ? "街　走破" : "街　" + ZONE[zone],
+      m === rules.end ? "妖怪街　走破" : ZONE[zone],
       mine + "個を斬った　最大" + best1 + "連斬　最高" + best + "m",
       "もう一回ズバる",
     );
@@ -1769,7 +1787,7 @@
       // Ease into the centre before the close approach so perspective
       // magnification does not send the target sideways at the last moment.
       const drift = 1 - easeIn(u / 0.83);
-      q.X = q.direction * rules.airDrift * drift;
+      q.X = q.origin + q.direction * rules.airDrift * drift;
       q.y = -1.38 + d.h * 0.5 - rules.airArc * Math.sin(Math.PI * u) ** 2;
       q.r =
         q.direction *
@@ -1788,6 +1806,14 @@
       q.r = -a;
       q.X = 2.83 - 4 * Math.sin(a);
       q.y = 4 * (1 - Math.cos(a));
+    }
+    if(q.n==="oniLamp"){
+      q.X=q.origin*(1-.28*u);
+      q.y=-.46-.14*Math.sin(t*4+q.origin);
+      if(!q.fired && q.age0>=rules.signal){
+        shot(q,"wisp",q.origin*.18);q.fired=true;
+        nz("lowpass",780,110,1,.38,.56);
+      }
     }
     if (q.n === "mailbeast") {
       q.X = q.origin * (1 - 0.82 * easeIn(u));
@@ -1826,7 +1852,7 @@
       nz("bandpass", 720, 120, 0.6, 0.18, 0.61);
       return false;
     }
-    if (q.n === "dispenser" && t - q.lastStrike < rules.repeatHit) return false;
+    if (q.enemy && t - q.lastStrike < rules.repeatHit) return false;
     if (q.n === "dispenser") {
       for (let i = 0; i < rules.canCount; i++)
         fx.push({
@@ -2370,6 +2396,21 @@
     if (q.cut) return;
     const w = d.w,
       h = d.h;
+    if(q.n==="oniLamp" && q.health>0){
+      g.save();g.fillStyle="#131722";for(let i=0;i<q.health;i++){let x=(i-(q.health-1)/2)*.27;g.fillRect(x-.14,-h-.18,.28,.12);g.fillStyle="#ffbe4a";g.fillRect(x-.11,-h-.16,.22,.08);g.fillStyle="#131722"}g.restore()
+    }
+    if(q.n==="oniLamp"&&!q.fired){
+      const r=.1+.44*clamp(q.age0/rules.signal,0,1);
+      g.drawImage(TEX.wisp[0],-r,-h*.32-r,2*r,2*r);
+    }
+    if(q.n==="wisp"){
+      g.save();g.globalCompositeOperation="lighter";
+      for(let i=1;i<7;i++){
+        g.globalAlpha=.5-i*.065;
+        g.drawImage(q.tex,-w*.5+Math.sin(t*21+i)*.055,-h-i*.09,w,h);
+      }
+      g.restore();
+    }
     if (q.bonus) {
       g.save();
       g.lineWidth = 1.5 / k;
@@ -2466,14 +2507,15 @@
     g.restore();
   }
   function gate() {
-    if (dist < 489) return;
-    const z = Math.max(0.46, rules.end - dist),
+    const gateAt = dist < 500 ? 500 : rules.end;
+    if(dist<gateAt-11)return;
+    const z = Math.max(0.46, gateAt - dist),
       k = sc(z),
       p = toS(0, -1.5, z),
       r = 2.49 * k;
     g.save();
     g.translate(...p);
-    g.globalAlpha = easeIn((dist - 489) / 8);
+    g.globalAlpha = easeIn((dist - gateAt+11) / 8);
     const color = g.createRadialGradient(0, 0, r * 0.24, 0, 0, r);
     color.addColorStop(0, "#1c113e22");
     color.addColorStop(0.82, "#6730b298");
@@ -2716,9 +2758,9 @@
     }
     if (big) {
       const u = clamp((1.05 - Math.min(1.05, big.l % 1.5)) * 9, 0, 1),
-        z = Math.min(38, (W * 0.78) / Math.max(4, big.s.length));
+        z = Math.min(flair.extra?H*.045:38, (W * 0.78) / Math.max(4, big.s.length));
       g.save();
-      g.translate(CX, H * 0.24);
+      g.translate(CX, H * (flair.extra ? .145 : .24));
       g.rotate(-0.05);
       g.scale(1.5 - 0.5 * u, 1.5 - 0.5 * u);
       g.globalAlpha = clamp(big.l * 3, 0, 1);

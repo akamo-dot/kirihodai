@@ -11,6 +11,7 @@ const gear = (() => {
   const icons = new Map();
   function icon(id) {
     if (icons.has(id)) return icons.get(id);
+    if(["kitchen","katana","claw","carve","beam","wood"].includes(id)){const pic=forgedIcon(id,id==="katana"&&pathA.p?.gold);icons.set(id,pic);return pic}
     const c = mk(720, 240),
       b = c.getContext("2d");
     b.scale(2, 2);

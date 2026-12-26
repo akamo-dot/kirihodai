@@ -124,7 +124,8 @@ function arrivalSound(weight = 1) {
   nz("bandpass", 440 / k, 190 / k, 3, 0.19, 0.51, 0.038, false, 0.003);
   nz("bandpass", 1780, 830, 2, 0.055, 0.18, 0.039, false, 0.001);
 }
-function slash() {
+function slash(chain, material) {
+  if(material==="glass")thickGlass(osc,nz,.96);
   edgeSound(gear.id);
 }
 function click() {
@@ -259,7 +260,7 @@ async function loadRecordings() {
     }
   } catch {}
 }
-function recording(key) {
+function recording(key,rate=1,level=1) {
   const bank = samples.get(key);
   if (!ac || !bank?.clips.length) return false;
   const n = bank.clips.length;
@@ -270,7 +271,8 @@ function recording(key) {
   const src = ac.createBufferSource();
   src.buffer = bank.clips[i];
   bank.last = i;
-  src.connect(master);
+  src.playbackRate.value=rate;
+  const gain=ac.createGain();gain.gain.value=level;src.connect(gain);gain.connect(master);
   src.start();
   return true;
 }

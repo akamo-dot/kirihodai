@@ -7,7 +7,8 @@ function makeDesk(target, images, host) {
     spd = 0,
     rect;
   const { ready, chin, click, sizzle, loadSnd, beamOn, beamOff } = blades;
-  function cutSnd() {
+  function cutSnd(q) {
+    if(q.o.mat==="glass")thickGlass(osc,nz,.84);
     if(target.id==="pillow" || target.id==="pudding")return;
     if (sword === "beam") blades.hit(sword);
     else edgeSound(sword);
@@ -658,7 +659,7 @@ function makeDesk(target, images, host) {
       y1: Z[1] + uy * 40,
       t: 0,
     };
-    cutSnd();
+    cutSnd(q);
     if (sword === "beam") {
       sizzle(0.25, 0.25);
       puffs(A, Z, 3);
@@ -728,7 +729,7 @@ function makeDesk(target, images, host) {
     K.cuts.push({ q, l, A: on[0], Z: on[1] });
     count++;
     host.noteSwing?.(A, Z);
-    cutSnd();
+    cutSnd(q);
     feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
     $("read").textContent = K.cuts.length + "つ斬った";
   }
