@@ -543,16 +543,14 @@ function senEnd() {
           20 * clamp(1.1 - as / 9, 0, 1) * (0.3 + 0.7 * k),
         ])(clamp((20 - q.mm) / 16.5, 0, 1)).map(Math.round);
   q.total = Math.max(0, q.s[0] + q.s[1] + q.s[2] - q.fouls * 10);
-  const c = Math.cos(m),
-    d = Math.sin(m);
-  q.bits = chop(q.o, q.x, q.y, l, false)
-    .map((b) => {
-      b.k = (b.x - q.x - D / 2) * nx + (b.y - q.y - q.o.h / 2) * ny;
-      return b;
-    })
-    .sort((a, b) => a.k - b.k);
-  q.nx = nx;
-  q.ny = ny;
+  q.previous = bestCuts;
+  q.newBest = n > bestCuts;
+  if (q.newBest) {
+    bestCuts = n;
+    try {
+      localStorage.setItem(senRecordKey, n);
+    } catch {}
+  }
 }
 function trialMove(x, y) {
   const q = X;
@@ -766,18 +764,150 @@ function bar(k) {
   g.fillStyle = k < 0.25 ? "#ff3b3b" : "#ffd84d";
   g.fillRect(28, 124, w * clamp(k, 0, 1), 8);
 }
+// 盛りつけの量には、二度切りを除いた有効な線だけを使う。
+const senPlate = new Image(),
+  senRecordKey = "kirihodai-v1-sen-cuts";
+let bestCuts = 0;
+try {
+  bestCuts = Number(localStorage.getItem(senRecordKey)) || 0;
+} catch {}
+function preparePlate() {
+  if (!senPlate.src) senPlate.src = "./public/art/sen_plate.webp";
+}
+function serveCabbage(q) {
+  const n = q.lines.length,
+    u = clamp(q.t / 0.94, 0, 1),
+    progress = 1 - (1 - u) ** 2;
+  const cx = W / 2,
+    top = 205,
+    bottom = H - (vh < 510 ? 163 : 230) / S;
+  const radius = Math.min(W * 0.46, 204, Math.max(97, (bottom - top) / 1.59));
+  const portion = n
+    ? 0.14 + (0.86 * Math.log1p(n / 4)) / Math.log1p(140 / 4)
+    : 0;
+  const width = radius * 2,
+    pile = width * 0.89 * portion * Math.sqrt(progress);
+  const base = top + Math.max(0, bottom - top) * 0.54 + pile * 0.21;
+  const ready = senPlate.naturalWidth > 0;
+  const sprite = (start, h, x, y, w) =>
+    g.drawImage(
+      senPlate,
+      0,
+      (start / 1254) * senPlate.height,
+      senPlate.width,
+      (h / 1254) * senPlate.height,
+      x,
+      y,
+      w,
+      (w * h) / 1254,
+    );
+  g.save();
+  // 皿の縁と影
+  g.translate(cx, base + 16 * (1 - progress));
+  g.fillStyle = "#0008";
+  g.beginPath();
+  g.ellipse(0, width * 0.11, radius * 0.88, width * 0.056, 0, 0, Math.PI * 2);
+  g.fill();
+  if (ready) sprite(924, 330, -radius, -width * 0.114, width);
+  else {
+    g.beginPath();
+    g.ellipse(0, 0, radius, radius * 0.23, 0, 0, Math.PI * 2);
+    g.fillStyle = "#fff";
+    g.fill();
+  }
+  if (pile > 0) {
+    const shadow = g.createRadialGradient(0, 0, 0, 0, 0, pile * 0.61);
+    shadow.addColorStop(0, "#323500ad");
+    shadow.addColorStop(1, "#47401200");
+    g.save();
+    g.scale(1, 0.21);
+    g.fillStyle = shadow;
+    g.fillRect(-pile, -pile, 2 * pile, 2 * pile);
+    g.restore();
+    if (ready) {
+      // 小さな山も白い皿の上に広がるよう同じ素材を重ねる。
+      const offset = width * 0.105 * Math.sqrt(progress) * (1 - portion);
+      for (const sign of [-1, 1]) {
+        const w = pile * 0.72;
+        g.save();
+        g.scale(sign, 1);
+        sprite(0, 915, offset - w * 0.35, -w * 0.665, w);
+        g.restore();
+      }
+      sprite(0, 915, -pile / 2, -pile * 0.675, pile);
+    }
+    if (!calm && u < 1) {
+      g.lineCap = "round";
+      for (let i = 0; i < Math.min(110, n * 5); i++) {
+        const z = (u - ((i * 0.618) % 1) * 0.63) / 0.37;
+        if (z < 0 || z >= 1) continue;
+        const x = Math.sin(i * 13.73) * pile * 0.42;
+        const y = -pile * 0.54 + Math.abs(x) * 0.9 - 132 * (1 - z * z);
+        g.save();
+        g.translate(x, y);
+        g.rotate(i * 1.3 + z * 5);
+        g.strokeStyle = ["#ccdf79", "#f9ffd1", "#a4cb57", "#f7f4ad"][i % 4];
+        g.lineWidth = 1.3 + (i % 3) * 0.38;
+        g.beginPath();
+        g.moveTo(-11, 0);
+        g.bezierCurveTo(-4, -7, 2, 6, 11, 1);
+        g.stroke();
+        g.restore();
+      }
+    }
+  }
+  g.restore();
+  const count = Math.round(n * progress);
+  lab(count + "回", cx - 83, 109, "800 45px " + F2, "#fff5df", 6);
+  lab(q.total + "点", cx + 83, 109, "800 42px " + F2, "#ffd55d", 6);
+  lab(
+    (q.newBest ? "自己新記録　" : "自己ベスト ") +
+      Math.max(count, q.previous) +
+      "回",
+    cx,
+    143,
+    "700 17px " + F2,
+    q.newBest ? "#ffe094" : "#fff",
+    5,
+  );
+  lab(
+    "薄さ " +
+      q.s[0] +
+      "/40　均一 " +
+      q.s[1] +
+      "/40　まっすぐ " +
+      q.s[2] +
+      "/20",
+    cx,
+    170,
+    "700 13px " + F2,
+    "#fff",
+    4,
+  );
+  lab(
+    "平均 " +
+      q.mm.toFixed(1) +
+      "ミリ" +
+      (q.fouls ? "　重複 " + q.fouls + "回 −" + q.fouls * 10 + "点" : ""),
+    cx,
+    192,
+    "700 13px " + F2,
+    q.fouls ? "#ffb399" : "#f8efce",
+    4,
+  );
+}
 function drawTrial() {
   const q = X;
   if (mode === "sen") {
-    g.fillStyle = "#8a5c30";
-    g.beginPath();
-    g.roundRect(14, q.y + q.o.h * 0.16, W - 28, q.o.h * 0.92, 16);
-    g.fill();
-    g.fillStyle = "#b07c44";
-    g.beginPath();
-    g.roundRect(14, q.y + q.o.h * 0.13, W - 28, q.o.h * 0.92, 16);
-    g.fill();
     if (q.phase === "cut" || q.phase === "beat") {
+      g.fillStyle = "#8a5c30";
+      g.beginPath();
+      g.roundRect(14, q.y + q.o.h * 0.16, W - 28, q.o.h * 0.92, 16);
+      g.fill();
+      g.fillStyle = "#b07c44";
+      g.beginPath();
+      g.roundRect(14, q.y + q.o.h * 0.13, W - 28, q.o.h * 0.92, 16);
+      g.fill();
       g.drawImage(q.o.tex[0], q.x, q.y, q.o.w, q.o.h);
       if (q.holes) {
         g.save();
@@ -819,68 +949,10 @@ function drawTrial() {
           102,
           "20" + F1,
         );
-        lab(q.lines.length + "枚", W / 2, 104, "44" + F1);
+        lab(q.lines.length + "回", W / 2, 104, "44" + F1);
       }
     } else {
-      const u = out(clamp(q.t / 0.7, 0, 1)),
-        z = 1 - 0.3 * u,
-        n = q.bits.length,
-        G = Math.min(9, (W - 36 - q.o.w * 0.7) / Math.max(1, n - 1)) * u;
-      for (let i = 0; i < n; i++) {
-        const b = q.bits[i],
-          k = (i - (n - 1) / 2) * G;
-        g.save();
-        g.translate(
-          W / 2 + (b.x - W / 2) * z + q.nx * k,
-          H * 0.5 + (b.y - H * 0.5) * z + q.ny * k,
-        );
-        g.scale(z, z);
-        const s = b.spr;
-        g.drawImage(
-          s.c,
-          s.sx,
-          s.sy,
-          s.w,
-          s.h,
-          s.x0 - b.c[0],
-          s.y0 - b.c[1],
-          s.w / s.k,
-          s.h / s.k,
-        );
-        g.restore();
-      }
-      if (q.done) {
-        lab(
-          q.total + "点",
-          W / 2,
-          112,
-          "70" + F1,
-          q.place === 1 ? "#ffd84d" : "#fff",
-          10,
-        );
-        lab(
-          "平均 " + q.mm.toFixed(1) + "ミリ・" + (q.lines.length + 1) + "枚",
-          W / 2,
-          142,
-          "700 16px " + F2,
-        );
-        [
-          "薄さ " + q.s[0] + "/40",
-          "均一 " + q.s[1] + "/40",
-          "まっすぐ " + q.s[2] + "/20",
-        ].forEach((a, i) =>
-          lab(a, W / 2 + (i - 1) * 112, 170, "700 14px " + F2, "#fff", 5),
-        );
-        if (q.fouls)
-          lab(
-            "二度切り " + q.fouls + "回 −" + q.fouls * 10,
-            W / 2,
-            192,
-            "700 14px " + F2,
-            "#ff8a8a",
-            5,
-          );
-      }
+      serveCabbage(q);
     }
     return;
   }

@@ -400,3 +400,33 @@
   color: #ffdc6d;
   border-color: #ff7760;
 }
+
+#menu #homeMaster {
+  position: fixed;
+  z-index: 2;
+  right: calc(var(--r) + 8px);
+  bottom: calc(var(--b) + 5px);
+  height: 40px;
+  padding: 0 11px;
+  background: #101016eb;
+  color: #efdfc7;
+  border: 1px solid #9c8568;
+  border-radius: 9px;
+  font: 700 12px/1 sans-serif;
+  letter-spacing: 0.03em;
+}
+#menu #homeMaster[aria-pressed="true"] {
+  background: #ffdc8a;
+  color: #241709;
+  border-color: #ffeabc;
+}
+#menu #homeMaster[aria-pressed="true"]::before {
+  content: "✓ ";
+  font-size: 15px;
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  #menu #homeMaster {
+    height: 33px;
+    font-size: 11px;
+  }
+}

@@ -75,6 +75,7 @@ async function launch(k) {
   audio();
   blades.loadSnd();
   drawSnd();
+  if (k === "sen") preparePlate();
   const needed = {
     hard: ["bomb"],
     setsuna: ["maki"],
@@ -141,7 +142,7 @@ $("install").onclick = () => {
     android ? "メニューを開く" : "Safariの「共有」をタップ",
     android
       ? "「ホーム画面に追加」を選択"
-      : "「ホーム画面に追加」で「ウェブアプリとして開く」をオンにして追加",
+      : "「ホーム画面に追加」を選び、名前を「ズババン」にして追加",
   ].forEach((v, i) => {
     const p = document.createElement("p");
     p.append($(i ? "install" : "share").firstElementChild.cloneNode(true), v);

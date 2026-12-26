@@ -25,6 +25,7 @@ try {
 const placeOf = (m, v) =>
   ranks[m].filter((q) => (asc(m) ? q.v <= v : q.v >= v)).length + 1;
 const playerKey = "kirihodai-v1-players";
+const isGuest = (n) => !n || n === "名無し" || n === "プレイヤー";
 let players = [];
 try {
   const names = JSON.parse(localStorage.getItem(playerKey));
@@ -39,7 +40,7 @@ players = [
         .flat()
         .map((q) => q.n),
     ]
-      .filter((n) => typeof n === "string" && n.trim())
+      .filter((n) => typeof n === "string" && !isGuest(n.trim()))
       .map((n) => n.trim().slice(0, 8)),
   ),
 ];
@@ -88,8 +89,12 @@ function showRank(m, me) {
     if (q === me) li.className = "me";
     for (const [t, x] of [
       ["b", i + 1 + "位"],
-      ["span", q.n],
-      ["em", fmt(m, q.v)],
+      ["span", isGuest(q.n) ? "プレイヤー" : q.n],
+      [
+        "em",
+        (m === "sen" && Number.isInteger(q.cuts) ? q.cuts + "回　" : "") +
+          fmt(m, q.v),
+      ],
     ]) {
       const e = document.createElement(t);
       e.textContent = x;
@@ -100,17 +105,18 @@ function showRank(m, me) {
 }
 $("entry").addEventListener("submit", (e) => {
   e.preventDefault();
-  saveRank($("name").value.trim().slice(0, 8) || "名無し");
+  saveRank($("name").value.trim().slice(0, 8) || "プレイヤー");
 });
 function saveRank(n) {
   if (!pend) return;
-  players = [n, ...players.filter((name) => name !== n)];
+  if (!isGuest(n)) players = [n, ...players.filter((name) => name !== n)];
   const q = { n, v: pend.v },
     l = ranks[pend.m];
+  if (pend.m === "sen") q.cuts = X.lines.length;
   l.splice(placeOf(pend.m, pend.v) - 1, 0, q);
   l.length = Math.min(10, l.length);
   try {
-    localStorage.setItem("kirihodai-v1-name", n);
+    if (!isGuest(n)) localStorage.setItem("kirihodai-v1-name", n);
     localStorage.setItem("kirihodai-v1-rank", JSON.stringify(ranks));
     localStorage.setItem(playerKey, JSON.stringify(players));
   } catch {}

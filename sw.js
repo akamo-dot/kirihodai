@@ -1,5 +1,5 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "21";
+  version = prefix + "22";
 const files =
   "./ index.html special.js brand.js brand.css gear.js gear.css impact.js public/art/plume.webp core.js dojo.css matter.js cylinder.js practice.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
     " ",
@@ -42,6 +42,7 @@ const gallery = [
   "public/art/burger_big_out.webp",
   "public/art/burger_in.webp",
   "public/art/burger_out.webp",
+  "public/art/sen_plate.webp",
   "public/art/cabbage_in.webp",
   "public/art/cabbage_out.webp",
   "public/art/cake_big_in.webp",
@@ -202,6 +203,7 @@ self.addEventListener("install", (e) =>
       for (const f of Object.values(audio).flat())
         if (/^[a-zA-Z0-9_-]+[.](wav|mp3|m4a)$/i.test(f))
           await c.add("public/audio/" + f).catch(() => {});
+      await self.skipWaiting();
     }),
   ),
 );

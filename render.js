@@ -1,6 +1,12 @@
 "use strict";
 /* ---------- 描く ---------- */
 function katana() {
+  if (state === "menu") {
+    const space = vw - 132,
+      w = Math.min(space - 16, 260, vh * 0.31);
+    g.drawImage(gear.icon(gear.id), (space - w) / 2, vh - 29 - w / 6, w, w / 3);
+    return;
+  }
   if (gear.id !== "katana") {
     if (mode === "sen") return;
     const w = Math.min(vw * 0.78, 260, vh * 0.31);

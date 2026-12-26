@@ -16,7 +16,11 @@
       "out": "art/tai_out.webp",
       "in": "art/tai_in.webp",
       "bigOut": "art/tai_big_out.webp",
-      "bigIn": "art/tai_big_in.webp"
+      "bigIn": "art/tai_big_in.webp",
+      "sourceSize": [
+        1698,
+        926
+      ]
     },
     {
       "id": "daikon",
@@ -31,7 +35,11 @@
         "#dff0d2"
       ],
       "out": "art/daikon_out.webp",
-      "in": "art/daikon_in.webp"
+      "in": "art/daikon_in.webp",
+      "sourceSize": [
+        280,
+        595
+      ]
     },
     {
       "id": "bread",
@@ -46,7 +54,11 @@
         "#d9984a"
       ],
       "out": "art/bread_out.webp",
-      "in": "art/bread_in.webp"
+      "in": "art/bread_in.webp",
+      "sourceSize": [
+        587,
+        502
+      ]
     },
     {
       "id": "cake",
@@ -63,7 +75,11 @@
       "out": "art/cake_out.webp",
       "in": "art/cake_in.webp",
       "bigOut": "art/cake_big_out.webp",
-      "bigIn": "art/cake_big_in.webp"
+      "bigIn": "art/cake_big_in.webp",
+      "sourceSize": [
+        1670,
+        880
+      ]
     },
     {
       "id": "futomaki",
@@ -80,7 +96,11 @@
       "out": "art/futomaki_out.webp",
       "in": "art/futomaki_in.webp",
       "bigOut": "art/futomaki_big_out.webp",
-      "bigIn": "art/futomaki_big_in.webp"
+      "bigIn": "art/futomaki_big_in.webp",
+      "sourceSize": [
+        1758,
+        848
+      ]
     },
     {
       "id": "pumpkin",
@@ -97,7 +117,11 @@
       "out": "art/pumpkin_out.webp",
       "in": "art/pumpkin_in.webp",
       "bigOut": "art/pumpkin_big_out.webp",
-      "bigIn": "art/pumpkin_big_in.webp"
+      "bigIn": "art/pumpkin_big_in.webp",
+      "sourceSize": [
+        1291,
+        1205
+      ]
     },
     {
       "id": "pine",
@@ -112,7 +136,11 @@
         "#c98a1f"
       ],
       "out": "art/pine_out.webp",
-      "in": "art/pine_in.webp"
+      "in": "art/pine_in.webp",
+      "sourceSize": [
+        434,
+        596
+      ]
     },
     {
       "id": "egg",
@@ -127,7 +155,11 @@
         "#ffb21a"
       ],
       "out": "art/egg_out.webp",
-      "in": "art/egg_in.webp"
+      "in": "art/egg_in.webp",
+      "sourceSize": [
+        438,
+        566
+      ]
     },
     {
       "id": "burger",
@@ -144,7 +176,11 @@
       "out": "art/burger_out.webp",
       "in": "art/burger_in.webp",
       "bigOut": "art/burger_big_out.webp",
-      "bigIn": "art/burger_big_in.webp"
+      "bigIn": "art/burger_big_in.webp",
+      "sourceSize": [
+        1296,
+        1190
+      ]
     },
     {
       "id": "baum",
@@ -159,7 +195,11 @@
         "#b9782f"
       ],
       "out": "art/baum_out.webp",
-      "in": "art/baum_in.webp"
+      "in": "art/baum_in.webp",
+      "sourceSize": [
+        497,
+        592
+      ]
     },
     {
       "id": "onion",
@@ -174,7 +214,11 @@
         "#c98a3a"
       ],
       "out": "art/onion_out.webp",
-      "in": "art/onion_in.webp"
+      "in": "art/onion_in.webp",
+      "sourceSize": [
+        512,
+        608
+      ]
     },
     {
       "id": "dragon",
@@ -189,7 +233,11 @@
         "#ffffff"
       ],
       "out": "art/dragon_out.webp",
-      "in": "art/dragon_in.webp"
+      "in": "art/dragon_in.webp",
+      "sourceSize": [
+        523,
+        611
+      ]
     },
     {
       "id": "daruma",
@@ -206,7 +254,11 @@
       "out": "art/daruma_out.webp",
       "in": "art/daruma_in.webp",
       "bigOut": "art/daruma_big_out.webp",
-      "bigIn": "art/daruma_big_in.webp"
+      "bigIn": "art/daruma_big_in.webp",
+      "sourceSize": [
+        1298,
+        1212
+      ]
     },
     {
       "id": "neko",
@@ -223,7 +275,11 @@
       "out": "art/neko_out.webp",
       "in": "art/neko_in.webp",
       "bigOut": "art/neko_big_out.webp",
-      "bigIn": "art/neko_big_in.webp"
+      "bigIn": "art/neko_big_in.webp",
+      "sourceSize": [
+        954,
+        1276
+      ]
     },
     {
       "id": "daifuku",
@@ -238,7 +294,11 @@
         "#ff4b5c"
       ],
       "out": "art/daifuku_out.webp",
-      "in": "art/daifuku_in.webp"
+      "in": "art/daifuku_in.webp",
+      "sourceSize": [
+        615,
+        521
+      ]
     },
     {
       "id": "maki",
@@ -295,7 +355,11 @@
         "#d8322f"
       ],
       "out": "art/kokeshi_out.webp",
-      "in": "art/kokeshi_in.webp"
+      "in": "art/kokeshi_in.webp",
+      "sourceSize": [
+        237,
+        603
+      ]
     },
     {
       "id": "liberty",
@@ -312,7 +376,11 @@
       "out": "art/liberty_out.webp",
       "in": "art/liberty_in.webp",
       "bigOut": "art/liberty_big_out.webp",
-      "bigIn": "art/liberty_big_in.webp"
+      "bigIn": "art/liberty_big_in.webp",
+      "sourceSize": [
+        905,
+        1738
+      ]
     },
     {
       "id": "pagoda",
@@ -329,7 +397,11 @@
       "out": "art/pagoda_out.webp",
       "in": "art/pagoda_in.webp",
       "bigOut": "art/pagoda_big_out.webp",
-      "bigIn": "art/pagoda_big_in.webp"
+      "bigIn": "art/pagoda_big_in.webp",
+      "sourceSize": [
+        1043,
+        1260
+      ]
     },
     {
       "id": "pisa",
@@ -346,7 +418,11 @@
       "out": "art/pisa_out.webp",
       "in": "art/pisa_in.webp",
       "bigOut": "art/pisa_big_out.webp",
-      "bigIn": "art/pisa_big_in.webp"
+      "bigIn": "art/pisa_big_in.webp",
+      "sourceSize": [
+        610,
+        1208
+      ]
     },
     {
       "id": "snowman",
@@ -361,7 +437,11 @@
         "#bfe4ff"
       ],
       "out": "art/snowman_out.webp",
-      "in": "art/snowman_in.webp"
+      "in": "art/snowman_in.webp",
+      "sourceSize": [
+        594,
+        594
+      ]
     },
     {
       "id": "earth",
@@ -378,7 +458,11 @@
       "out": "art/earth_out.webp",
       "in": "art/earth_in.webp",
       "bigOut": "art/earth_big_out.webp",
-      "bigIn": "art/earth_big_in.webp"
+      "bigIn": "art/earth_big_in.webp",
+      "sourceSize": [
+        1174,
+        1186
+      ]
     },
     {
       "id": "clock",
@@ -393,7 +477,11 @@
         "#b9c4d1"
       ],
       "out": "art/clock_out.webp",
-      "in": "art/clock_in.webp"
+      "in": "art/clock_in.webp",
+      "sourceSize": [
+        420,
+        604
+      ]
     },
     {
       "id": "fridge",
@@ -410,7 +498,11 @@
       "out": "art/fridge_out.webp",
       "in": "art/fridge_in.webp",
       "bigOut": "art/fridge_big_out.webp",
-      "bigIn": "art/fridge_big_in.webp"
+      "bigIn": "art/fridge_big_in.webp",
+      "sourceSize": [
+        866,
+        1226
+      ]
     },
     {
       "id": "camera",
@@ -425,7 +517,11 @@
         "#8fd0ff"
       ],
       "out": "art/camera_out.webp",
-      "in": "art/camera_in.webp"
+      "in": "art/camera_in.webp",
+      "sourceSize": [
+        601,
+        383
+      ]
     },
     {
       "id": "golf",
@@ -440,7 +536,11 @@
         "#ffcf3a"
       ],
       "out": "art/golf_out.webp",
-      "in": "art/golf_in.webp"
+      "in": "art/golf_in.webp",
+      "sourceSize": [
+        566,
+        581
+      ]
     },
     {
       "id": "log",
@@ -476,7 +576,11 @@
       "out": "art/train_out.webp",
       "in": "art/train_in.webp",
       "bigOut": "art/train_big_out.webp",
-      "bigIn": "art/train_big_in.webp"
+      "bigIn": "art/train_big_in.webp",
+      "sourceSize": [
+        2146,
+        621
+      ]
     },
     {
       "id": "guitar",
@@ -491,7 +595,11 @@
         "#5a3318"
       ],
       "out": "art/guitar_out.webp",
-      "in": "art/guitar_in.webp"
+      "in": "art/guitar_in.webp",
+      "sourceSize": [
+        296,
+        613
+      ]
     },
     {
       "id": "apple",
@@ -508,7 +616,11 @@
       "out": "art/apple_out.webp",
       "in": "art/apple_in.webp",
       "bigOut": "art/apple_big_out.webp",
-      "bigIn": "art/apple_big_in.webp"
+      "bigIn": "art/apple_big_in.webp",
+      "sourceSize": [
+        1187,
+        1196
+      ]
     },
     {
       "id": "melon",
@@ -525,7 +637,11 @@
       "out": "art/melon_out.webp",
       "in": "art/melon_in.webp",
       "bigOut": "art/melon_big_out.webp",
-      "bigIn": "art/melon_big_in.webp"
+      "bigIn": "art/melon_big_in.webp",
+      "sourceSize": [
+        1236,
+        1229
+      ]
     },
     {
       "id": "tv",
@@ -542,7 +658,11 @@
       "out": "art/tv_out.webp",
       "in": "art/tv_in.webp",
       "bigOut": "art/tv_big_out.webp",
-      "bigIn": "art/tv_big_in.webp"
+      "bigIn": "art/tv_big_in.webp",
+      "sourceSize": [
+        1294,
+        1196
+      ]
     },
     {
       "id": "rock",
@@ -559,7 +679,11 @@
       "out": "art/rock_out.webp",
       "in": "art/rock_in.webp",
       "bigOut": "art/rock_big_out.webp",
-      "bigIn": "art/rock_big_in.webp"
+      "bigIn": "art/rock_big_in.webp",
+      "sourceSize": [
+        1213,
+        1199
+      ]
     },
     {
       "id": "alien",
@@ -576,7 +700,11 @@
       "out": "art/alien_out.webp",
       "in": "art/alien_in.webp",
       "bigOut": "art/alien_big_out.webp",
-      "bigIn": "art/alien_big_in.webp"
+      "bigIn": "art/alien_big_in.webp",
+      "sourceSize": [
+        1190,
+        1197
+      ]
     },
     {
       "id": "tank",
@@ -591,7 +719,11 @@
       ],
       "giant": false,
       "out": "art/tank_out.webp",
-      "in": "art/tank_in.webp"
+      "in": "art/tank_in.webp",
+      "sourceSize": [
+        994,
+        1200
+      ]
     },
     {
       "id": "cabbage",
@@ -606,7 +738,11 @@
       ],
       "giant": false,
       "out": "art/cabbage_out.webp",
-      "in": "art/cabbage_in.webp"
+      "in": "art/cabbage_in.webp",
+      "sourceSize": [
+        555,
+        571
+      ]
     },
     {
       "id": "doll",
@@ -621,7 +757,11 @@
       ],
       "giant": false,
       "out": "art/doll_out.webp",
-      "in": "art/doll_in.webp"
+      "in": "art/doll_in.webp",
+      "sourceSize": [
+        402,
+        608
+      ]
     },
     {
       "id": "bomb",
@@ -636,7 +776,11 @@
       ],
       "giant": false,
       "out": "art/bomb_out.webp",
-      "in": "art/bomb_out.webp"
+      "in": "art/bomb_out.webp",
+      "sourceSize": [
+        476,
+        609
+      ]
     },
     {
       "id": "bldg",
@@ -653,7 +797,11 @@
       "out": "art/bldg_out.webp",
       "in": "art/bldg_in.webp",
       "bigOut": "art/bldg_big_out.webp",
-      "bigIn": "art/bldg_big_in.webp"
+      "bigIn": "art/bldg_big_in.webp",
+      "sourceSize": [
+        264,
+        606
+      ]
     },
     {
       "id": "bldg2",
@@ -668,7 +816,11 @@
       ],
       "giant": false,
       "out": "art/bldg2_out.webp",
-      "in": "art/bldg2_in.webp"
+      "in": "art/bldg2_in.webp",
+      "sourceSize": [
+        264,
+        606
+      ]
     },
     {
       "id": "bldg3",
@@ -683,7 +835,11 @@
       ],
       "giant": false,
       "out": "art/bldg3_out.webp",
-      "in": "art/bldg3_in.webp"
+      "in": "art/bldg3_in.webp",
+      "sourceSize": [
+        264,
+        606
+      ]
     },
     {
       "id": "bldg4",
@@ -698,7 +854,11 @@
       ],
       "giant": false,
       "out": "art/bldg4_out.webp",
-      "in": "art/bldg4_in.webp"
+      "in": "art/bldg4_in.webp",
+      "sourceSize": [
+        264,
+        606
+      ]
     }
   ]
 }

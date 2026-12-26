@@ -46,8 +46,8 @@
       content="https://akamo-dot.github.io/kirihodai/preview.png?v=20"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="manifest" href="./app.webmanifest" />
-    <link rel="apple-touch-icon" href="./180.png" />
+    <link rel="manifest" href="./app.webmanifest?v=22" />
+    <link rel="apple-touch-icon" href="./180.png?v=22" />
     <link rel="icon" href="./192.png" />
     <link rel="apple-touch-startup-image" href="./launch.png" />
     <link rel="stylesheet" href="./base.css" />
@@ -95,6 +95,9 @@
           >ホーム画面に置く
         </button>
       </nav>
+      <button id="homeMaster" type="button" aria-pressed="false" disabled>
+        マスターモード
+      </button>
     </main>
     <section id="practice" hidden>
       <div id="picker">
@@ -127,7 +130,7 @@
         <input
           id="name"
           maxlength="8"
-          placeholder="新しい名前"
+          placeholder="空欄はプレイヤー"
           enterkeyhint="done"
         /><button>のせる</button>
       </div>

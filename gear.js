@@ -297,28 +297,38 @@ const gear = (() => {
     $("gearClose").onclick = () => $("armory").close();
     $("buyClose").onclick = () => $("purchase").close();
     if (!dev) $("masterSwitch").remove();
-    if (dev) {
-      const setMaster = (enabled) => {
-        unlocked = enabled;
-        $("masterSwitch").textContent = "マスター " + (unlocked ? "入" : "切");
-        $("masterSwitch").setAttribute("aria-pressed", unlocked);
-        if (!available(equipped)) use(list[0]);
-        $("tune").open = false;
-        $("tune").querySelector("summary").textContent = unlocked
-          ? "調整・全解除"
-          : "調整";
-      };
-      try {
-        setMaster(sessionStorage.getItem("kirihodai.master") === "on");
-      } catch {}
-      $("masterSwitch").onclick = () => {
+    const switches = dev
+      ? [$("homeMaster"), $("masterSwitch")]
+      : [$("homeMaster")];
+    const setMaster = (enabled) => {
+      unlocked = enabled;
+      for (const button of switches) {
+        button.setAttribute("aria-pressed", String(unlocked));
+        button.textContent =
+          button.id === "homeMaster"
+            ? unlocked
+              ? "マスター 入"
+              : "マスターモード"
+            : "マスター " + (unlocked ? "入" : "切");
+        button.disabled = false;
+      }
+      if (!available(equipped)) use(list[0]);
+      $("tune").open = false;
+      $("tune").querySelector("summary").textContent = unlocked
+        ? "調整・全解除"
+        : "調整";
+    };
+    try {
+      setMaster(sessionStorage.getItem("kirihodai.master") === "on");
+    } catch {}
+    for (const button of switches)
+      button.onclick = () => {
         setMaster(!unlocked);
         try {
           sessionStorage.setItem("kirihodai.master", unlocked ? "on" : "off");
         } catch {}
         matGame.refresh();
       };
-    }
   }
   return {
     init,

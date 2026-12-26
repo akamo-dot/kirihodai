@@ -94,8 +94,14 @@ async function decodePhoto(item) {
     return;
   }
   const tex = await Promise.all([item.out, item.in].map(readPhoto));
-  const w = item.w,
-    h = item.h,
+  // 表の寸法は上限。見た目と当たり判定は同じ原画から等倍率で縮小する。
+  const [iw, ih] = item.sourceSize ?? [
+      tex[0].naturalWidth,
+      tex[0].naturalHeight,
+    ],
+    scale = Math.min(item.w / iw, item.h / ih),
+    w = Math.round(iw * scale),
+    h = Math.round(ih * scale),
     ctx = mk(w, h).getContext("2d");
   ctx.drawImage(tex[0], 0, 0, w, h);
   const rgba = ctx.getImageData(0, 0, w, h).data;
@@ -134,8 +140,8 @@ async function decodePhoto(item) {
   }
   const hull = chain(points).concat(chain(points.reverse()));
   HULL[item.id] = (W, H) => hull.map(([x, y]) => [(x * W) / w, (y * H) / h]);
-  KIND[item.id] = [w, h, 0, item.juice];
-  photos.set(item.id, { ...item, tex, mask, rows });
+  KIND[item.id] = [iw * scale, ih * scale, 0, item.juice];
+  photos.set(item.id, { ...item, w, h, tex, mask, rows });
 }
 async function warmCatalog() {
   for (const id of [
