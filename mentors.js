@@ -1,30 +1,63 @@
 "use strict";
 const mentors=(()=>{
  const panel=$("coach"),scene=$("honor"),pic=panel.querySelector("img"),line=panel.querySelector("span");
- let data,hideTimer,serial=0,start,prev="",current,visits=0;
+ const root="./public/art/masters/";
+ let data=[],hideTimer,switchTimer,serial=0,start,prev="",current,visits=0,rank,late=0;
  const teacher=()=>data.find(o=>o.id===pathA.p.teacher);
- const stage=()=>pathA.p.gold?6:pathA.p.mastered?5:Math.min(3,Math.floor((pathA.p.level-1)/2));
- const src=(m,i)=>"./public/art/"+m.art[i]+".webp";
- const english=()=>document.documentElement.lang==="en";
- function hide(){panel.hidden=true;clearTimeout(hideTimer)}
- function show(event,text){
+ const stage=()=>pathA.p.gold?7:pathA.p.mastered?6:Math.min(4,Math.ceil(pathA.p.level/2));
+ const src=(m,f,body=false)=>root+m.art[f]+(body?"-body":"")+".webp";
+ const en=()=>document.documentElement.lang==="en";
+ const words=o=>en()?o.en:o.ja;
+ const busy=()=>pathA.freeze||!!matGame.scene?.locked||(!matGame.active&&(inp.on||state==="giant"));
+ const warm=url=>{const i=new Image();i.src=url;return i.decode().catch(()=>{})};
+ function hide(){panel.hidden=true;start=null;clearTimeout(hideTimer);clearTimeout(switchTimer)}
+ function paint(node,m,o,full=false){
+   const img=node.querySelector("img"),url=src(m,o.face,full&&m.body.includes(o.face));
+   node.dataset.face=o.face;
+   node.querySelectorAll(".inkFX").forEach(e=>e.remove());
+   img.src=url;node.style.setProperty("--portrait","url("+url+")");
+   const label=node.querySelector("span,strong");
+   label.textContent=words(o);
+   if(node===panel){
+     prev=label.textContent;
+     label.style.setProperty("--letters",Math.max(12,prev.length));
+   }
+   for(const fx of m.effects[o.face]||[]){
+     const layer=document.createElement("b");
+     layer.className="inkFX "+fx;layer.style.backgroundImage="url("+root+"fx-"+fx+".webp)";node.append(layer)
+   }
+   if(!calm)img.animate([{transform:"scale(1.18)"},{transform:"scale(1)"}],{duration:120,easing:"ease-out"})
+ }
+ function show(event,n=0,r=stage()){
    hide();const m=teacher();if(!m||!scene.hidden)return;
-   let i=stage();if(i>=5&&Math.random()<.1){i=0;text="まだまだ！"}
-   const lines=m[english()?"en":"ja"][i];
-   const messages={sword:"折りおったか。……持っていけ。",ken:"斬ってから、納めよ。",stop:m.stop};
-   line.textContent=text||messages[event]||any(lines.filter(l=>l!==prev))||lines[0];
-   prev=line.textContent;pic.src=src(m,i);current=m;
-   panel.className="";panel.style.setProperty("--portrait","url("+pic.src+")");
-   panel.hidden=false;hideTimer=setTimeout(hide,1500);
-   if(i<2)nz("lowpass",580,60,1,.23,.8);else osc("sine",150+i*34,270+i*68,.29,.18)
+   if(busy()){
+     if(["sword","ken","up","stop"].includes(event))
+       switchTimer=setTimeout(()=>show(event,n,r),90);
+     return
+   }
+   const list=m.stages[r-1].lines;
+   let o=m.events[event];
+   if(event==="daily"&&r!==1)o=null;
+   if(event==="preview")o=list.find(a=>a.face===m.stages[r-1].portrait);
+   if(r>=6&&event!=="preview"&&event!=="one"&&++late%10===0)o=m.events.serious;
+   if(!o||words(o)===prev&&event!=="preview"&&event!=="one"&&event!=="serious")o=any(list.filter(a=>words(a)!==prev))||list[0];
+   current=m;rank=r;panel.className="";
+   const enter=()=>{if(busy())return hide();paint(panel,m,o,true);panel.hidden=false};
+   if(n>=20){
+     warm(src(m,o.face,m.body.includes(o.face)));
+     paint(panel,m,m.events.many);panel.hidden=false;switchTimer=setTimeout(enter,400)
+   }else enter();
+   hideTimer=setTimeout(hide,1500);
+   if(r===1)nz("lowpass",580,60,1,.23,.8);else osc("sine",150+r*34,270+r*68,.29,.18)
  }
  panel.onpointerdown=e=>{e.preventDefault();start=[e.clientX,e.clientY];panel.setPointerCapture(e.pointerId)};
+ panel.onpointercancel=hide;
  panel.onpointerup=e=>{
    if(!start||hyp(e.clientX-start[0],e.clientY-start[1])<12)return hide();
-   clearTimeout(hideTimer);
+   clearTimeout(hideTimer);clearTimeout(switchTimer);start=null;
    if(current.reaction==="catch"){
-     const blade=gear.icon("katana");panel.style.setProperty("--guard","url("+blade.toDataURL()+")");
-     panel.className="blocked";line.textContent=current.responses[stage()<2?0:stage()<5?1:2];nz("bandpass",1900,430,1,.11,.93)
+     paint(panel,current,current.catchByStage.find(a=>a.stages.includes(rank)),true);
+     panel.className="blocked";nz("bandpass",1900,430,1,.11,.93)
    }else {panel.className="sliced";edgeSound("katana")}
    hideTimer=setTimeout(hide,1050)
  };
@@ -38,52 +71,75 @@ const mentors=(()=>{
      chip.animate([{transform:"translate("+dx*.22+"vw,"+dy*.21+"vh)"},{transform:"translate("+dx+"vw,"+dy+"vh) rotate("+i*63+"deg)",opacity:0}],{duration:750+i*20,easing:"ease-out",fill:"both"}).onfinish=()=>chip.remove();
    }
  }
- function ceremony(){
+ function ceremony(n=0){
    $("feelDialog").close();hide();
-   if(!teacher())return;
-   const m=teacher()||data[0],id=++serial,img=scene.querySelector("img"),words=scene.querySelector("strong");
-   scene.hidden=false;img.src=src(m,3);words.textContent="免許……";$("wetStraw").className="";
-   if(!calm)img.animate([{transform:"translateX(-2px)"},{transform:"translateX(2px)"}],{duration:70,iterations:14});
-   const after=(ms,fn)=>setTimeout(()=>{if(serial===id)fn()},ms);
-   after(1000,()=>{burst();img.src=src(m,4);words.textContent="皆伝じゃあああ！";nz("lowpass",1700,100,1,.4,.88);if(!calm)img.animate([{transform:"scale(1.55)"},{transform:"scale(1)"}],{duration:450})});
-   after(3500,()=>{$("wetStraw").className="wet";words.textContent="……濡れて、斬り頃じゃ。";nz("highpass",2400,5400,1,.18,.18)});
-   function close(){scene.hidden=true;serial++}
+   const m=teacher();if(!m)return;
+   if(busy()){setTimeout(()=>ceremony(n),100);return}
+   const id=++serial,img=scene.querySelector("img"),wet=$("wetStraw"),delay=n>=20?400:0;
+   scene.hidden=false;scene.className="";wet.hidden=m.reaction==="split";wet.className="";
+   const after=(ms,fn)=>setTimeout(()=>{if(serial===id)fn()},ms+delay);
+   warm(src(m,"cry"));warm(root+"fx-tears.webp");
+   if(delay)paint(scene,m,m.events.many);
+   after(0,()=>{
+     paint(scene,m,m.events.tremble);
+     if(!calm)img.animate([{transform:"translateX(-2px)"},{transform:"translateX(2px)"}],{duration:70,iterations:14})
+   });
+   after(1000,()=>{burst();paint(scene,m,m.stages[4].lines[0]);nz("lowpass",1700,100,1,.4,.88)});
+   after(3500,()=>{wet.className="wet";scene.className="soaked";scene.querySelector("strong").textContent=words(m.events.wet);nz("highpass",2400,5400,1,.18,.18)});
+   function close(){scene.hidden=true;serial++;delete scene.dataset.start}
    scene.onclick=close;
-   scene.onpointerdown=e=>{if(e.target===$("wetStraw"))scene.dataset.start=e.clientX};
+   function split(e){
+     e.stopPropagation();
+     if(wet.hidden)scene.className="sliced";else wet.className="split";
+     edgeSound("katana");setTimeout(()=>{if(serial===id)close()},540)
+   }
+   const target=wet.hidden?img:wet;
+   img.onclick=null;wet.onclick=null;target.onclick=split;
+   scene.onpointerdown=e=>{if(e.target===target)scene.dataset.start=e.clientX};
    scene.onpointermove=e=>{
      if(scene.dataset.start&&Math.abs(e.clientX-Number(scene.dataset.start))>16){
-       delete scene.dataset.start;
-       $("wetStraw").click();
+       delete scene.dataset.start;target.click()
      }
    };
    scene.onpointerup=()=>delete scene.dataset.start;
-   $("wetStraw").onclick=e=>{e.stopPropagation();$("wetStraw").className="split";edgeSound("katana");after(540,close)};
-   img.onclick=e=>{if(m.reaction==="split"){e.stopPropagation();img.style.transform="rotate(18deg)";$("wetStraw").click()}};
-   img.style.transform="";
-   after(7600,close)
+   after(7500,close)
  }
  async function init(){
    data=(await (await fetch("./masters.json")).json()).teachers;
+   const m=teacher();
+   if(m) setTimeout(async()=>{
+     const faces=["shock","catch","brow","hold","praise","fist","tremble","cry","dreamy","catch_dreamy","ecstasy","rice"];
+     for(const f of faces){
+       if(m!==teacher()||navigator.connection?.saveData)return;
+       if(!m.art[f])continue;
+       while(busy()||document.hidden)await new Promise(resolve=>setTimeout(resolve,650));
+       await warm(src(m,f,m.body.includes(f)));
+       await new Promise(resolve=>setTimeout(resolve,400))
+     }
+   },3000);
+   if(m)for(const face of ["stern","shout","bored"])if(m.art[face])warm(src(m,face));
    function cards(){
      $("teachers").replaceChildren();
      for(const m of [...data,{id:"none",name:"出さない"}]){
        const b=document.createElement("button");
        if(m.id===pathA.p.teacher)b.className="selected";
-       if(m.art){const i=new Image();i.src=src(m,stage());b.append(i)}
+       if(m.art){const i=new Image();i.src=src(m,m.stages[stage()-1].portrait);b.append(i)}
        b.append(m.name);b.onclick=()=>{pathA.p.teacher=m.id;pathA.save();cards();$("feelDialog").close();show("choose")};
        $("teachers").append(b)
      }
    }
-   cards();$("feelSettings").addEventListener("click",cards);
-   $("certificate").onclick=ceremony
+   $("feelSettings").addEventListener("click",cards);
+   $("certificate").onclick=()=>ceremony();
+   for(let i=1;i<=7;i++)$("mentorStage").add(new Option(i+"段",i));
+   $("mentorPreview").onclick=()=>{const r=+$("mentorStage").value;$("tune").open=false;if(r===5)ceremony();else show("preview",0,r)};
  }
  return {init,hide,show,ceremony,daily(){
    const date=new Date().toDateString();
    if(pathA.p.day!==date){pathA.p.day=date;pathA.save();show("daily")}
  },after(n,lines){
-   if(++visits%3)return;
+   if(++visits%3&&n<20&&n!==1)return;
    const a=lines?.map(l=>l.p?.a).filter(Number.isFinite);
    const uniform=a?.length>2&&Math.max(...a)-Math.min(...a)<.08;
-   show("end",n===1?"……それだけか？":n>=20?"なんと、二十太刀以上じゃ！":uniform?"その断面、もう一度見せい。":null)
+   show(n===1?"one":uniform&&n<20?"even":"end",n)
  }}
 })();

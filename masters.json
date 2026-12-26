@@ -4,178 +4,530 @@
       "id": "oni",
       "name": "鬼師範",
       "reaction": "catch",
-      "art": [
-        "oni1",
-        "oni1",
-        "oni1",
-        "oni1",
-        "oni5",
-        "oni6",
-        "oni6"
+      "art": {
+        "stern": "oni-stern",
+        "shout": "oni-shout",
+        "bored": "oni-bored",
+        "brow": "oni-brow",
+        "hold": "oni-hold",
+        "fist": "oni-fist",
+        "praise": "oni-praise",
+        "tremble": "oni-tremble",
+        "cry": "oni-cry",
+        "dreamy": "oni-dreamy",
+        "catch": "oni-catch",
+        "catch_dreamy": "oni-catch_dreamy",
+        "ecstasy": "oni-ecstasy",
+        "rice": "oni-rice",
+        "shock": "oni-shock"
+      },
+      "body": [
+        "fist",
+        "catch",
+        "catch_dreamy",
+        "rice",
+        "praise"
       ],
-      "ja": [
-        [
-          "まだまだ！",
-          "話にならん！",
-          "目を覚まさんか！",
-          "それで斬ったつもりか！"
+      "effects": {
+        "shout": [
+          "lines",
+          "steam"
         ],
-        [
-          "ふん、まぁまぁじゃな。",
-          "たまたまじゃろう。"
+        "shock": [
+          "lines"
         ],
-        [
-          "……悪くはない。",
-          "今のは見ておらん。もう一度じゃ。",
-          "図に乗るでないぞ。",
-          "べつに、ほめてはおらん。"
+        "cry": [
+          "tears",
+          "lines"
         ],
-        [
-          "見事……いや、普通じゃ。",
-          "わしの若い頃のようじゃ。",
-          "その断面、もう一度見せい。",
-          "目に汗が入っただけじゃ。"
+        "ecstasy": [
+          "steam"
         ],
-        [
-          "皆伝じゃあああ！"
-        ],
-        [
-          "あぁん！なんて切り口！",
-          "この断面……額に入れたい。",
-          "もう一枚。もう一枚だけ。",
-          "渦が……渦が美しい……。",
-          "はぁ……すべすべじゃ。"
-        ],
-        [
-          "断面！断面！断面！",
-          "切り口で白飯が食える。",
-          "厳しかった頃のわしは、忘れてくれ。",
-          "道場を断面で埋めるぞ！"
+        "catch": [
+          "lines"
         ]
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "portrait": "stern",
+          "lines": [
+            {
+              "face": "shout",
+              "ja": "まだまだ！",
+              "en": "NOT YET!"
+            },
+            {
+              "face": "shout",
+              "ja": "話にならん！",
+              "en": "Try harder!"
+            },
+            {
+              "face": "stern",
+              "ja": "目を覚まさんか！",
+              "en": "Wake up!"
+            },
+            {
+              "face": "stern",
+              "ja": "それで斬ったつもりか！",
+              "en": "Was that a cut?"
+            }
+          ]
+        },
+        {
+          "stage": 2,
+          "portrait": "brow",
+          "lines": [
+            {
+              "face": "brow",
+              "ja": "ふん、まぁまぁじゃな。",
+              "en": "It’ll do."
+            },
+            {
+              "face": "stern",
+              "ja": "たまたまじゃろう。",
+              "en": "Beginner’s luck."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "portrait": "hold",
+          "lines": [
+            {
+              "face": "hold",
+              "ja": "……悪くはない。",
+              "en": "Not bad."
+            },
+            {
+              "face": "fist",
+              "ja": "今のは見ておらん。もう一度じゃ。",
+              "en": "Again! I blinked."
+            },
+            {
+              "face": "hold",
+              "ja": "図に乗るでないぞ。",
+              "en": "Easy, tiger."
+            },
+            {
+              "face": "hold",
+              "ja": "べつに、ほめてはおらん。",
+              "en": "No praise here."
+            }
+          ]
+        },
+        {
+          "stage": 4,
+          "portrait": "praise",
+          "lines": [
+            {
+              "face": "praise",
+              "ja": "見事……いや、普通じゃ。",
+              "en": "Brav… average."
+            },
+            {
+              "face": "praise",
+              "ja": "わしの若い頃のようじゃ。",
+              "en": "Just like me!"
+            },
+            {
+              "face": "hold",
+              "ja": "その断面、もう一度見せい。",
+              "en": "Show me again!"
+            },
+            {
+              "face": "hold",
+              "ja": "目に汗が入っただけじゃ。",
+              "en": "Just eye sweat."
+            }
+          ]
+        },
+        {
+          "stage": 5,
+          "portrait": "cry",
+          "lines": [
+            {
+              "face": "cry",
+              "ja": "皆伝じゃあああ！",
+              "en": "A TRUE MASTER!"
+            }
+          ]
+        },
+        {
+          "stage": 6,
+          "portrait": "dreamy",
+          "lines": [
+            {
+              "face": "dreamy",
+              "ja": "あぁん！なんて切り口！",
+              "en": "Oh… what a cut!"
+            },
+            {
+              "face": "dreamy",
+              "ja": "この断面……額に入れたい。",
+              "en": "Frame that cut!"
+            },
+            {
+              "face": "dreamy",
+              "ja": "もう一枚。もう一枚だけ。",
+              "en": "One more slice."
+            },
+            {
+              "face": "dreamy",
+              "ja": "渦が……渦が美しい……。",
+              "en": "Those spirals…"
+            },
+            {
+              "face": "dreamy",
+              "ja": "はぁ……すべすべじゃ。",
+              "en": "So smooth…"
+            }
+          ]
+        },
+        {
+          "stage": 7,
+          "portrait": "ecstasy",
+          "lines": [
+            {
+              "face": "ecstasy",
+              "ja": "断面！断面！断面！",
+              "en": "CUTS! MORE CUTS!"
+            },
+            {
+              "face": "rice",
+              "ja": "切り口で白飯が食える。",
+              "en": "Dinner is served!"
+            },
+            {
+              "face": "dreamy",
+              "ja": "厳しかった頃のわしは、忘れてくれ。",
+              "en": "Me? Strict?"
+            },
+            {
+              "face": "ecstasy",
+              "ja": "道場を断面で埋めるぞ！",
+              "en": "More slices!"
+            }
+          ]
+        }
       ],
-      "en": [
-        [
-          "NOT YET!",
-          "Wake up!"
-        ],
-        [
-          "Beginner’s luck.",
-          "It’ll do."
-        ],
-        [
-          "Not bad.",
-          "Again! I blinked."
-        ],
-        [
-          "Magnifi… average.",
-          "Like my old days."
-        ],
-        [
-          "A TRUE MASTER!"
-        ],
-        [
-          "Oh... WHAT a cut!",
-          "Frame that cut!"
-        ],
-        [
-          "CUTS! MORE CUTS!",
-          "I live for this!"
-        ]
-      ],
-      "stop": "なまくらは、貴様の腕じゃ！",
-      "responses": [
-        "十年早いわ！",
-        "……九年じゃ。",
-        "あぁん！なんて輝き！"
+      "events": {
+        "daily": {
+          "face": "stern",
+          "ja": "目を覚まさんか！",
+          "en": "Wake up!"
+        },
+        "one": {
+          "face": "bored",
+          "ja": "……それだけか？",
+          "en": "That’s it?"
+        },
+        "many": {
+          "face": "shock",
+          "ja": "な、なんじゃと！",
+          "en": "WHAT?!"
+        },
+        "even": {
+          "face": "praise",
+          "ja": "その断面、もう一度見せい。",
+          "en": "Show me again!"
+        },
+        "serious": {
+          "face": "stern",
+          "ja": "まだまだ！",
+          "en": "NOT YET!"
+        },
+        "stop": {
+          "face": "shout",
+          "ja": "なまくらは、貴様の腕じゃ！",
+          "en": "You’re the dull one!"
+        },
+        "sword": {
+          "face": "brow",
+          "ja": "折りおったか。……持っていけ。",
+          "en": "You earned it."
+        },
+        "ken": {
+          "face": "hold",
+          "ja": "斬ってから、納めよ。",
+          "en": "Cut. Then sheath."
+        },
+        "tremble": {
+          "face": "tremble",
+          "ja": "免許……",
+          "en": "You are…"
+        },
+        "wet": {
+          "face": "cry",
+          "ja": "……濡れて、斬り頃じゃ。",
+          "en": "Soaked. Slice away."
+        }
+      },
+      "catchByStage": [
+        {
+          "face": "catch",
+          "ja": "十年早いわ！",
+          "en": "Ten years early!",
+          "stages": [
+            1,
+            2
+          ]
+        },
+        {
+          "face": "catch",
+          "ja": "……九年じゃ。",
+          "en": "…Nine years.",
+          "stages": [
+            3,
+            4
+          ]
+        },
+        {
+          "face": "catch_dreamy",
+          "ja": "あぁん！なんて輝き！",
+          "en": "Oh… that gleam!",
+          "stages": [
+            6,
+            7
+          ]
+        }
       ]
     },
     {
       "id": "straw",
       "name": "巻藁師匠",
       "reaction": "split",
-      "art": [
-        "card_maki",
-        "card_maki",
-        "card_maki",
-        "card_maki",
-        "card_maki",
-        "card_maki",
-        "card_maki"
-      ],
-      "ja": [
-        [
-          "まだまだ！",
-          "話にならん！",
-          "目を覚まさんか！"
+      "art": {
+        "stern": "straw-stern",
+        "brow": "straw-brow",
+        "hold": "straw-hold",
+        "praise": "straw-praise",
+        "cry": "straw-cry",
+        "dreamy": "straw-dreamy",
+        "ecstasy": "straw-ecstasy",
+        "shock": "straw-shock"
+      },
+      "body": [],
+      "effects": {
+        "cry": [
+          "lines",
+          "tears"
         ],
-        [
-          "ふん、まぁまぁじゃな。",
-          "たまたまじゃろう。"
-        ],
-        [
-          "……悪くはない。",
-          "今のは見ておらん。もう一度じゃ。",
-          "図に乗るでないぞ。",
-          "べつに、ほめてはおらん。"
-        ],
-        [
-          "見事……いや、普通じゃ。",
-          "わしの若い頃のようじゃ。",
-          "その断面、もう一度見せい。",
-          "目から藁が出そうじゃ。"
-        ],
-        [
-          "皆伝じゃあああ！"
-        ],
-        [
-          "あぁん！なんて切り口！",
-          "この断面……額に入れたい。",
-          "もう一枚。もう一枚だけ。",
-          "渦が……渦が美しい……。",
-          "はぁ……すべすべじゃ。"
-        ],
-        [
-          "断面！断面！断面！",
-          "切り口で白飯が食える。",
-          "厳しかった頃のわしは、忘れてくれ。",
-          "わしも斬って！いや、今じゃ！"
+        "shock": [
+          "lines"
         ]
+      },
+      "stages": [
+        {
+          "stage": 1,
+          "portrait": "stern",
+          "lines": [
+            {
+              "face": "stern",
+              "ja": "まだまだ！",
+              "en": "NOT YET!"
+            },
+            {
+              "face": "stern",
+              "ja": "話にならん！",
+              "en": "Try harder!"
+            },
+            {
+              "face": "stern",
+              "ja": "目を覚まさんか！",
+              "en": "Wake up!"
+            }
+          ]
+        },
+        {
+          "stage": 2,
+          "portrait": "brow",
+          "lines": [
+            {
+              "face": "brow",
+              "ja": "ふん、まぁまぁじゃな。",
+              "en": "It’ll do."
+            },
+            {
+              "face": "brow",
+              "ja": "たまたまじゃろう。",
+              "en": "Beginner’s luck."
+            }
+          ]
+        },
+        {
+          "stage": 3,
+          "portrait": "hold",
+          "lines": [
+            {
+              "face": "hold",
+              "ja": "……悪くはない。",
+              "en": "Not bad."
+            },
+            {
+              "face": "hold",
+              "ja": "今のは見ておらん。もう一度じゃ。",
+              "en": "Again! I blinked."
+            },
+            {
+              "face": "hold",
+              "ja": "図に乗るでないぞ。",
+              "en": "Easy, tiger."
+            },
+            {
+              "face": "hold",
+              "ja": "べつに、ほめてはおらん。",
+              "en": "No praise here."
+            }
+          ]
+        },
+        {
+          "stage": 4,
+          "portrait": "praise",
+          "lines": [
+            {
+              "face": "praise",
+              "ja": "見事……いや、普通じゃ。",
+              "en": "Brav… average."
+            },
+            {
+              "face": "praise",
+              "ja": "わしの若い頃のようじゃ。",
+              "en": "Just like me!"
+            },
+            {
+              "face": "praise",
+              "ja": "その断面、もう一度見せい。",
+              "en": "Show me again!"
+            },
+            {
+              "face": "praise",
+              "ja": "目から藁が出そうじゃ。",
+              "en": "Straw in my eye!"
+            }
+          ]
+        },
+        {
+          "stage": 5,
+          "portrait": "cry",
+          "lines": [
+            {
+              "face": "cry",
+              "ja": "皆伝じゃあああ！",
+              "en": "A TRUE MASTER!"
+            }
+          ]
+        },
+        {
+          "stage": 6,
+          "portrait": "dreamy",
+          "lines": [
+            {
+              "face": "dreamy",
+              "ja": "あぁん！なんて切り口！",
+              "en": "Oh… what a cut!"
+            },
+            {
+              "face": "dreamy",
+              "ja": "この断面……額に入れたい。",
+              "en": "Frame that cut!"
+            },
+            {
+              "face": "dreamy",
+              "ja": "もう一枚。もう一枚だけ。",
+              "en": "One more slice."
+            },
+            {
+              "face": "dreamy",
+              "ja": "渦が……渦が美しい……。",
+              "en": "Those spirals…"
+            },
+            {
+              "face": "dreamy",
+              "ja": "はぁ……すべすべじゃ。",
+              "en": "So smooth…"
+            }
+          ]
+        },
+        {
+          "stage": 7,
+          "portrait": "ecstasy",
+          "lines": [
+            {
+              "face": "ecstasy",
+              "ja": "断面！断面！断面！",
+              "en": "CUTS! MORE CUTS!"
+            },
+            {
+              "face": "ecstasy",
+              "ja": "切り口で白飯が食える。",
+              "en": "Dinner is served!"
+            },
+            {
+              "face": "ecstasy",
+              "ja": "厳しかった頃のわしは、忘れてくれ。",
+              "en": "Me? Strict?"
+            },
+            {
+              "face": "ecstasy",
+              "ja": "わしも斬って！いや、今じゃ！",
+              "en": "More slices!"
+            }
+          ]
+        }
       ],
-      "en": [
-        [
-          "NOT YET!",
-          "Wake up!"
-        ],
-        [
-          "Beginner’s luck.",
-          "It’ll do."
-        ],
-        [
-          "Not bad.",
-          "Again! I blinked."
-        ],
-        [
-          "Magnifi… average.",
-          "Like my old days."
-        ],
-        [
-          "A TRUE MASTER!"
-        ],
-        [
-          "Oh... WHAT a cut!",
-          "Frame that cut!"
-        ],
-        [
-          "CUTS! MORE CUTS!",
-          "I live for this!"
-        ]
-      ],
-      "stop": "それは、わしじゃ。",
-      "responses": [
-        "十年早いわ！",
-        "……九年じゃ。",
-        "あぁん！なんて輝き！"
-      ]
+      "events": {
+        "daily": {
+          "face": "stern",
+          "ja": "目を覚まさんか！",
+          "en": "Wake up!"
+        },
+        "one": {
+          "face": "stern",
+          "ja": "……それだけか？",
+          "en": "That’s it?"
+        },
+        "many": {
+          "face": "shock",
+          "ja": "な、なんじゃと！",
+          "en": "WHAT?!"
+        },
+        "even": {
+          "face": "praise",
+          "ja": "その断面、もう一度見せい。",
+          "en": "Show me again!"
+        },
+        "serious": {
+          "face": "stern",
+          "ja": "まだまだ！",
+          "en": "NOT YET!"
+        },
+        "stop": {
+          "face": "stern",
+          "ja": "それは、わしじゃ。",
+          "en": "Hey, that’s me!"
+        },
+        "sword": {
+          "face": "brow",
+          "ja": "折りおったか。……持っていけ。",
+          "en": "You earned it."
+        },
+        "ken": {
+          "face": "hold",
+          "ja": "斬ってから、納めよ。",
+          "en": "Cut. Then sheath."
+        },
+        "tremble": {
+          "face": "hold",
+          "ja": "免許……",
+          "en": "You are…"
+        },
+        "wet": {
+          "face": "cry",
+          "ja": "……濡れて、斬り頃じゃ。",
+          "en": "Soaked. Slice away."
+        }
+      }
     }
   ],
   "later": [

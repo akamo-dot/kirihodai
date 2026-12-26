@@ -46,7 +46,7 @@ const pathA=(()=>{
     function next(){if(done)return;done=true;el.hidden=true;callback?.()}
     el.onclick=next;noticeTimer=setTimeout(next,1450);
   }
-  function promote(){
+  function promote(cuts=0){
     if(blocked)return;
     const old=rule();
     blocked=true;freeze=performance.now()+300;
@@ -58,12 +58,12 @@ const pathA=(()=>{
       blocked=false;
       if(p.gold)gear.repaint();
       update();
-      if(old.level===9){mentors.ceremony();return}
+      if(old.level===9){mentors.ceremony(cuts);return}
       const actions={1:["root","kitchen"],2:["maki","kitchen"],3:["maki","katana"],4:["maki","katana",true],5:["desk","katana",true]};
       const a=actions[old.level];
       popup(old.reward,"腕前 "+p.level+"　"+rule().name,()=>{if(a&&matGame.active)matGame.direct(...a);});
-      if(!matGame.active&&typeof inp!=="undefined"&&inp.on)return;
-      mentors.show(old.level===3?"sword":old.level===4?"ken":"up");
+
+      mentors.show(old.level===3?"sword":old.level===4?"ken":"up",cuts);
     },300);
   }
   function record(event,n=1,cuts=n){
@@ -76,7 +76,7 @@ const pathA=(()=>{
     const hit=r.event===event||r.event==="total";
     if(hit)update(true);
     save();
-    if(hit&&remaining()===0)promote();
+    if(hit&&remaining()===0)promote(cuts);
   }
   function wooden(){
     if(p.level!==3||p.wood)return;
