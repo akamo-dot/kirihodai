@@ -69,6 +69,7 @@ function clean() {
   got = 0;
   lv = 0;
   sent = 0;
+  seen.clear();
   queueGiant();
   nextS = 0.35;
   R = null;
@@ -168,57 +169,81 @@ function toss(k, x, y, vx, vy, z = 1) {
 
 /* ---------- 降らせ方：一筆でまとめて斬れる並びを混ぜる ---------- */
 function wave() {
+  const k = waveOf();
+  sent++;
+  return k;
+}
+function waveOf() {
   const m = W / 2,
+    v = 60 + lv * 16,
     top = -90,
-    big = sequence,
-    r = Math.random(),
-    v = 60 + lv * 16;
-  if (sent < 3) {
-    const id = sequence[sent++];
-    toss(id, m, id === "liberty" ? -135 : top, 0, v * 0.75, 1.08);
-    return 1.18;
+    r = Math.random();
+  const pool = sequence
+    .slice(0, 5 + lv * 3)
+    .filter((id) => id !== "tank" && photos.has(id));
+  const intro = pool.find((id) => !seen.has(id));
+  if (intro) {
+    seen.add(intro);
+    const [w, h] = KIND[intro];
+    toss(
+      intro,
+      m,
+      -Math.max(90, h * 0.54),
+      0,
+      v * 0.75,
+      Math.min(1.12, 315 / w),
+    );
+    return 1.15;
   }
-  if (r < 0.2) {
+  const pick = () => any(pool);
+  const scaled = (id, maxW, maxH) =>
+    Math.min(maxW / KIND[id][0], maxH / KIND[id][1]);
+  if (sent % 6 === 4 || r < 0.2) {
     for (let i = 0; i < 5; i++)
       toss(
-        "daruma",
+        "apple",
         m + (i - 2) * 66,
         top - Math.abs(i - 2) * 14,
         0,
         v + 30,
-        0.48,
+        0.8,
       );
     return 1.5;
   }
   if (r < 0.34) {
     for (let i = 0; i < 4; i++)
-      toss("daruma", m + (i - 1.5) * 74, top - i * 56, 0, v + 30, 0.51);
+      toss("apple", m + (i - 1.5) * 74, top - i * 56, 0, v + 30, 0.85);
     return 1.5;
   }
   if (r < 0.48) {
-    for (const s of [-1, 1])
+    for (const s of [-1, 1]) {
+      const id = pick();
       toss(
-        any(big),
+        id,
         m + s * (W / 2 + 60),
         H * 0.42,
         -s * rnd(170, 230),
         -rnd(330, 390),
+        Math.min(1, scaled(id, 170, 180)),
       );
+    }
     return 1.4;
   }
   if (r < 0.6) {
-    toss("daruma", m + rnd(-22, 22), top, 0, v, 0.62).o.explosive = true;
-    for (const s of [-1, 1]) toss("daruma", m + s * 115, top - 10, 0, v, 0.6);
+    toss("tank", m + rnd(-45, 45), top, 0, v).o.explosive = true;
+    for (const s of [-1, 1]) toss("apple", m + s * 115, top - 10, 0, v);
     return 1.5;
   }
+  const id = pick();
   if (r < 0.72) {
-    toss(any(big), m, top - 40, 0, v, 1.55);
+    toss(id, m, top - 40, 0, v, Math.min(1.55, scaled(id, 315, 315)));
     return 1.6;
   }
-  toss(any(big), m + rnd(-90, 90), top, rnd(-20, 20), v);
+  const offset = Math.min(110, (W - KIND[id][0]) / 2 - 10);
+  toss(id, m + rnd(-offset, offset), top, rnd(-20, 20), v);
   return 0.85;
 }
-
+const seen = new Set();
 /* ---------- 斬る ---------- */
 const loc = (q, x, y) => {
   const c = Math.cos(q.r),

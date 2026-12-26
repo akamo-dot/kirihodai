@@ -12,7 +12,7 @@ function size() {
   W = vw / S;
   H = vh / S;
   GY = H - Math.min(100, vh * 0.18) / S;
-  for (const k in cache) delete cache[k];
+
   paintBg();
 }
 addEventListener("resize", size);
@@ -191,6 +191,7 @@ async function boot() {
     };
   }
   $("m0").disabled = false;
+  warmCatalog();
   let last = performance.now();
   function loop(n) {
     const dt = clamp((n - last) / 1000, 0, 0.04);

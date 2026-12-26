@@ -173,15 +173,6 @@ function sprite(o, p, inn, edge) {
 }
 
 /* 絵は種類ごとに一度だけ描いて使い回す */
-const cache = {};
-function texOf(t, w, h, p) {
-  if (photos.has(t)) return photos.get(t).tex;
-  const k = [t, w | 0, h | 0, p].join();
-  return (cache[k] ||= [0, 1].map((n) => {
-    const c = mk(w * S * dpr, h * S * dpr),
-      b = c.getContext("2d");
-    b.scale(S * dpr, S * dpr);
-    ART[t](b, w, h, !!n, PAL[p]);
-    return c;
-  }));
+function texOf(t) {
+  return photos.get(t).tex;
 }

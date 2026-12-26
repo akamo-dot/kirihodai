@@ -190,19 +190,6 @@ function draw(q, s = q.spr) {
       s.w / s.k,
       s.h / s.k,
     );
-  if (q.o?.explosive) {
-    g.strokeStyle = "#ffbe37";
-    g.lineWidth = 3;
-    g.shadowColor = "#ff9a00";
-    g.shadowBlur = 10;
-    g.beginPath();
-    g.arc(0, 0, q.rad + 1, 0, TAU);
-    g.stroke();
-    g.fillStyle = "#ffd553";
-    g.font = "bold 15px serif";
-    g.textAlign = "center";
-    g.fillText("爆", 0, 29);
-  }
   g.restore();
 }
 function render() {

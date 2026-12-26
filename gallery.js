@@ -1,8 +1,12 @@
 "use strict";
 // 絵の輪郭と色は同じ画像から取得する。入力中にCanvasの読み戻しはしない。
 const photos = new Map(),
-  sequence = ["daruma", "tai", "liberty"];
-let nextPhoto = null;
+  catalog = new Map(),
+  loading = new Map();
+const firstId = new URLSearchParams(location.search).get("first");
+let sequence = [],
+  giants = [],
+  nextPhoto = null;
 async function readPhoto(path) {
   const img = new Image();
   img.src = "./public/" + path;
@@ -11,57 +15,110 @@ async function readPhoto(path) {
 }
 async function loadPhotos() {
   const { objects } = await (await fetch("./objects.json")).json();
-  await Promise.all(
-    objects.map(async (item) => {
-      const tex = await Promise.all([item.out, item.in].map(readPhoto));
-      const w = item.w,
-        h = item.h,
-        ctx = mk(w, h).getContext("2d");
-      ctx.drawImage(tex[0], 0, 0, w, h);
-      const rgba = ctx.getImageData(0, 0, w, h).data;
-      const mask = new Uint8Array(w * h),
-        rows = new Uint16Array((w + 1) * h),
-        points = [];
-      for (let y = 0; y < h; y++) {
-        let l = w,
-          r = -1;
-        for (let x = 0; x < w; x++) {
-          const i = y * w + x;
-          if (rgba[4 * i + 3] > 80) {
-            mask[i] = 1;
-            l = Math.min(x, l);
-            r = x;
-          }
-          rows[i + y + 1] = rows[i + y] + mask[i];
-        }
-        if (r >= 0) points.push([l, y], [l, y + 1], [r + 1, y], [r + 1, y + 1]);
+  for (const item of objects) catalog.set(item.id, item);
+  const opening = ["daruma", "tai", "liberty", "apple", "tank"];
+  if (
+    catalog.has(firstId) &&
+    !["bomb", "doll", "cabbage", "tank"].includes(firstId)
+  ) {
+    if (!opening.includes(firstId)) opening[2] = firstId;
+    opening.unshift(...opening.splice(opening.indexOf(firstId), 1));
+  }
+  const more = objects
+    .map((o) => o.id)
+    .filter(
+      (id) =>
+        !opening.includes(id) && !["bomb", "doll", "cabbage"].includes(id),
+    );
+  // 各段階で異なる素材を混ぜる。
+  sequence = opening.concat(more.map((_, i) => more[(i * 11) % more.length]));
+  giants = sequence.filter((id) => catalog.get(id).giant);
+  await Promise.all(opening.map(ensurePhoto));
+}
+function ensurePhoto(id) {
+  if (!loading.has(id))
+    loading.set(
+      id,
+      decodePhoto(catalog.get(id)).catch((error) => {
+        loading.delete(id);
+        throw error;
+      }),
+    );
+  return loading.get(id);
+}
+async function decodePhoto(item) {
+  const tex = await Promise.all([item.out, item.in].map(readPhoto));
+  const w = item.w,
+    h = item.h,
+    ctx = mk(w, h).getContext("2d");
+  ctx.drawImage(tex[0], 0, 0, w, h);
+  const rgba = ctx.getImageData(0, 0, w, h).data;
+  const mask = new Uint8Array(w * h),
+    rows = new Uint16Array((w + 1) * h),
+    points = [];
+  for (let y = 0; y < h; y++) {
+    let l = w,
+      r = -1;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (rgba[4 * i + 3] > 80) {
+        mask[i] = 1;
+        l = Math.min(x, l);
+        r = x;
       }
-      points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      function chain(list) {
-        const hull = [];
-        for (const p of list) {
-          while (hull.length > 1) {
-            const a = hull.at(-2),
-              b = hull.at(-1);
-            if ((b[0] - a[0]) * (p[1] - a[1]) > (b[1] - a[1]) * (p[0] - a[0]))
-              break;
-            hull.pop();
-          }
-          hull.push(p);
-        }
+      rows[i + y + 1] = rows[i + y] + mask[i];
+    }
+    if (r >= 0) points.push([l, y], [l, y + 1], [r + 1, y], [r + 1, y + 1]);
+  }
+  points.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  function chain(list) {
+    const hull = [];
+    for (const p of list) {
+      while (hull.length > 1) {
+        const a = hull.at(-2),
+          b = hull.at(-1);
+        if ((b[0] - a[0]) * (p[1] - a[1]) > (b[1] - a[1]) * (p[0] - a[0]))
+          break;
         hull.pop();
-        return hull;
       }
-      const hull = chain(points).concat(chain(points.reverse()));
-      HULL[item.id] = (W, H) =>
-        hull.map(([x, y]) => [(x * W) / w, (y * H) / h]);
-      KIND[item.id] = [w, h, 0, item.juice];
-      photos.set(item.id, { ...item, tex, mask, rows });
-    }),
-  );
+      hull.push(p);
+    }
+    hull.pop();
+    return hull;
+  }
+  const hull = chain(points).concat(chain(points.reverse()));
+  HULL[item.id] = (W, H) => hull.map(([x, y]) => [(x * W) / w, (y * H) / h]);
+  KIND[item.id] = [w, h, 0, item.juice];
+  photos.set(item.id, { ...item, tex, mask, rows });
+}
+async function warmCatalog() {
+  for (const id of [
+    "bomb",
+    "maki",
+    "cabbage",
+    "doll",
+    "melon",
+    "tv",
+    "rock",
+    "bldg",
+    "alien",
+    ...sequence,
+  ]) {
+    await new Promise((r) => setTimeout(r, 60));
+    try {
+      await ensurePhoto(id);
+    } catch {}
+  }
+}
+function giantId() {
+  for (let offset = 0; offset < giants.length; offset++) {
+    const id = giants[(lv + offset) % giants.length];
+    if (photos.has(id)) return id;
+  }
+  return "daruma";
 }
 function queueGiant() {
-  const id = sequence[lv % 3],
+  const id = giantId(),
     a = photos.get(id);
   if (!a || nextPhoto?.id === id) return;
   const job = (nextPhoto = { id });
@@ -113,7 +170,3 @@ function visiblePart(o, p) {
   }
   return false;
 }
-/* 確認用リンクは最初の獲物と巨体の順序だけを変える。 */
-const firstId = new URLSearchParams(location.search).get("first");
-if (sequence.includes(firstId))
-  sequence.push(...sequence.splice(0, sequence.indexOf(firstId)));
