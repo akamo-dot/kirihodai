@@ -231,7 +231,9 @@ const actions = (() => {
           .map(ensurePhoto),
       );
   }
-  const rhythm = "s s s m s m L s G ms mms sms sss".split(" ");
+  // Ten targets per phrase. Alternate a large object and a giant encounter.
+  const rhythm = "s s m L smm sss s s m G mms sss".split(" ");
+  const spacing=[.88,.88,1.2,1.65,1.05,1.12];
   let recent = [],
     apple = false,
     giantKey,
@@ -258,9 +260,8 @@ const actions = (() => {
     return id;
   }
   function spawn() {
-    const phase = order % rhythm.length,
-      group = rhythm[phase];
-    if ((group === "G" || phase < 3) && q0.some((q) => !q.gen && !q.inner))
+    const phase=order%6,group=rhythm[order%rhythm.length];
+    if ((phase<=1||phase===3||phase===4) && q0.some(q=>!q.gen&&!q.inner))
       return 0.09;
     order++;
     sent = (phase + 5) % 13;
@@ -284,16 +285,16 @@ const actions = (() => {
         id,
         x,
         -dim * 0.52 - i * 17,
-        phase < 3 ? 0 : (W / 2 - x) * 0.28,
-        phase === 12 ? 135 : 65,
+        phase < 2 ? 0 : (W / 2 - x) * 0.28,
+        phase === 5 ? 157 : 65,
         z,
       );
-      q.path = phase < 3 ? 0 : 1 + ((i + phase) % 3);
+      q.path = phase < 2 || phase===3 ? 0 : 1 + ((i + order) % 3);
       q.origin = x;
       q.wave = size;
       if (id === "pen") q.r = 0.08;
     });
-    return [1, 1, 1, 0.88, 0.76, 1.15, 1.6, 2.45, 1, 1.2, 1.2, 1.2, 1.7][phase];
+    return spacing[phase];
   }
   function noise(j) {
     const tone = (f, h, d, v = 0.18, at = 0) => osc("sine", f, h, d, v, at);
@@ -401,7 +402,7 @@ const actions = (() => {
     if (j >= 0) noise(j);
     for (const [i, m] of kids.entries()) {
       let side = i ? 1 : -1;
-      m.vx = side * rnd(162, 250);
+      m.vx = m.vx*.5+side*rnd(55,98);
       m.fade = 0.92;
       if (q.gen) continue;
       if (j === 1) {
@@ -412,18 +413,19 @@ const actions = (() => {
       if (j === 2) {
         m.bounce = 1;
         m.fade = 2;
-        m.vy = 235;
+        m.vy = id==="konjac"?178:255;
       }
       if (j === 3) {
-        m.vx = dir * 265 + side * 57;
+        m.vx = dir * (id==="fizz"?324:231) + side * 57;
         m.vy = -170 + side * 95;
       }
+      if(j===9){m.vx*=.62;m.w*=.5;m.vy*=.55;}
       if (j === 5) {
-        m.vy = -325;
+        m.vy = id==="clock"?-294:-376;
         m.w = side * 7;
       }
       if (j === 7) {
-        m.vx = side * 85;
+        m.vx = side * (id==="mochi"?63:90);
         m.fade = 1.3;
       }
     }
@@ -453,7 +455,7 @@ const actions = (() => {
       return true;
     }
     if (q.air) {
-      q.vx = q.air * 348 * Math.cos(age * 6);
+      q.vx = q.air * (q.o.t==="float"?257:348) * Math.cos(age * 6);
       q.vy = -55 + 242 * Math.sin(age * 9);
       q.w = 8 * q.air;
     }
@@ -463,7 +465,7 @@ const actions = (() => {
       (q.y > GY - 98 || (age > 0.56 && q.bounce === 1))
     ) {
       q.bounce++;
-      q.vy = -420;
+      q.vy = q.o.t==="konjac"?-341:-455;
       q.vx *= -0.85;
       noise(2);
     }
