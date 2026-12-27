@@ -302,3 +302,18 @@
 #practice:has(.suite) ~ #progress,body:has(#arena.suite) #progress{display:none!important}
 #arena.suite #read{top:12px!important}
 #arena.suite #suiteCall{top:13%}
+
+body #practice #picker{box-sizing:border-box;overflow:hidden;padding:56px 0 12px;gap:8px}
+body #practice #picker #stageRack{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;width:100%;scrollbar-width:thin}
+body #practice #picker #cards.reel{height:auto;touch-action:pan-y}
+body #practice #picker #cards.reel .tile{height:clamp(150px,23vh,213px);padding:6px}
+body #practice #picker #cards.reel .tile[data-id^="suite_"] img{object-fit:cover;object-position:50% 52%;width:100%}
+body #practice #picker #stageBlade{flex:none;height:46px}
+@media(min-width:760px){
+body #practice #picker #stageRack{max-width:940px}
+body #practice #picker #cards.reel{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-height:500px){
+body #practice #picker{padding-top:8px}
+#picker #choiceStatus{font-size:18px}
+}

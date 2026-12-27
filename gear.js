@@ -7,7 +7,7 @@ const gear = (() => {
     unlocked = false,
     onUse = null;
   const dev = new URLSearchParams(location.search).has("dev");
-  const available = o=>unlocked || o.access!=="paid" && (pathA.p?.level||1)>=pathA.gate(o.id);
+  const available = o=>stages.includes(o)||unlocked || o.access!=="paid" && (pathA.p?.level||1)>=pathA.gate(o.id);
   const icons = new Map();
   function icon(id) {
     if (icons.has(id)) return icons.get(id);

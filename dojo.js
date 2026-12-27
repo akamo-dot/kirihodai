@@ -49,12 +49,13 @@ window.matGame = (() => {
     $("choiceStatus").textContent = "斬る物を選ぶ";
     blade = gear.practiceItem;
     $("stageBlade").textContent = "武器　" + blade.name + "　›";
+    $('stageRack').scrollTop=0;
     const last = storage.get("target");
     gear.stages(
       [...targets].sort(
         (a, b) =>
           Number(gear.available(b) && b.id === last) -
-          Number(gear.available(a) && a.id === last)||a.level-b.level,
+          Number(gear.available(a) && a.id === last)||Number(a.type==='suite')-Number(b.type==='suite')||a.level-b.level,
       ),
       open,
     );

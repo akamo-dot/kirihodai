@@ -110,13 +110,27 @@ function makeSuite(t,images,host){
      shatter(pair,23,.94);
      for(const p of pair)p.wait=.46
    }
-   // ROOM_EVENTS
+   if(id==="wedding"){
+     const tiers=[];
+     for(const q of pair){
+       let P=q.P;
+       for(const [index,y] of [483,644,786,980].entries()){
+         const [below,top]=split(P,0,y,0,1);P=below;
+         if(area(top)<10)continue;
+         const sign=index%2?-1:1,[a,b]=cen(top);
+         tiers.push({...q,P:top,x:a,y:b,a,b,vx:sign*364+q.vx*.42,vy:-25,spin:sign*.52,
+           wait:index*.186,tier:true,edges:[...q.edges,[[256,y],[764,y]]]})
+       }
+     }
+     for(let j=0;j<4;j++)nz("lowpass",1190,140,1,.23,.46,j*.186);
+     return tiers
+   }
    return pair
  }
  function strike(A,Z){
    let hit=false;
    for(const q of pieces.slice()){
-     if(seen.has(q)||q.wait>0||q.gen>=7||pieces.length>=100)continue;
+     if(seen.has(q)||q.wait>0||q.gen>=7||pieces.length>=100&&q.gen)continue;
      const h=section(q,A,Z);if(!h)continue;
      const first=!done.has(q.i);done.add(q.i);
      let pair=h.ps.map((P,j)=>child(q,P,j,h));
@@ -137,6 +151,7 @@ function makeSuite(t,images,host){
  function sweep(A,Z){
    const lines=sword==="claw"?clawLines(A,Z,32):[[A,Z]];
    for(const [a,b] of lines){
+     if(sword==="claw")seen.clear();
      if(ken){
        if(marks.length<60&&pieces.some(q=>section(q,a,b))){marks.push([a,b,stroke]);edgeSound(sword)}
      }else strike(a,b);
@@ -171,7 +186,7 @@ function makeSuite(t,images,host){
    if(phase==="cut"&&ken&&age>=3)lift();
    if(phase==="beat"&&age>=.45){
      feedback.emit("release",sword);let prior;
-     for(const [a,b,key] of marks){if(prior!==key){seen.clear();scored=false;prior=key}strike(a,b)}
+     for(const [a,b,key] of marks){if(sword==="claw")seen.clear();if(prior!==key){seen.clear();scored=false;prior=key}strike(a,b)}
      phase="idle";marks=[]
    }
    if(clock>=finishAt&&phase==="idle")finish();
@@ -188,7 +203,7 @@ function makeSuite(t,images,host){
       special=null;targetImpact({photo:{sound:"ceramic"}});
       for(let i=0;i<8;i++){const hz=rnd(900,3800);osc("sine",hz,hz*.98,.31,.092,rnd(.025,.32),true)}
    }
-   // ROOM_STEP
+
    for(const q of pieces){
      if(!q.gen||q.sleep)continue;
      if(q.sprite===0&&q.gen===1){
@@ -198,6 +213,7 @@ function makeSuite(t,images,host){
      }
      if(q.wait>0){q.wait-=dt;continue}
      q.age+=dt;
+     if(q.tier&&q.age<.24){q.x+=q.vx*dt;q.r+=q.spin*dt*.22;continue}
      if(q.screen&&q.age<.54){q.x+=q.vx*dt;q.y+=q.vy*dt;continue}
      if(q.paper){
        q.vy=Math.min(525,q.vy+dt*1020);q.vx*=Math.exp(-.73*dt);q.x+=dt*Math.sin(q.age*7+q.a)*75
@@ -249,27 +265,54 @@ function makeSuite(t,images,host){
        g.fillStyle="#291605";g.beginPath();g.ellipse((b.l+b.r)/2,b.b,b.w*.43,6,0,0,TAU);g.fill();g.restore();draw(q)
      }
    }
-   for(const i of done){if(t.wall||id==="museum")break;
-     const q=original[i],b=boxOf(q.P);g.save();path(q.P);g.clip();
-     const sy=t.back?.[i]||Math.max(20,b.t-42);
-     if(id==="staff"){
-       g.drawImage(photo,324,15,108,438,0,0,1024,460);
-       g.drawImage(photo,12,658,270,55,0,460,1024,940);
-       if(i===0)g.drawImage(photo,800,1190,220,188,304,480,505,827)
-     }else if(id==="treasure"&&i!==5){
-       const top=i===0?462:i<3?0:907;
-       const bot=i===0?836:i<3?426:1254;
-       g.drawImage(photo,i===0?800:360,top,i===0?92:99,i===0?72:bot-top,b.l,top,b.w,bot-top);
-       if(b.b>bot)g.drawImage(photo,360,bot,66,b.b-bot,b.l,bot,b.w,b.b-bot)
-     }else g.drawImage(photo,b.l,sy,b.w,24,b.l,b.t,b.w,b.h);
-     g.fillStyle=id==="museum"||id==="tv"&&i===0?"transparent":"#180e0821";g.fillRect(b.l,b.t,b.w,b.h);g.restore()
+   if(done.size&&["treasure","staff","wedding"].includes(id)){
+     if(id==="wedding"){
+       g.drawImage(photo,0,6,1024,42,0,0,1024,944);
+       g.drawImage(photo,0,993,342,107,0,944,1024,156);
+       g.drawImage(photo,268,969,500,18,268,969,500,18)
+     }else if(id==="treasure"){
+       for(const [top,bottom] of [[0,428],[462,837],[906,1248]]){
+         g.drawImage(photo,384,34,86,362,0,top,1024,bottom-top);
+         const light=g.createLinearGradient(0,top,1010,bottom);
+         light.addColorStop(0,"#ffbd6d31");light.addColorStop(1,"#0801008c");
+         g.fillStyle=light;g.fillRect(0,top,1024,bottom-top);
+         const h=bottom===428?34:bottom===837?67:85;
+         g.drawImage(photo,345,bottom,79,h,0,bottom,1024,h)
+       }
+     }else{
+       if([1,2,3].some(i=>done.has(i))){
+         for(let j=0;j<4;j++)g.drawImage(photo,322,0,106,460,256*j,0,256,460)
+       }
+       g.drawImage(photo,15,663,270,62,0,460,1024,942);
+       const light=g.createLinearGradient(0,460,680,1380);
+       light.addColorStop(0,"#ffeed834");light.addColorStop(1,"#fff5e767");
+       g.fillStyle=light;g.fillRect(0,460,1024,942)
+     }
+     for(const q of [...original].reverse())if(!done.has(q.i))draw(q)
+   }
+   if(id==="tv"&&done.size){
+     if(done.has(0)){
+       g.drawImage(photo,186,198,647,265,186,474,647,389);
+       g.drawImage(photo,306,864,398,30,236,864,544,30)
+     }
+     for(const i of done)if(i!==0){
+       const b=boxOf(original[i].P);
+       if(i===5||i===6){
+         g.drawImage(photo,b.l,30,b.w,326,b.l,b.t,b.w,1094-b.t);
+         g.drawImage(photo,b.l,1190,b.w,99,b.l,1094,b.w,b.b-1094)
+       }else if(i<5){
+         const x=i<3?169:i===3?432:658,w=i<3?241:i===3?203:196;
+         g.drawImage(photo,x,916,w,36,x,916,w,135);
+         if(i<3&&!done.has(3-i))draw(original[3-i])
+       }else g.drawImage(photo,b.l,344,b.w,96,b.l,b.t,b.w,b.h)
+     }
    }
    for(const q of pieces)if(q.gen&&!(q.wait>0&&id==='museum'))draw(q);
    for(const f of fx){
      g.save();g.translate(f.x,f.y);g.rotate(f.r);
      g.fillStyle="#fff4dc";g.fillRect(-f.w/2,0,f.w,f.w*.75*Math.cos(f.r));g.restore()
    }
-   // ROOM_DRAW
+
    g.lineCap="round";
    for(const [a,b,start] of [...marks,...trail]){
      g.save();g.globalAlpha=typeof start==="number"?1-(clock-start)/.135:.82;
