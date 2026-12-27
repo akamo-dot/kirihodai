@@ -132,6 +132,11 @@ function slash(chain, material) {
     const rate=(soft?1.12:timber ? .87 : 1)*(.956+.088*Math.random());
     const gain=1/Math.sqrt(1+Math.max(0,(chain||1)-1)*.08);
     recording("edge",rate,(brittle ? .43 : .78)*gain);
+    if(!brittle){
+      // Keep a short, descending edge after the initial fabric impact.
+      nz("bandpass",5500*rate,840,1.18,.27,.54*gain,.019,false,.024);
+      nz("bandpass",3020*rate,310,1.55,.31,.61*gain,.043,true,.014);
+    }
     if(brittle){
       recording("shatter",(.92+Math.random()*.17)*(material==="ceramic" ? .82 : 1),.67*gain);
       thickGlass(osc,nz,.54*gain)
