@@ -281,7 +281,9 @@ function render() {
     const brush = 'px "Yuji Boku","Hiragino Mincho ProN",serif',
       giantOn = state === "giant";
     g.textAlign = "center";
-    if (combo > 1) {
+    if(mode==="normal"&&combo>1){
+      comboBadge(g,combo,W/2,giantOn?70:142,Math.min(.84,W/440),F.combo-comboT,clamp(comboT/.23,0,1),calm||flair.reduce);
+    }else if (combo > 1) {
       const z = 1 + bump * 0.14,
         f = giantOn ? 46 : Math.min(140, W * 0.34);
       g.save();

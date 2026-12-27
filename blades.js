@@ -36,12 +36,7 @@ const blades = (() => {
   // Leave a gap after the last swipe. The guard seats before the 450ms release.
   function sheathe(){
     beamOff();
-    nz("bandpass",3900,780,2,.099,.39,.012,false,.009);
-    nz("lowpass",1400,230,1,.064,.61,.099,false,.001);
-    for(const [f,v,d] of [[1960,.38,.33],[3200,.25,.28],[5160,.14,.23]]){
-      osc("sine",f,f*.996,d,v,.105,true);
-      nz("bandpass",f*1.02,f,22,.09,v,.102,false,.001);
-    }
+    if(!recording("saya",1,1.16))click();
   }
   function scatter(count,material){
     const n=Math.min(12,Math.max(4,count*2));

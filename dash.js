@@ -714,7 +714,7 @@
       b.clip();b.drawImage(im,im.width*.22,im.height*.065,im.width*.53,im.height*.24,0,0,300,204);return c
     }
     const tasks = [];
-    for(const name of ["readyBlade","strikeBlade","sideBlade","coreBlade"])
+    for(const name of ["bladeMove0","bladeMove1","coreBlade"])
       tasks.push(async()=>{TEX[name]=[await image(name)]});
     const nightProps=[
       ["geta",.89,"timber","wood"],["lacquer",1.16,"silkIn","wood"],["kimono",1.78,"silkIn","cloth"],
@@ -764,7 +764,7 @@
                   : ["out", "in", "far"]
                 ).map((f) => image(d.id + "_" + f)),
               );
-        const h = icon ? 0.91 : d.height_m,
+        const h = icon ? 0.91 : n==="test" ? .54 : d.height_m,
           w =
             h *
             (!icon && d.pixels
@@ -1026,7 +1026,7 @@
     // All pieces of one obstacle share a cut budget and debounce.
     const follow = q.follow ?? {
       left:
-        course.firing || q.n === "dispenser" || q.bullet
+        q.n === "dispenser" || q.bullet
           ? 0
           : DEF[q.n].big
             ? 2
@@ -1074,29 +1074,7 @@
       bake(k);
       return k;
     };
-    if (course.firing && (!q.side || items.length < 36)) {
-      const parts = [];
-      for (const [poly, sign] of [
-        [lo, 1],
-        [up, -1],
-      ]) {
-        const a = l[0] * sign,
-          b = l[1] * sign,
-          c = l[2] * sign;
-        const mid = Math.max(...poly.map(([x, y]) => x * a + y * b + c)) * 0.5;
-        const inner = half(poly, -a, -b, mid - c),
-          outer = half(poly, a, b, c - mid);
-        if (area(inner) < 0.003 || area(outer) < 0.003)
-          parts.push(mk(poly, sign < 0));
-        else {
-          const edge = mk(outer, sign < 0);
-          edge.vy += sign * 1.3;
-          edge.vx *= 1.35;
-          parts.push(mk(inner, sign < 0), edge);
-        }
-      }
-      items.splice(i, 1, ...parts);
-    } else items.splice(i, 1, mk(lo, false), mk(up, true));
+    items.splice(i, 1, mk(lo, false), mk(up, true));
     if (first && q.side) {
       world.cut(q.side);
       cleared.add(q.side);
@@ -1341,9 +1319,6 @@
     best1 = 0;
   const ZONE = ["住宅街", "商店街", "工事中", "駅前", "妖怪街・宵の辻","妖怪街・傘小路","妖怪街・百鬼通り","妖怪街・鬼火横丁","台所","学校","オフィス","宇宙"];
   function onCut(q) {
-    if (!over && !course.firing) {
-      course.charge = Math.min(rules.frenzyCost, course.charge + 1);
-    }
     num++;
     if (mode === 1 && !over) {
       const b = DEF[q.n].big || 0;
@@ -1377,7 +1352,7 @@
       if (q.n !== "cone") flash = Math.max(flash, calm ? 0 : 0.1);
     }
     if (mode === 0 && strokeN >= 6) say("一閃 " + strokeN + "本！");
-    else if (mode > 0 && combo % 10 === 0) say(combo + " 連斬！");
+
     hud();
   }
   const say = (s) => {
@@ -1391,10 +1366,11 @@
       $("dashShare").hidden =
         true;
     newRun();
+    $("revive").hidden=true;
     $("bar").value = 0;
 
     strokeN = 0;
-    audio();
+    unlockSound();
     phase = "run";
     mode = 1;
     dist =
@@ -1434,9 +1410,9 @@
     $("hud").hidden = false;
     hud();
     ready();
+    nz("lowpass",840,170,1,.23,.68,.016,false,.002);
   }
   function hud() {
-    updateBurst();
     $("hp").innerHTML =
       [1, 2, 3]
         .map(
@@ -1474,8 +1450,6 @@
     lives: 3,
     immunity: 1.6,
     reach: 16,
-    frenzyCost: 25,
-    volleyInterval: 0.12,
     comboTime: 1.55,
     change: 400,
     signal: 1.2,
@@ -1581,11 +1555,7 @@
       era:0,warp:null,boss:null, clearedBoss:false, recovery:0,
       lid: false,
       lootIndex: 0,
-      firing: false,
-      charge: 0,
-      volley: 0,
-      nextVolley: 0,
-      effects: [],
+      revived:false,token:Symbol(),
       wires: new Set(),
       pulse: 0,
       lastX: null,
@@ -1670,6 +1640,7 @@
     $("guide").hidden = state === "result";
     $("go").hidden = !button;
     $("quit2").hidden = state !== "pause";
+    if(state!=="result")$("revive").hidden=true;
   }
   function result() {
 
@@ -1677,7 +1648,10 @@
       $("dashShare").hidden =
         false;
     const wasBoss=!!course.boss;
-    newRun();
+    const canContinue=hp===0&&over>0&&!course.revived&&dist<rules.end;
+    $("revive").hidden=!canContinue;
+    $("revive").disabled=false;
+    $("revive").textContent=typeof window.adBreak==="function"?"広告を見て続きから":"無料で続きから（1回限り）";
     if (tone) tone.frequency.setTargetAtTime(21000, ac.currentTime, 0.06);
     let best = 0;
     const m = Math.floor(dist);
@@ -1695,6 +1669,33 @@
     );
     mode = -1;
   }
+  $("revive").onclick=()=>{
+    if(phase!=="result"||hp!==0||course.revived||$("revive").disabled)return;
+    const button=$("revive"),token=course.token;
+    const valid=()=>phase==="result"&&course.token===token&&!course.revived;
+    const restore=()=>{
+      if(!valid())return;
+      course.revived=true;button.hidden=true;$("quit").hidden=false;
+      $("dashShare").hidden=$("dashName").hidden=true;
+      mode=1;over=stopT=flash=shake=combo=comboT=0;
+      hp=rules.lives;safe=2;hitT=9;mask=big=null;
+      if(course.boss){
+        const b=course.boss;
+        b.attack=b.age0+2.2;b.open=0;b.live=b.sound=b.shot=false;
+      }
+      resume();ready();say("復活！");
+    };
+    // No ad provider on Pages yet. Only a completed rewarded placement grants the ad retry.
+    if(typeof window.adBreak!=="function")return restore();
+    button.disabled=true;
+    const cancel=()=>{if(valid()){button.disabled=false;button.textContent="もう一度広告を読み込む"}};
+    let watched=false;
+    try{
+      window.adBreak({type:"reward",name:"dash-continue",
+        beforeReward:show=>{if(valid())show()},
+        adViewed:()=>{watched=true},adBreakDone:()=>watched?restore():cancel});
+    }catch{cancel()}
+  };
   function resume() {
     audio();
     phase = "run";
@@ -1750,6 +1751,7 @@
     audio();
     if(!ac)return;
     if(ac.state!=="running"){
+      ac.resume().catch(()=>{});
       const warm=ac.createBufferSource();warm.buffer=ac.createBuffer(1,1,ac.sampleRate);
       warm.connect(master);warm.start();
       clearTimeout(retryAudio);
@@ -2061,72 +2063,6 @@
     }
   }
 
-  function updateBurst() {
-    const el = $("shred"),
-      full = course.charge === rules.frenzyCost;
-    el.disabled = !full || over > 0 || course.volley > 0;
-    if (el.dataset.count === String(course.charge)) return;
-    el.dataset.count = course.charge;
-    el.textContent = full
-      ? "千切り"
-      : "千切り " + course.charge + "/" + rules.frenzyCost;
-    el.style.setProperty(
-      "--ready",
-      (100 * course.charge) / rules.frenzyCost + "%",
-    );
-  }
-  function fireBurst() {
-    if (
-      phase !== "run" ||
-      over ||
-      course.volley ||
-      course.charge < rules.frenzyCost
-    )
-      return;
-    audio();
-    course.charge = 0;
-    course.volley = 3;
-    course.nextVolley = t;
-    updateBurst();
-    volleyStep();
-  }
-  $("shred").onclick = fireBurst;
-  function volleyStep() {
-    if (!course.volley || t < course.nextVolley || over) return;
-    const pass = 3 - course.volley--;
-    course.nextVolley = t + rules.volleyInterval;
-    const slope = [0.22, -0.25, 0.06][pass];
-    for (let j = 0; j < 8; j++) {
-      const y = (H * (j + 0.35)) / 8;
-      course.effects.push({
-        a: [0, y - W * slope * 0.5],
-        b: [W, y + W * slope * 0.5],
-        life: 0.13,
-      });
-    }
-    nz("bandpass", 5200, 650, 0.7, 0.15, 0.56);
-    course.firing = true;
-    for (const q of items.slice()) {
-      if (
-        q.cut ||
-        q.z < 0.8 ||
-        q.z > 26 ||
-        (q.n === "dispenser" && q.age0 < 0.5)
-      )
-        continue;
-      const [x, y] = toG(q, q.c);
-      if (
-        q.side &&
-        (x < -sc(q.z) * DEF[q.n].w * 0.5 || x > W + sc(q.z) * DEF[q.n].w * 0.5)
-      )
-        continue;
-      const a = toL(q, [x - W, y - W * slope]),
-        b = toL(q, [x + W, y + W * slope]);
-      strike(q, a, b);
-    }
-    course.firing = false;
-    updateBurst();
-  }
   const contactDepth=()=>EYE*F/(rules.hitLine*H-HY);
   const bossDistance=()=>Math.max(contactDepth()+1,F*3.46/(H*.56),F*2.45/(W*.83));
   function advance(dt) {
@@ -2151,7 +2087,7 @@
     if(!over && dist===rules.duel&&!course.clearedBoss&&!course.boss){
       const q=make("ronin",0,bossDistance()+4,{boss:true,enemy:true,age0:0,health:rules.bossLife,turn:0,attack:1.85,open:0,hits:0,sign:1,lastStrike:-10});course.boss=q;items.push(q);clearInput();big=null;hud();
     }
-    $("total").textContent = combo > 1 ? combo + " 連斬" : "";
+
     while (!over && course.lootIndex < rules.loot.length) {
       const [at, n, x] = rules.loot[course.lootIndex];
       if (dist < at - 31) break;
@@ -2306,8 +2242,6 @@
   cv.addEventListener("pointercancel", up);
   function step(dt0) {
     t += dt0;
-    volleyStep();
-    course.effects = course.effects.filter((e) => (e.life -= dt0) > 0);
     shake *= Math.exp(-8 * dt0);
     flash = Math.max(0, flash - dt0 * 3.5);
     for (const p of trail) p.l -= dt0;
@@ -2326,6 +2260,12 @@
       dt = dt0 * 0.5;
     }
     if (over) {
+      // Keep the current enemies, station and boss HP intact while offering a retry.
+      if(!hp&&!course.revived){
+        over+=dt0;
+        if(over>=.55)result();
+        return;
+      }
       const o = over;
       over += dt0;
       if (o < 0.5) {
@@ -2687,14 +2627,6 @@
   }
   function overlay() {
     g.save();
-    for (const e of course.effects) {
-      g.strokeStyle = "rgba(134,224,255," + e.life * 10 + ")";
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(...e.a);
-      g.lineTo(...e.b);
-      g.stroke();
-    }
     if(course.boss&&!over){
       const w=Math.min(W*.70,354),x=(W-w)/2,y=H*.161;
       g.save();g.font="bold 14px sans-serif";g.textAlign="center";g.fillStyle="#fff2d4";g.fillText("落ち武者　あと"+course.boss.health+"太刀",W/2,y-6);g.restore();
@@ -2752,6 +2684,53 @@
     }
     g.restore();
   }
+  // Bake the luminous silhouette once. No live blur in the render loop.
+  function targetGlow(d){
+    const c=document.createElement("canvas"),ctx=c.getContext("2d");
+    const unit=152/Math.max(d.w,d.h),w=Math.ceil(d.w*unit),h=Math.ceil(d.h*unit);
+    const pad=32;
+    c.width=w+pad*2;c.height=h+pad*2;
+    const paper=d.stick||d.key==="test";
+    ctx.shadowColor=paper?"#0088ff":"#00cfff";
+    ctx.shadowBlur=paper?30:22;
+    for(let i=0;i<(paper?7:4);i++)ctx.drawImage(d.shadow,pad,pad,w,h);
+    ctx.shadowColor="#a8faff";ctx.shadowBlur=7;
+    ctx.drawImage(d.shadow,pad,pad,w,h);
+    ctx.shadowColor="#051631";ctx.shadowBlur=paper?4:2;
+    for(let i=0;i<4;i++)ctx.drawImage(d.shadow,pad,pad,w,h);
+    return {c,p:pad/unit};
+  }
+  function drawWarrior(q,d){
+    const h=d.h, elapsed=q.age0-q.attack, side=q.turn===2;
+    const open=q.open>q.age0&&q.hits<rules.hitsPerOpening;
+    const stagger=open?easeIn((t-q.returnAt)/.09):0;
+    const atlas=TEX[side?"bladeMove1":"bladeMove0"][0];
+    const frame=elapsed<0?2*easeIn((elapsed+1.08)/1.08):2+6*q.swing;
+    const fall=1-easeIn((elapsed-.67)/.16);
+    const wind=easeIn((elapsed+1.1)/.14)*fall;
+    const base=g.globalAlpha;
+    const draw=(i,alpha)=>{
+      if(alpha<=0)return;
+      const cell=atlas.width/3;
+      g.globalAlpha=base*alpha;
+      g.drawImage(atlas,(i%3)*cell,Math.floor(i/3)*cell,cell,cell,-h/2,-h,h,h);
+    };
+    if(wind<1&&stagger<1){
+      g.globalAlpha=base*(1-wind)*(1-stagger);
+      g.drawImage(q.tex,-d.w/2,-h,d.w,h);
+    }
+    if(wind>0&&stagger<1){
+      g.save();g.scale(q.sign,1);
+      // A single exposure keeps the helmet and hands sharp at peak velocity.
+      draw(Math.round(frame),wind*(1-stagger));
+      g.restore();
+    }
+    if(stagger>0){
+      g.globalAlpha=base*stagger;
+      g.drawImage(TEX.coreBlade[0],-h/2,-h,h,h);
+    }
+    g.globalAlpha=base;
+  }
   function drawQ(q) {
     const k = sc(q.z),
       al = q.life
@@ -2782,13 +2761,14 @@
         g.drawImage(TEX.post[0], d.b[0], d.b[1], d.w, d.h);
         g.globalAlpha = al * open;
       }
-      if (q.cabinet) machineFace(q, g, false);
-      else if(q.boss&&(q.open>q.age0&&q.hits<rules.hitsPerOpening||q.wind>.015||q.swing>0&&q.age0-q.attack<.88)){
-        const open=q.open>q.age0&&q.hits<rules.hitsPerOpening;
-        const pose=open?"coreBlade":q.swing>.43?"strikeBlade":q.turn===2?"sideBlade":"readyBlade";
-        g.save();g.scale(open?1:q.sign,1);
-        g.drawImage(TEX[pose][0],-d.h*.5,-d.h,d.h,d.h);g.restore()
+      if(!q.cut&&!q.side&&!q.boss&&!q.bonus&&d.shadow){
+        const {c,p}=d.aura??=targetGlow(d);
+        g.globalAlpha=al*(d.stick?1:.78);
+        g.drawImage(c,-d.w/2-p,-d.h-p,d.w+2*p,d.h+2*p);
+        g.globalAlpha=al;
       }
+      if(q.cabinet)machineFace(q,g,false);
+      else if(q.boss)drawWarrior(q,d);
       else g.drawImage(detail(q), d.b[0], d.b[1], d.w, d.h);
       details(q, d, k);
     }
@@ -2987,6 +2967,10 @@
       }
       g.globalAlpha = 1;
     }
+    if(!over&&phase==="run"&&combo>1){
+      comboBadge(g,combo,W*.5,course.boss?H*.84:Math.min(125,H*.185),course.boss?.58:.71,
+        rules.comboTime-comboT,clamp(comboT/.27,0,1),calm||flair.reduce);
+    }
     if (big && !over && !course.boss) {
       const u = clamp((1.05 - Math.min(1.05, big.l % 1.5)) * 9, 0, 1),
         z = Math.min(38, (W * 0.78) / Math.max(4, big.s.length));
@@ -3102,7 +3086,17 @@
       try {
         if (sessionStorage.getItem("dashGo") === "yes") {
           sessionStorage.removeItem("dashGo");
-          start();
+          audio();
+          // Navigation may lose user activation. Never advance silently while audio is blocked.
+          if(mute||!ac||ac.state==="running")start();
+          else {
+            $("go").textContent="タップして疾走";
+            const begin=()=>{
+              if(phase==="title"&&ac.state==="running"&&!document.hidden)start();
+              if(phase!=="title")ac.removeEventListener("statechange",begin);
+            };
+            ac.addEventListener("statechange",begin);
+          }
         }
       } catch {}
       render();

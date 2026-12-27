@@ -13,3 +13,5 @@
 
 - edge1.wav, edge2.wav, edge3.wav — [Sword Swings](https://freesound.org/people/SamsterBirdies/sounds/353708/) by SamsterBirdies, CC0. Excerpts layered, downmixed, rate adjusted and normalized.
 - shatter.wav — [Glass Shatter](https://freesound.org/people/JustInvoke/sounds/446137/) by JustInvoke, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Downmixed, trimmed and layered at different speeds with delayed shard tails and peak normalization. Attribution is also visible in settings.
+
+- saya.wav — [Katana sheath](https://freesound.org/people/Scottrex05/sounds/593485/) by Scottrex05, CC0, layered with [katana](https://freesound.org/people/Halleck/sounds/19334/) by Halleck, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Freesound HQ previews, excerpted, mixed to mono, time and pitch adjusted, level normalized. Attribution also appears in settings.
