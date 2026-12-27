@@ -223,11 +223,559 @@
     "parts": [],
     "card": "art/root.webp"
   },
-  {"id":"suite_tv","name":"テレビ台","type":"suite","access":"free","level":1,"card":"interiors/thumb-tv.webp","background":"interiors/tv.webp","parts":[],"extra":["interiors/cores.webp"],"stars":4,"air":190,"items":[[0,187,474,832,855],[0,197,954,317,1033],[8,327,984,405,1037],[0,452,1013,581,961,615,975,604,999,485,1043,452,1025],[8,671,1012,768,966,819,968,836,999,807,1039,705,1045],[0,24,600,156,600,157,1080,171,1084,144,1160,10,1160,10,1127,24,1110],[4,833,538,849,414,972,388,1024,422,1024,946,1017,1084,990,1140,905,1140,882,1080,879,866,844,748],[7,155,899,187,862,829,862,871,900,871,912,155,912],[7,154,1053,872,1071]]},
-  {"id":"suite_garage","name":"車庫","type":"suite","access":"free","level":1,"card":"interiors/thumb-garage.webp","background":"interiors/garage.webp","parts":[],"extra":["interiors/cores.webp","interiors/props.webp"],"stars":5,"air":102,"items":[[1,198,759,207,717,257,664,208,642,208,612,269,598,273,639,327,532,360,508,505,502,662,508,704,542,748,641,754,602,783,598,817,613,816,642,769,665,820,719,827,812,817,993,737,995,724,964,298,965,294,996,207,991],[1,9,825,52,315,148,315,181,825],[1,6,870,177,1062],[1,706,361,785,296,984,295,1023,385,1023,509,706,507],[8,865,568,1022,818],[8,857,886,1018,1066]],"wall":[220,220,360,239,799,1100]},
-  {"id":"suite_treasure","name":"お父さんの宝物棚","type":"suite","access":"free","level":1,"card":"interiors/thumb-treasure.webp","background":"interiors/treasure.webp","parts":[],"extra":["interiors/cores.webp"],"stars":5,"air":315,"items":[[1,41,549,101,533,350,541,510,552,845,543,931,565,921,598,785,600,789,732,880,752,871,777,686,777,695,837,669,838,653,772,499,775,500,871,432,872,412,762,317,758,295,862,237,869,211,756,61,746,61,719,143,709,143,586,42,566],[1,83,85,368,82,382,151,292,260,254,279,274,335,318,368,318,427,145,427,144,366,210,324,209,267,112,205],[0,478,425,479,389,514,383,532,108,595,96,604,58,754,56,767,96,825,121,825,425],[1,109,1294,108,1212,137,1206,138,1015,290,1014,293,1206,314,1212,317,1294],[2,570,1061,635,1026,622,930,712,930,700,1026,766,1061,766,1279,574,1285],[1,953,40,992,37,995,1296,941,1296,940,1102,860,1158,863,1011,946,1005]],"back":[492,19,12,960,907,1331]},
-  {"id":"suite_staff","name":"職員室","type":"suite","access":"free","level":1,"card":"interiors/thumb-staff.webp","background":"interiors/staff.webp","parts":[],"extra":["interiors/cores.webp"],"stars":4,"air":510,"items":[[3,306,843,374,486,738,486,806,842,776,1286,322,1286],[7,59,352,108,263,168,241,274,284,324,359,316,448,265,512,222,527,300,572,290,611,208,631,119,611,119,570,182,531,120,505,62,439],[2,435,213,556,61,719,143,592,305,592,498,518,498,529,330],[1,814,235,864,213,916,327,928,526,981,531,991,646,818,639,828,524,891,522,894,361,819,288],[3,0,912,50,737,293,736,294,793,260,1132,0,1132],[8,873,753,918,735,941,764,972,1143,954,1157,890,886]]},
-  {"id":"suite_moving","name":"引っ越しの日","type":"suite","access":"free","level":1,"card":"interiors/thumb-moving.webp","background":"interiors/moving.webp","parts":[],"extra":["interiors/cores.webp","interiors/props.webp"],"stars":3,"air":235,"items":[[5,292,682,337,626,688,626,730,682,723,1093,293,1093],[0,37,175,282,175,300,214,293,841,278,888,38,888],[8,893,151,1002,151,1010,879,897,879],[8,550,626,554,521,597,493,709,466,847,494,875,555,865,880,728,882,728,681,689,626],[4,36,1125,75,1066,93,1051,94,986,225,975,238,1051,287,1110,288,1176,213,1217,124,1221,35,1195],[3,767,988,957,984,998,1028,1007,1220,786,1222,762,1165]],"wall":[476,12,405,428,844,1234]},
-  {"id":"suite_museum","name":"美術館","type":"suite","access":"free","level":1,"card":"interiors/thumb-museum.webp","background":"interiors/museum.webp","parts":[],"extra":["interiors/cores.webp"],"stars":5,"air":77,"items":[[4,424,999,355,879,325,800,320,742,335,687,367,648,442,604,447,555,424,524,623,522,599,555,604,604,674,641,710,683,729,744,718,820,686,893,620,1001,526,1010],[7,32,382,270,739],[2,823,452,994,1070],[4,317,1021,350,972,409,972,424,999,530,1009,621,1001,636,973,688,973,722,1021,722,1155,317,1155],[8,92,1071,255,1151,398,1191,512,1202,646,1188,783,1143,945,1071,946,1091,797,1161,655,1207,512,1226,393,1213,245,1172,92,1092],[1,57,1030,94,1030,90,1290,139,1300,139,1342,12,1342,12,1303,61,1290],[1,942,1030,977,1030,976,1289,1023,1300,1023,1342,893,1342,893,1300,942,1289]],"back":[489,348,421,1370,1360,1360,1360]},
-  {"id":"suite_wedding","name":"結婚式場","type":"suite","access":"free","level":1,"card":"interiors/thumb-wedding.webp","background":"interiors/wedding.webp","parts":[],"extra":["interiors/cores.webp"],"stars":5,"air":680,"items":[[6,292,949,292,783,322,775,322,652,309,645,324,591,357,591,357,487,402,481,400,373,386,368,407,309,462,265,506,264,560,327,620,336,622,427,672,434,664,480,670,487,671,637,710,641,712,777,745,781,750,955,701,968,314,965],[2,8,990,8,901,42,885,42,811,71,795,71,727,107,713,104,642,176,642,173,715,209,724,213,801,245,811,245,889,270,901,269,991],[4,780,761,800,687,850,657,953,647,1019,715,1021,829,963,831,947,944,956,979,860,979,853,827,786,813],[1,45,178,74,119,148,80,225,119,255,189,218,263,169,297,172,532,125,532,129,295,70,258],[3,404,1082,421,988,601,987,613,1091,428,1092],[8,736,223,754,155,808,122,854,133,879,81,932,48,994,72,1015,147,986,226,939,280,949,424,917,424,913,263,893,243,835,350,841,504,806,501,808,345,757,289]],"back":[200,580,566,550,1125,10]}
+  {
+    "id": "suite_tv",
+    "name": "テレビ台",
+    "type": "suite",
+    "access": "free",
+    "level": 1,
+    "card": "interiors/layers/card-tv.webp",
+    "background": "interiors/layers/tv.webp",
+    "parts": [],
+    "extra": [
+      "interiors/cores.webp",
+      "interiors/layers/tv0.webp",
+      "interiors/layers/tv1.webp",
+      "interiors/layers/tv2.webp",
+      "interiors/layers/tv3.webp",
+      "interiors/layers/tv4.webp",
+      "interiors/layers/tv5.webp",
+      "interiors/layers/tv6.webp"
+    ],
+    "stars": 4,
+    "air": 190,
+    "items": [
+      [
+        0,
+        512,
+        962,
+        668,
+        476,
+        "interiors/layers/tv0.webp"
+      ],
+      [
+        0,
+        87,
+        1134,
+        155,
+        360,
+        "interiors/layers/tv1.webp"
+      ],
+      [
+        4,
+        938,
+        1140,
+        172,
+        375,
+        "interiors/layers/tv2.webp"
+      ],
+      [
+        0,
+        285,
+        1057,
+        165,
+        71,
+        "interiors/layers/tv3.webp"
+      ],
+      [
+        8,
+        512,
+        1057,
+        110,
+        76,
+        "interiors/layers/tv4.webp"
+      ],
+      [
+        8,
+        745,
+        1057,
+        148,
+        67,
+        "interiors/layers/tv5.webp"
+      ],
+      [
+        7,
+        512,
+        1100,
+        694,
+        167,
+        "interiors/layers/tv6.webp"
+      ]
+    ],
+    "floors": [
+      1110,
+      1134,
+      1140,
+      1110,
+      1110,
+      1110,
+      1100
+    ]
+  },
+  {
+    "id": "suite_garage",
+    "name": "車庫",
+    "type": "suite",
+    "access": "free",
+    "level": 1,
+    "card": "interiors/layers/card-garage.webp",
+    "background": "interiors/layers/garage.webp",
+    "parts": [],
+    "extra": [
+      "interiors/cores.webp",
+      "interiors/layers/garage0.webp",
+      "interiors/layers/garage1.webp",
+      "interiors/layers/garage2.webp",
+      "interiors/layers/garage3.webp",
+      "interiors/layers/garage4.webp",
+      "interiors/layers/garage5.webp"
+    ],
+    "stars": 5,
+    "air": 102,
+    "items": [
+      [
+        1,
+        502,
+        1045,
+        614,
+        507,
+        "interiors/layers/garage0.webp"
+      ],
+      [
+        1,
+        805,
+        511,
+        376,
+        280,
+        "interiors/layers/garage1.webp"
+      ],
+      [
+        1,
+        98,
+        862,
+        178,
+        510,
+        "interiors/layers/garage2.webp"
+      ],
+      [
+        8,
+        912,
+        891,
+        204,
+        351,
+        "interiors/layers/garage3.webp"
+      ],
+      [
+        1,
+        148,
+        1242,
+        248,
+        225,
+        "interiors/layers/garage4.webp"
+      ],
+      [
+        8,
+        869,
+        1231,
+        213,
+        230,
+        "interiors/layers/garage5.webp"
+      ]
+    ],
+    "floors": [
+      1045,
+      832,
+      862,
+      891,
+      1242,
+      1231
+    ]
+  },
+  {
+    "id": "suite_treasure",
+    "name": "お父さんの宝物棚",
+    "type": "suite",
+    "access": "free",
+    "level": 1,
+    "card": "interiors/layers/card-treasure.webp",
+    "background": "interiors/layers/treasure.webp",
+    "parts": [],
+    "extra": [
+      "interiors/cores.webp",
+      "interiors/layers/treasure0.webp",
+      "interiors/layers/treasure1.webp",
+      "interiors/layers/treasure2.webp",
+      "interiors/layers/treasure3.webp",
+      "interiors/layers/treasure4.webp",
+      "interiors/layers/treasure5.webp"
+    ],
+    "stars": 5,
+    "air": 315,
+    "items": [
+      [
+        1,
+        388,
+        858,
+        639,
+        358,
+        "interiors/layers/treasure0.webp"
+      ],
+      [
+        2,
+        789,
+        1280,
+        245,
+        339,
+        "interiors/layers/treasure1.webp"
+      ],
+      [
+        1,
+        215,
+        1280,
+        270,
+        353,
+        "interiors/layers/treasure2.webp"
+      ],
+      [
+        1,
+        229,
+        425,
+        329,
+        366,
+        "interiors/layers/treasure3.webp"
+      ],
+      [
+        0,
+        727,
+        425,
+        408,
+        350,
+        "interiors/layers/treasure4.webp"
+      ],
+      [
+        1,
+        862,
+        856,
+        308,
+        334,
+        "interiors/layers/treasure5.webp"
+      ]
+    ],
+    "floors": [
+      858,
+      1280,
+      1280,
+      425,
+      425,
+      856
+    ],
+    "whisky": 1
+  },
+  {
+    "id": "suite_staff",
+    "name": "職員室",
+    "type": "suite",
+    "access": "free",
+    "level": 1,
+    "card": "interiors/layers/card-staff.webp",
+    "background": "interiors/layers/staff.webp",
+    "parts": [],
+    "extra": [
+      "interiors/cores.webp",
+      "interiors/layers/staff0.webp",
+      "interiors/layers/staff1.webp",
+      "interiors/layers/staff2.webp",
+      "interiors/layers/staff3.webp",
+      "interiors/layers/staff4.webp",
+      "interiors/layers/staff5.webp"
+    ],
+    "stars": 4,
+    "air": 510,
+    "items": [
+      [
+        3,
+        505,
+        1220,
+        467,
+        565,
+        "interiors/layers/staff0.webp"
+      ],
+      [
+        7,
+        175,
+        635,
+        280,
+        420,
+        "interiors/layers/staff1.webp"
+      ],
+      [
+        3,
+        148,
+        1186,
+        236,
+        269,
+        "interiors/layers/staff2.webp"
+      ],
+      [
+        2,
+        493,
+        662,
+        270,
+        439,
+        "interiors/layers/staff3.webp"
+      ],
+      [
+        1,
+        841,
+        695,
+        250,
+        432,
+        "interiors/layers/staff4.webp"
+      ],
+      [
+        8,
+        872,
+        1110,
+        245,
+        295,
+        "interiors/layers/staff5.webp"
+      ]
+    ],
+    "floors": [
+      1220,
+      635,
+      1186,
+      662,
+      695,
+      1110
+    ]
+  },
+  {
+    "id": "suite_moving",
+    "name": "引っ越しの日",
+    "type": "suite",
+    "access": "free",
+    "level": 1,
+    "card": "interiors/layers/card-moving.webp",
+    "background": "interiors/layers/moving.webp",
+    "parts": [],
+    "extra": [
+      "interiors/cores.webp",
+      "interiors/props.webp",
+      "interiors/layers/moving0.webp",
+      "interiors/layers/moving1.webp",
+      "interiors/layers/moving2.webp",
+      "interiors/layers/moving3.webp",
+      "interiors/layers/moving4.webp",
+      "interiors/layers/moving5.webp"
+    ],
+    "stars": 3,
+    "air": 235,
+    "items": [
+      [
+        5,
+        519,
+        1110,
+        466,
+        456,
+        "interiors/layers/moving0.webp"
+      ],
+      [
+        0,
+        143,
+        880,
+        275,
+        694,
+        "interiors/layers/moving1.webp"
+      ],
+      [
+        8,
+        921,
+        879,
+        165,
+        706,
+        "interiors/layers/moving2.webp"
+      ],
+      [
+        8,
+        634,
+        890,
+        380,
+        317,
+        "interiors/layers/moving3.webp"
+      ],
+      [
+        4,
+        172,
+        1250,
+        250,
+        268,
+        "interiors/layers/moving4.webp"
+      ],
+      [
+        3,
+        857,
+        1250,
+        270,
+        275,
+        "interiors/layers/moving5.webp"
+      ]
+    ],
+    "floors": [
+      1110,
+      880,
+      879,
+      890,
+      1250,
+      1250
+    ]
+  },
+  {
+    "id": "suite_museum",
+    "name": "美術館",
+    "type": "suite",
+    "access": "free",
+    "level": 1,
+    "card": "interiors/layers/card-museum.webp",
+    "background": "interiors/layers/museum.webp",
+    "parts": [],
+    "extra": [
+      "interiors/cores.webp",
+      "interiors/layers/museum0.webp",
+      "interiors/layers/museum1.webp",
+      "interiors/layers/museum2.webp",
+      "interiors/layers/museum3.webp",
+      "interiors/layers/museum4.webp"
+    ],
+    "stars": 5,
+    "air": 77,
+    "items": [
+      [
+        4,
+        512,
+        960,
+        450,
+        605,
+        "interiors/layers/museum0.webp"
+      ],
+      [
+        7,
+        146,
+        699,
+        244,
+        401,
+        "interiors/layers/museum1.webp"
+      ],
+      [
+        4,
+        512,
+        1165,
+        443,
+        248,
+        "interiors/layers/museum2.webp"
+      ],
+      [
+        2,
+        886,
+        1089,
+        219,
+        528,
+        "interiors/layers/museum3.webp"
+      ],
+      [
+        8,
+        511,
+        1392,
+        443,
+        210,
+        "interiors/layers/museum4.webp"
+      ]
+    ],
+    "floors": [
+      1165,
+      1066,
+      1165,
+      1089,
+      1392
+    ]
+  },
+  {
+    "id": "suite_wedding",
+    "name": "結婚式場",
+    "type": "suite",
+    "access": "free",
+    "level": 1,
+    "card": "interiors/layers/card-wedding.webp",
+    "background": "interiors/layers/wedding.webp",
+    "parts": [],
+    "extra": [
+      "interiors/cores.webp",
+      "interiors/layers/wedding0.webp",
+      "interiors/layers/wedding1.webp",
+      "interiors/layers/wedding2.webp",
+      "interiors/layers/wedding3.webp",
+      "interiors/layers/wedding4.webp",
+      "interiors/layers/wedding5.webp"
+    ],
+    "stars": 5,
+    "air": 680,
+    "items": [
+      [
+        6,
+        510,
+        991,
+        486,
+        708,
+        "interiors/layers/wedding0.webp"
+      ],
+      [
+        2,
+        140,
+        1000,
+        235,
+        325,
+        "interiors/layers/wedding1.webp"
+      ],
+      [
+        4,
+        890,
+        990,
+        236,
+        334,
+        "interiors/layers/wedding2.webp"
+      ],
+      [
+        1,
+        173,
+        468,
+        252,
+        401,
+        "interiors/layers/wedding3.webp"
+      ],
+      [
+        3,
+        510,
+        1077,
+        177,
+        88,
+        "interiors/layers/wedding4.webp"
+      ],
+      [
+        8,
+        842,
+        504,
+        237,
+        418,
+        "interiors/layers/wedding5.webp"
+      ]
+    ],
+    "floors": [
+      991,
+      1000,
+      990,
+      971,
+      1077,
+      967
+    ]
+  }
 ]
