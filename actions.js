@@ -231,9 +231,17 @@ const actions = (() => {
           .map(ensurePhoto),
       );
   }
-  // Ten targets per phrase. Alternate a large object and a giant encounter.
-  const rhythm = "s s m L smm sss s s m G mms sss".split(" ");
-  const spacing=[.88,.88,1.2,1.65,1.05,1.12];
+  // Each of these blocks contains six small, three medium and one large.
+  const patterns=["s s ms L sm ss m","sm s s L mss sm","s ms s L m sm ss","s m ss L smm ss"];
+  let rhythm=[], giantIn=0, phrases=0, lastPattern=-1;
+  function plan(){
+    let idx=phrases?Math.floor(Math.random()*patterns.length):0;
+    if(idx===lastPattern)idx=(idx+1)%patterns.length;
+    lastPattern=idx;
+    rhythm=patterns[idx].split(" ");
+    if(!--giantIn){rhythm[3]="G";giantIn=5+Math.floor(Math.random()*3)}
+    phrases++;
+  }
   let recent = [],
     apple = false,
     giantKey,
@@ -243,7 +251,7 @@ const actions = (() => {
   function reset() {
     recent = [];
     apple = false;
-    order = 0;
+    order=phrases=0;giantIn=6;lastPattern=-1;rhythm=[];
     particles = [];
     ties = [];
     giantKey = null;
@@ -260,12 +268,16 @@ const actions = (() => {
     return id;
   }
   function spawn() {
-    const phase=order%6,group=rhythm[order%rhythm.length];
-    if ((phase<=1||phase===3||phase===4) && q0.some(q=>!q.gen&&!q.inner))
-      return 0.09;
-    order++;
-    sent=[2,4,6,7,9,12][phase];
-    if (group === "G") {
+    if(!rhythm.length)plan();
+    const group=rhythm[0],heavy=group==="L"||group==="G";
+    const live=q0.filter(q=>!q.gen&&!q.inner);
+    if((heavy&&live.length)||live.some(q=>q.wave==="L")||live.length+group.length>3)return .07;
+    const phase=heavy?3:rhythm.length===1?5:group.length>1?4:2;
+    const pace=phrases===1&&order<3 ? .78 : clamp(.9+phrases*.046,.9,1.42);
+    const rush=phase===5||(!heavy && order>2 && Math.random()<.27);
+    rhythm.shift();
+    order++;sent+=group.length;
+    if(group==="G") {
       sent = 0;
       giantKey = choose("G");
       giant();
@@ -279,18 +291,18 @@ const actions = (() => {
       const z=dim/Math.max(...KIND[id].slice(0,2));
       const dir=(order+i)%2?1:-1;
       const travel=Math.min(W,530);
-      const diagonal=group.length===1 && size!=="L" && (order%6!==1||order>2);
+      const diagonal=group.length===1 && size!=="L" && order>1 && Math.random()<.54;
       const x=diagonal?W/2-dir*(travel*.5+dim*.39):
         group.length===1?rnd(.36,.64)*W:W/2+((i+.5)/group.length-.5)*travel;
       let q=toss(id,x,diagonal?rnd(.05,.24)*GY:-dim*.53-i*27,
         diagonal?dir*travel*rnd(.52,.66):(W/2-x)*rnd(.26,.56),
-        diagonal?rnd(-84,50):phase===5?157:65,z);
-      q.path=diagonal?4:phase<2||phase===3?0:1+((i+order)%3);
+        diagonal?rnd(-98,80):heavy?rnd(42,90):pace*(rush?rnd(175,260):rnd(35,144))+i*18,z);
+      q.path=diagonal?4:order<3||heavy?0:1+((i+order)%3);
       q.origin=x;
       q.wave = size;
       if (id === "pen") q.r = 0.08;
     });
-    return spacing[phase];
+    return heavy?1.4:(rush?rnd(.29,.5):group.length>1?rnd(.69,.96):rnd(.57,1.08))/pace;
   }
   function noise(j) {
     const tone = (f, h, d, v = 0.18, at = 0) => osc("sine", f, h, d, v, at);

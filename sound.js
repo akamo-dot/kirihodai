@@ -125,7 +125,20 @@ function arrivalSound(weight = 1) {
   nz("bandpass", 1780, 830, 2, 0.055, 0.18, 0.039, false, 0.001);
 }
 function slash(chain, material) {
-  if(material==="glass")thickGlass(osc,nz,.96);
+  if(mode==="normal" && gear.id!=="beam"){
+    const brittle=["glass","ceramic"].includes(material);
+    const soft=["soft","wet","rubber"].includes(material);
+    const timber=["wood","hollow"].includes(material);
+    const rate=(soft?1.12:timber ? .87 : 1)*(.956+.088*Math.random());
+    const gain=1/Math.sqrt(1+Math.max(0,(chain||1)-1)*.08);
+    recording("edge",rate,(brittle ? .43 : .78)*gain);
+    if(brittle){
+      recording("shatter",(.92+Math.random()*.17)*(material==="ceramic" ? .82 : 1),.67*gain);
+      thickGlass(osc,nz,.54*gain)
+    } else if(timber)nz("bandpass",650,137,1.48,.15,.85*gain,.009,false,.001,true);
+    else if(soft)nz("lowpass",1650,146,.82,.105,.61*gain,.013,false,.001,true);
+    else if(material==="metal")nz("bandpass",3110,2240,13,.18,.44*gain,.009,true,.001);
+  }else if(material==="glass")thickGlass(osc,nz,.96);
   edgeSound(gear.id);
 }
 function click() {
@@ -240,7 +253,7 @@ const samples = new Map();
 async function loadRecordings() {
   try {
     const manifest = await (await fetch("./public/audio/index.json")).json();
-    for (const [key, files] of Object.entries(manifest)) {
+    await Promise.all(Object.entries(manifest).map(async ([key,files])=>{
       const bank = { clips: [], last: -1 };
       samples.set(key, bank);
       const decoded = [];
@@ -257,7 +270,7 @@ async function loadRecordings() {
         }),
       );
       bank.clips = decoded.filter(Boolean);
-    }
+    }));
   } catch {}
 }
 function recording(key,rate=1,level=1) {

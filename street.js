@@ -154,7 +154,7 @@ function streetScene(canvas) {
      float x=abs(pos.x);
      if(pos.y<.01){
        vec2 grid=pos.xz*vec2(1.65,1.42);
-       bool wood=pos.z>=1696.;
+       bool wood=pos.z>=1696. && curse.x>=0.;
        if(wood){grid*=vec2(3.4,.54);grid.y+=fract(sin(floor(grid.x)*1.67)*46.);}
        vec2 joint=abs(fract(grid)-.5);
        float gap=smoothstep(.465,.5,max(joint.x,joint.y))*(1.-smoothstep(5.,17.,depth));
@@ -502,13 +502,13 @@ function streetScene(canvas) {
       props.push(pole);
     }
   }
+  const extensions=[];
   function build() {
     quad([-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0], 100);
-    for (let j = -3; j < 265; j++) {
+    function bay(j,tail=0){
       const z = j * 8;
-      range(z);
-      if(z>=1016){
-        const school=z>=1696;
+      if(z>=1000 && tail!==1){
+        const school=z>=1696&&tail!==2;
         // Side bays, recessed light strips, skirting, ceiling and floor all share camera depth.
         ground(-3.24,3.24,z,z+8,0,37,.96);
         ground(-3.24,3.24,z,z+8,3.75,37,1.16);
@@ -527,7 +527,7 @@ function streetScene(canvas) {
           }
           prop(s*2.8,z+(s>0?1.8:5.8),id===83?1.85:id===84?0:.86,H*pictures[id].width/pictures[id].height,H,id,1);
         }
-        continue;
+        return;
       }
       // Match both ends of the wet and dry road textures across each join.
       ground(
@@ -576,7 +576,15 @@ function streetScene(canvas) {
         block(z, j, s);
       }
     }
+    for(let j=-3;j<265;j++){range(j*8);bay(j)}
     range(2120);
+    // The old street continues beyond the gate, but contains no live targets.
+    for(const [first,kind] of [[125,1],[212,2]]){
+      const save=props.length,from=data.length/7;
+      for(let j=first;j<first+13;j++)bay(j,kind);
+      extensions.push({at:first*8,cut:ranges[first+3][1],from,count:data.length/7-from});
+      props.length=save;
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     vertices = new Float32Array(data);
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
@@ -620,9 +628,10 @@ function streetScene(canvas) {
     magnet = 0,
     haunted = false,
     time = 0,
+    era = 0,
   ) {
     gl.uniform1f(pull, magnet);
-    gl.uniform2f(curse, haunted ? 1 : 0, time);
+    gl.uniform2f(curse, haunted ? 1 : era===1 ? -1 : 0, time);
     const a = Math.max(0, Math.min(3, (D + 21) / 125)),
       i = Math.floor(a);
     let u = Math.min(1, ((a - i) * 125) / 42);
@@ -640,7 +649,7 @@ function streetScene(canvas) {
       let night=Math.min(1,(D-473)/35);
       w[2]=night; w[3]=1-night;
     }
-    if(D>997){const x=Math.min(1,(D-997)/34);w[2]=1-x;w[0]=x}
+    if(era>=1){w[2]=0;w[0]=1}
     const tint = mix(grades, w),
       haze = mix(fogColors, w);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -661,11 +670,10 @@ function streetScene(canvas) {
     const start = Math.max(0, Math.floor(D / 8) + 2),
       end = Math.min(ranges.length - 1, start + 12);
 
-    gl.drawArrays(
-      gl.TRIANGLES,
-      ranges[start][1],
-      ranges[end][1] - ranges[start][1],
-    );
+    const extension=extensions[era],lo=ranges[start][1],hi=ranges[end][1];
+    const clipped=extension&&hi>extension.cut;
+    gl.drawArrays(gl.TRIANGLES,lo,Math.max(0,(clipped?extension.cut:hi)-lo));
+    if(clipped)gl.drawArrays(gl.TRIANGLES,extension.from,extension.count);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     return { tint, haze };
   }

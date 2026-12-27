@@ -39,7 +39,11 @@ function giant() {
   stroke = null;
   hold++;
   holdN = 0;
-  say("斬り放題", "時は止まっている", 0.75);
+  if(mode==="normal"){
+    say("大物出現", "時間停止　好きなだけ斬れ", .8);
+    osc("sine",178,52,.52,.58);
+    nz("bandpass",210,2600,1.8,.35,.35,0,true,.12);
+  }else say("斬り放題", "時は止まっている", 0.75);
   boomSnd(0.5);
   flash = calm ? 0 : 0.6;
 

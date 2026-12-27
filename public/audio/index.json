@@ -1,1 +1,10 @@
-{}
+{
+  "edge": [
+    "edge1.wav",
+    "edge2.wav",
+    "edge3.wav"
+  ],
+  "shatter": [
+    "shatter.wav"
+  ]
+}
