@@ -105,6 +105,11 @@ function makeSuite(t,images,host){
      });
      osc("triangle",316,85,.22,.34)
    }
+   if(id==="museum"){
+     special=clock+.46;
+     shatter(pair,23,.94);
+     for(const p of pair)p.wait=.46
+   }
    // ROOM_EVENTS
    return pair
  }
@@ -179,6 +184,10 @@ function makeSuite(t,images,host){
      f.vx*=Math.exp(-1.65*dt);f.vy=Math.min(317,f.vy+dt*1150);f.r+=dt*7;
      if(f.y<1420){f.x+=dt*(f.vx+Math.sin(f.r)*93);f.y+=dt*f.vy}
    }
+   if(id==="museum"&&special&&clock>=special){
+      special=null;targetImpact({photo:{sound:"ceramic"}});
+      for(let i=0;i<8;i++){const hz=rnd(900,3800);osc("sine",hz,hz*.98,.31,.092,rnd(.025,.32),true)}
+   }
    // ROOM_STEP
    for(const q of pieces){
      if(!q.gen||q.sleep)continue;
@@ -225,6 +234,12 @@ function makeSuite(t,images,host){
  }
  function render(){
    g.setTransform(k,0,0,k,0,0);g.drawImage(photo,0,0,1024,1536);
+   if(id==="museum"&&done.size){
+     g.drawImage(photo,0,150,1024,223,0,150,1024,902);
+     g.drawImage(photo,0,1350,1024,185,0,1052,1024,484);
+     if(!done.has(3))g.drawImage(photo,352,976,54,39,405,975,231,43);
+     for(const q of [...original].reverse())if(!done.has(q.i)||q.i===0&&special)draw(q)
+   }
    if(t.wall&&done.size){
      const [x,y,w,h,f,z]=t.wall,top=id==="garage"?192:0;
      g.drawImage(photo,x,y,w,h,0,top,1024,f-top);
@@ -234,7 +249,7 @@ function makeSuite(t,images,host){
        g.fillStyle="#291605";g.beginPath();g.ellipse((b.l+b.r)/2,b.b,b.w*.43,6,0,0,TAU);g.fill();g.restore();draw(q)
      }
    }
-   for(const i of done){if(t.wall)break;
+   for(const i of done){if(t.wall||id==="museum")break;
      const q=original[i],b=boxOf(q.P);g.save();path(q.P);g.clip();
      const sy=t.back?.[i]||Math.max(20,b.t-42);
      if(id==="staff"){
@@ -247,9 +262,9 @@ function makeSuite(t,images,host){
        g.drawImage(photo,i===0?800:360,top,i===0?92:99,i===0?72:bot-top,b.l,top,b.w,bot-top);
        if(b.b>bot)g.drawImage(photo,360,bot,66,b.b-bot,b.l,bot,b.w,b.b-bot)
      }else g.drawImage(photo,b.l,sy,b.w,24,b.l,b.t,b.w,b.h);
-     g.fillStyle=id==="tv"&&i===0?"transparent":"#180e0821";g.fillRect(b.l,b.t,b.w,b.h);g.restore()
+     g.fillStyle=id==="museum"||id==="tv"&&i===0?"transparent":"#180e0821";g.fillRect(b.l,b.t,b.w,b.h);g.restore()
    }
-   for(const q of pieces)if(q.gen)draw(q);
+   for(const q of pieces)if(q.gen&&!(q.wait>0&&id==='museum'))draw(q);
    for(const f of fx){
      g.save();g.translate(f.x,f.y);g.rotate(f.r);
      g.fillStyle="#fff4dc";g.fillRect(-f.w/2,0,f.w,f.w*.75*Math.cos(f.r));g.restore()
