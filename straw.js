@@ -674,6 +674,7 @@ function makeStraw(target, images, host) {
       kBegin();
     }
     inp.on = true;
+    if(!kengo&&sword==="beam")beamOn();
     humStep(0);
     inp.id = e.pointerId;
     inp.l = null;
@@ -842,6 +843,7 @@ function makeStraw(target, images, host) {
       else g.drawImage(images.bits, -f.r, -2, f.r * 2, 4);
       g.restore();
     }
+    if(sword==="beam"&&inp.on&&inp.l)blades.tip(g,...inp.l);
     if (mark && sword!=="claw") {
       const q = 1 - mark.t / 0.28;
       g.lineCap = "round";

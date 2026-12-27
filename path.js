@@ -2,7 +2,7 @@
 const pathA=(()=>{
   let levels,p,ready=false,freeze=0,advanceTimer,noticeTimer,run=0,blocked=false;
   const key="kirihodai-path-v1", modeAt=[];
-  function fresh(level=1){return {level,n:0,total:0,tries:0,wood:false,light:"#b2faff",mastered:false,gold:false}}
+  function fresh(level=1){return {level,n:0,total:0,tries:0,light:"#b2faff",mastered:false,gold:false}}
   function save(){try{localStorage.setItem(key,JSON.stringify(p))}catch{}}
   const rule=()=>levels[p.level-1],all=()=>gear.all;
   const allowed=n=>all()||p.level>=n;
@@ -14,8 +14,7 @@ const pathA=(()=>{
   function update(bounce=false){
     if(!ready)return;
     const r=rule(),left=remaining();
-    const pending=p.level===3&&!p.wood;
-    const goal=pending?"包丁で巻藁に挑む":r.label;
+    const goal=r.label;
     if(bounce){
       const counter=$("remain").querySelector("strong");
       if(counter)counter.textContent=String(left);
@@ -26,8 +25,8 @@ const pathA=(()=>{
     const badge=p.gold?"剣聖":p.mastered?"免許皆伝":r.name;
     $("journey").innerHTML="<span>腕前 "+p.level+"　"+badge+"</span><b>"+(p.gold?"試し斬り":goal+"　›")+"</b>";
     $("journey").title=r.reward;
-    $("progressText").textContent=p.gold?"剣聖":pending?"巻藁":goal+" → "+r.reward;
-    $("remain").innerHTML=p.gold?"皆伝":'あと <strong>'+ (pending?1:left)+'</strong> '+(r.event==="total"||r.event==="normal"?"太刀":"回")+"！";
+    $("progressText").textContent=p.gold?"剣聖":goal+" → "+r.reward;
+    $("remain").innerHTML=p.gold?"皆伝":'あと <strong>'+ left+'</strong> '+(r.event==="total"||r.event==="normal"?"太刀":"回")+"！";
     $("remain").classList.toggle("last",left<=5);
 
     $("lightChoice").hidden=!p.mastered&&!all();
@@ -76,17 +75,8 @@ const pathA=(()=>{
     save();
     if(hit&&remaining()===0)promote(cuts);
   }
-  function wooden(){
-    if(p.level!==3||p.wood)return;
-    p.wood=true;save();
-    $("remain").innerHTML="あと <strong>0</strong> 回！";
-    setTimeout(()=>{
-      if(!matGame.active||$("arena").hidden||p.level!==3)return;
-      update();popup("木刀","まずは、振れ！",()=>{if(matGame.active)matGame.direct("maki","wood")})
-    },1050)
-  }
   function resume(){
-    const map=[null,["kyuri","kitchen"],["root","kitchen"],["maki",p.wood?"wood":"kitchen"],["maki","katana"],["maki","katana",true]];
+    const map=[null,["kyuri","kitchen"],["root","kitchen"],["maki","kitchen"],["maki","katana"],["maki","katana",true]];
     if(map[p.level])return matGame.direct(...map[p.level]);
     if(p.level===6)return window.modeReady(...MODES[0]);
     if(p.level===7)return window.modeReady(...MODES[3]);
@@ -94,7 +84,7 @@ const pathA=(()=>{
   }
   function selectLevel(l){
     clearTimeout(advanceTimer);clearTimeout(noticeTimer);blocked=false;freeze=0;$("unlock").hidden=true;
-    p={...fresh(l),wood:l>=3,mastered:l===10};
+    p={...fresh(l),mastered:l===10};
     if(l===10)p.total=levels[8].goal;
     gear.master(false);save();$("tune").open=false;
     if(matGame.active)$("practiceHome").click();else toMenu();
@@ -110,7 +100,9 @@ const pathA=(()=>{
     }catch{}
     p=loaded||fresh(existing?5:1);
     delete p.teacher;delete p.day;
-    if(p.level>3)p.wood=true;
+    // Existing players who already completed the kitchen-knife challenge keep that credit.
+    if(p.level===3&&(p.wood||p.n>0)){p.level=4;p.n=0}
+    delete p.wood;
     if(p.level>=4)gear.equip("katana");
     $("journey").onclick=resume;
     for(const r of levels)$("levelPick").add(new Option(r.level+" "+r.name,r.level));
@@ -122,7 +114,7 @@ const pathA=(()=>{
     ready=true;update();save();
 
   }
-  return {init,update,record,save,allowed,wooden,resume,
+  return {init,update,record,save,allowed,resume,
     gate(id){return 1+(levels?.find(r=>r.opens.includes(id))?.level||0)},
     get freeze(){return performance.now()<freeze},
     get p(){return p},get limit(){return levels[2].goal},

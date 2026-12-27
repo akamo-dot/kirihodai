@@ -96,6 +96,7 @@ function makeDesk(target, images, host) {
         return c;
       }
       const cOn = paint("out");
+      const alpha=o.elec?cOn.getContext("2d").getImageData(0,0,cOn.width,cOn.height).data:null;
       return {
         ...o,
         x0,
@@ -104,7 +105,7 @@ function makeDesk(target, images, host) {
         y1,
         pts,
         M: 0,
-        cOn,
+        cOn,alpha,
         cOff: o.off ? paint("off") : cOn,
         cIn: paint("in"),
       };
@@ -193,7 +194,7 @@ function makeDesk(target, images, host) {
   const CAT = { 1: 2, 2: 4, 3: 8 },
     HIT = { 1: 1 | 2 | 8, 2: 1 | 4 | 8, 3: 1 | 2 | 4 | 8 };
   function embody(q) {
-    const L = q.o.layer;
+    const L = q.o.layer || 1;
     q.body = M.Bodies.fromVertices(
       q.x,
       q.y,
@@ -221,10 +222,17 @@ function makeDesk(target, images, host) {
     if (q.body) M.Composite.remove(eng.world, q.body);
     q.body = null;
   };
-  function wake() {
-    if (awake) return;
-    awake = true;
-    for (const q of parts) if (!q.body) embody(q);
+  // Cutting loose paperwork should not disturb supported equipment.
+  function wake(){
+    const intact=target.id==="desk"&&!parts.some(q=>q.cut&&["leg","drawer","board"].includes(q.o.n));
+    const displaySafe=intact&&!parts.some(q=>q.cut&&["stand","monitor"].includes(q.o.n));
+    awake=true;
+    for(const q of parts){
+      if(!q.body)embody(q);
+      if(target.id!=="desk")continue;
+      const fixed=!q.cut&&(q.o.n==="pc"?intact:["stand","monitor"].includes(q.o.n)?displaySafe:false);
+      if(fixed!==q.body.isStatic)M.Body.setStatic(q.body,fixed);
+    }
   }
   // Released props use the same polygon cutter as the casing.
   let reserved=0, motes=[], jelly=0, candy=null;
@@ -387,7 +395,7 @@ function makeDesk(target, images, host) {
 
       if (t - thud > 0.05) {
         thud = t;
-        const k = clamp(v / 13, 0.12, 1) * (0.35 + 0.65 * big);
+        const k = clamp(v / 13, 0.12, 1) * (0.35 + 0.65 * big)*(m==="glass"?GLASS_GAIN:1);
         if (m === "wood") {
           nz("lowpass", 620, 70, 1, 0.24, 1.1 * k, 0, true, 0.002, true);
           nz(
@@ -610,6 +618,18 @@ function makeDesk(target, images, host) {
       dy = b[1] - a[1],
       d = hyp(dx, dy);
     if (d < 5) return null;
+    // Ignore passes through transparent margins in the equipment images.
+    const o=q.o;
+    if(o.alpha){
+      let covered=0;
+      for(let i=0;i<=d;i+=1.5){
+        const x=Math.floor((a[0]+dx*i/d-o.x0)*o.cOn.width/o.w);
+        const y=Math.floor((a[1]+dy*i/d-o.y0)*o.cOn.height/o.h);
+        if(x>=0&&x<o.cOn.width&&y>=0&&y<o.cOn.height&&o.alpha[(y*o.cOn.width+x)*4+3]>64)covered++;
+        if(covered>=3)break;
+      }
+      if(covered<3)return null;
+    }
     return [-dy / d, dx / d, (dy * a[0] - dx * a[1]) / d];
   }
   function halves(q, l, min, tag) {
@@ -645,7 +665,6 @@ function makeDesk(target, images, host) {
     });
     parts.splice(i, 1, ...h);
     wake();
-    for (const k of h) if (!k.body) embody(k);
     trim();
     count++;
     host.noteSwing?.(A, Z);
@@ -773,14 +792,15 @@ function makeDesk(target, images, host) {
       const e = i++ % 2 ? 1 : -1;
       q.v = [(q.x - CX) * 0.35 + e * rnd(8, 70), -rnd(0, 60), rnd(-0.8, 0.8)];
     }
-    for (const q of parts) if (!q.body) embody(q);
-    awake = true;
+    wake();
     slow = 0.12;
     flash = !calm && K.cuts.some((c) => c.q.o.elec >= 2) ? 0.05 : 0;
     K.cuts.forEach((c, j) => react(c.q.o, c.A, c.Z, true));
     if (K.cuts.some((c) => c.q.o.elec)) zap(0.22);
-    if (!target.surprise) rubble(1.2, 0.6);
-    if (!target.surprise) scrape(0.4);
+    if (!target.surprise){
+      if(K.cuts.every(c=>c.q.o.mat==="paper"))nz("bandpass",3400,510,1,.4,.44);
+      else {rubble(1.2,.6);scrape(.4)}
+    }
     blades.scatter(K.cuts.length,"desk");
     feedback.emit("release", sword);
     if (sword === "beam") {
@@ -926,6 +946,7 @@ function makeDesk(target, images, host) {
       kBegin();
     }
     inp.on = true;
+    if(!kengo&&sword==="beam")beamOn();
     humStep(0);
     inp.id = e.pointerId;
     inp.l = null;
@@ -1290,6 +1311,7 @@ function makeDesk(target, images, host) {
       }
     }
     g.restore();
+    if(sword==="beam"&&inp.on&&inp.l)blades.tip(g,...inp.l);
     if (mark && sword!=="claw") {
       const q = 1 - mark.t / 0.28;
       g.lineCap = "round";

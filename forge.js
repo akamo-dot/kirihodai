@@ -66,9 +66,6 @@ function forgedIcon(id,gilded){
    g.save();g.transform(1,-.065,0,1,0,7);
    blade("M104 -8 Q249 -3 340 -17Q335 -7 314 -4Q231 10 104 8Z","M105 4Q250 5 323 -8L340 -17Q335 -7 314 -4Q231 10 104 8Z",-10,19);
    g.restore();rect(104,-9,12,18,brass);
- }else if(id==="wood"){
-   let a=shape("M5 -9Q215 -7 334 -27L342 -20 Q341 -14 329 -11Q215 8 5 11Z",grad(-10,21,"441e0d a0551f ffcb7a c4884f 873f1a 71310e 301407",0,1), "#d8a561");
-   texture(a,true);rect(93,-22,7,44,ebony,3);rect(99,-12,5,24,brass)
  }else if(id==="claw"){
    wrap(77);
    for(let i=-1;i<=1;i++){

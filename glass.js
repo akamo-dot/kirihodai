@@ -1,6 +1,8 @@
 "use strict";
 // Separate the impact, plate resonance, fracture front and falling chips.
+const GLASS_GAIN=.8;
 function thickGlass(osc,nz,volume=1){
+  volume*=GLASS_GAIN;
   const rate=.94+Math.random()*.11;
   osc("sine",162*rate,49,.28,.56*volume);
   osc("sine",289*rate,134,.18,.26*volume,.005);

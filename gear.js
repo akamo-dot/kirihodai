@@ -7,11 +7,11 @@ const gear = (() => {
     unlocked = false,
     onUse = null;
   const dev = new URLSearchParams(location.search).has("dev");
-  const available = o=>unlocked || o.access!=="paid" && (pathA.p?.level||1)>=pathA.gate(o.id) && (o.id!=="wood" || pathA.p?.wood);
+  const available = o=>unlocked || o.access!=="paid" && (pathA.p?.level||1)>=pathA.gate(o.id);
   const icons = new Map();
   function icon(id) {
     if (icons.has(id)) return icons.get(id);
-    if(["kitchen","katana","claw","beam","wood"].includes(id)){const pic=forgedIcon(id,id==="katana"&&pathA.p?.gold);icons.set(id,pic);return pic}
+    if(["kitchen","katana","claw","beam"].includes(id)){const pic=forgedIcon(id,id==="katana"&&pathA.p?.gold);icons.set(id,pic);return pic}
     const c = mk(720, 240),
       b = c.getContext("2d");
     b.scale(2, 2);
@@ -115,7 +115,7 @@ const gear = (() => {
       box(76,-50,36,100,metal,9);box(102,-48,6,96,gold,2);
       for(const y of [-32,0,32])box(84,y-5,10,10,gold,5);
       for(let x=12;x<69;x+=10)box(x,-11,6,22,"#773421",2);
-    }else if(id==="wood"){fill("M3 -9Q188 -4 336 -26L339 -11Q210 13 3 10Z",grad(0,-17,0,10,"#421e09","#f5bf77","#935224","#562a12"));box(96,-24,7,47,gold,3)}else if (id === "kitchen") {
+    }else if (id === "kitchen") {
       fill("M99 -9 L330 -10 Q307 25 243 29 L103 30Z", steel, "#d2deea");
       fill("M103 22 Q292 27 330 -10 Q309 33 103 30Z", "#f9ffff");
       box(91, -10, 16, 21, steel);

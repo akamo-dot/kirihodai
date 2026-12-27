@@ -18,16 +18,15 @@
     "label": "大根",
     "reward": "巻藁",
     "opens": [
-      "maki",
-      "wood"
+      "maki"
     ]
   },
   {
     "level": 3,
     "name": "素振り",
-    "event": "wood",
-    "goal": 15,
-    "label": "木刀で巻藁",
+    "event": "challenge",
+    "goal": 1,
+    "label": "包丁で巻藁に挑む",
     "reward": "日本刀",
     "opens": [
       "katana"

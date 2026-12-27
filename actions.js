@@ -256,12 +256,23 @@ const actions = (() => {
     ties = [];
     giantKey = null;
   }
+  // Each 25-cut chapter favours a different set. Keep enough choices
+  // in every small/medium pool for the eight-object repeat exclusion.
+  const chapters=[
+    "apple egg daifuku onion mochi natto gummy rubber balloon konjac bulb plate planter beach neko burger pumpkin tissue ketchup gift bento pizza melon float",
+    "wool tape cassette pen clips eraser cards beads paste fizz rubber clock surprise pencils board camera tissue gift nest shampoo beach pillow rice guitar",
+    "fizz balloon paste bulb beads kokeshi gummy konjac onion tape clips shampoo ketchup surprise nest gift planter pencils bear clock camera log maki float",
+    "kokeshi pen cassette rubber eraser cards wool egg natto bulb paste bear board camera neko clock burger pumpkin bento plate surprise guitar log pizza"
+  ].map(line=>new Set(line.split(" ")));
   function choose(size, banned = []) {
     const available = pools[size].filter(
       (id) => !recent.includes(id) && !(id === "apple" && apple),
     );
-    const choices = available.filter((id) => !banned.includes(type(id)));
-    const bag = choices.length ? choices : available;
+    const theme=chapters[Math.floor(cnt/25)%chapters.length];
+    const featured=available.filter(id=>theme.has(id));
+    const pool=featured.length?featured:available;
+    const choices=pool.filter(id=>!banned.includes(type(id)));
+    const bag=choices.length?choices:pool;
     const id = bag[Math.floor(Math.random() * bag.length)];
     if (id === "apple") apple = true;
     recent = [...recent.slice(-7), id];
@@ -287,8 +298,11 @@ const actions = (() => {
     [...group].forEach((size, i) => {
       const id = choose(size, kinds);
       kinds.push(type(id));
-      const dim=Math.min(W*.69,({s:96,m:165,L:255})[size]*rnd(.76,1.24));
-      const z=dim/Math.max(...KIND[id].slice(0,2));
+      const [w,h]=KIND[id],long=Math.max(w,h);
+      const wanted=Math.min(W*.69,({s:96,m:165,L:255})[size]*rnd(.76,1.24));
+      // Scale with the actual collision hull, including narrow pens and tubes.
+      const z=Math.max(wanted/long,Math.sqrt(F.danger*1.12/area(HULL[id](w,h))),22/Math.min(w,h));
+      const dim=long*z;
       const dir=(order+i)%2?1:-1;
       const travel=Math.min(W,530);
       const diagonal=group.length===1 && size!=="L" && order>1 && Math.random()<.54;

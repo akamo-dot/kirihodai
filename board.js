@@ -7,6 +7,7 @@ function makeBoard(target,images,host){
  f.drawImage(face,0,face.height*.44,face.width,face.height*.12,0,0,128,768);
  const art={skin,face,long:inside,veg:true};
  let pieces=[],ken=host.ken,sword=host.effect,W,H,k,t=0,ctx,pointer=null,last,phase,age,count,marks,trail=[],idle=0;
+ let velocity=0,stamp=0;
  const bind=(type,fn)=>cv.addEventListener(type,fn,{signal:host.signal});
  // Sample the actual silhouette along the length. The two ends have different radii.
  const outline=[];
@@ -39,6 +40,7 @@ function makeBoard(target,images,host){
  function bake(q){q.cache=root?rootBake(q):ctx.bake({...q,tip:0});return q}
  function clean(){for(const p of pieces)release(p.cache);pieces=[]}
  function reset(){
+   if(pointer!==null)blades.beamOff();
    clean();pointer=null;count=0;marks=[];phase="idle";age=0;idle=0;trail=[];host.startSwings();
    pieces=[bake({P:root?rootHull:[[-R,0],[R,0],[R,L],[-R,L]],T:[{y:0,a:0,b:0}],B:[{y:L,a:0,b:0}],x:0,y:0,dx:0,dy:0,angle:0,turn:0,at:0})];
    $("read").textContent=target.name
@@ -51,6 +53,7 @@ function makeBoard(target,images,host){
    ctx=cylinder({R,TOP:0,GY:L,H:500,S:s,dpr:d,images:art});reset()
  }
  function sound(){
+   if(sword==="beam"){blades.hit("beam");blades.sizzle(.26,.28);return}
    if(sword==="claw")return edgeSound(sword);
    nz("bandpass",root?1580:4100,root?415:1290,1.25,.093,.81,0,false,.001);
    nz("highpass",root?1450:3400,820,.8,.075,.27,.003);
@@ -62,7 +65,6 @@ function makeBoard(target,images,host){
    return [-v*c+u*s,u*c+v*s+L/2]
  }
  function cut(a,z,delay=0){
-   if(sword==="wood"){nz("lowpass",700,110,1,.18,.7);$("read").textContent="木刀では斬れない。";return false}
    const dx=z.x-a.x,dy=z.y-a.y,len=hyp(dx,dy);
    if(!len)return false;
    let hit=false;
@@ -82,6 +84,15 @@ function makeBoard(target,images,host){
        const round=thin&&span<2.25*R&&Math.abs(slope)<.7&&Math.max(...P.map(p=>p[0]))-Math.min(...P.map(p=>p[0]))>1.85*R;
        const Q={...q,P,cache:null,T:q.T.slice(),B:q.B.slice(),at:t+delay,disc:round?c[1]:0,roll:sign};
 
+       if(sword==="beam"){
+         Q.burns=[];
+         for(let i=0;i<P.length;i++){
+           const p=P[i],z=P[(i+1)%P.length];
+           if(Math.abs((p[0]-A[0])*v-(p[1]-A[1])*u)<.01*len&&Math.abs((z[0]-A[0])*v-(z[1]-A[1])*u)<.01*len)
+             Q.burns.push({p,z,at:t});
+         }
+         Q.burns.push(...(q.burns||[]).filter(b=>P.some(p=>hyp(p[0]-b.p[0],p[1]-b.p[1])<.05)));
+       }
        (sign>0?Q.T:Q.B).push({...plane,b:thin&&Math.abs(slope)<1?sign*.92:plane.b});
        Q.dx=clamp(q.x+sign*(thin?10:5),-40,40);Q.dy=clamp(q.y+(thin?rnd(22,46):rnd(-12,9)),-57,57);
        if(Math.abs(slope)>4)Q.dy=sign*R*.83;
@@ -104,6 +115,8 @@ function makeBoard(target,images,host){
    if(pointer!==e.pointerId||over)return;
    const z=point(e);trail.push({...z,t});
    if(!last){anchor=z;last=z;insideBand=false;return}
+   const now=performance.now();
+   velocity=hyp(z.x-last.x,z.y-last.y)*1000/Math.max(4,now-stamp);stamp=now;
    const near=Math.abs(z.x)<L/2+3&&Math.abs(z.y)<R+11;
    if(near)insideBand=true;
    if(!near&&insideBand){strike(anchor,z);insideBand=false;anchor=z;last=z;return}
@@ -129,6 +142,7 @@ function makeBoard(target,images,host){
    if(e&&e.pointerId!==pointer)return;
    if(e)move(e);
    if(insideBand&&last)strike(anchor,last);
+   if(sword==="beam")blades.beamOff();
    pointer=null;last=null;
    if(ken&&marks.length){phase="beat";age=0;blades.sheathe();marks.sort((a,b)=>a[0].x-b[0].x)}
    else phase="idle"
@@ -137,12 +151,14 @@ function makeBoard(target,images,host){
    if(pointer!==null||phase!=="idle"||pathA.freeze)return;
    if(pieces.length>=23)reset();
    audio();host.beginSwing();pointer=e.pointerId;cv.setPointerCapture(pointer);last=null;over=false;phase="cut";age=0;
-   if(ken)blades.ready();move(e)
+   velocity=0;stamp=performance.now();
+   if(sword==="beam"){blades.loadSnd();blades.beamOn();blades.move(true,0)}else if(ken)blades.ready();move(e)
  });
- bind("pointermove",move);bind("pointerup",end);bind("pointercancel",()=>end());
+ bind("pointermove",move);bind("pointerup",end);bind("pointercancel",()=>end());bind("lostpointercapture",()=>end());
  let landed;
  function step(dt){
    t+=dt;age+=dt;idle+=dt;
+   if(sword==="beam"&&pointer!==null){velocity*=Math.exp(-dt*6);blades.move(!over,velocity)}
    if(ken&&phase==="cut"&&age>=3)over=true;
    if(phase==="beat"&&age>=.45){phase="release";age=0;landed=count;blades.scatter(marks.length,"board");feedback.emit("release",sword)}
    if(phase==="release"&&age>=0){
@@ -171,20 +187,41 @@ function makeBoard(target,images,host){
        g.translate(0,q.disc-L/2);if(root){const [a,z]=outline[Math.round(80*q.disc/L)];g.translate((a+z)/2,0);g.scale((z-a)/(2*R),(z-a)/(2*R))}g.scale(1,open);g.rotate(q.turn);
        g.drawImage(face,-R-2,-R,2*R,2*R);
        g.shadowColor="transparent";g.drawImage(face,-R,-R,2*R,2*R);
+       if(q.burns?.length){
+         g.beginPath();g.arc(0,0,R*.94,0,Math.PI*2);
+         g.fillStyle="#40160388";g.fill();g.strokeStyle=u<.9?"#ff9233":"#3a1908";g.lineWidth=2;g.stroke()
+       }
      }else{
        if(q.roll)g.translate(Math.sin(u*Math.PI)*q.roll*4,0);
        g.drawImage(c.c,c.sx,c.sy,c.w,c.h,-R-4,c.lo-L/2,c.w/ctx.unit,c.h/ctx.unit);
+       if(q.burns?.length){
+         g.shadowColor="transparent";g.translate(0,-L/2);
+         g.beginPath();for(const p of q.P)g.lineTo(...p);g.closePath();g.clip();
+         for(const {p,z,at} of q.burns){
+           const heat=clamp(1-(t-at)/2,0,1);
+           g.beginPath();g.moveTo(...p);g.lineTo(...z);
+           for(const [w,color,al] of [[12,"#582200",.45],[7,"#281100",.92],[5,"#ff5300",heat],[2.5,"#ffed9b",heat]]){
+             g.lineWidth=w;g.globalAlpha=al;g.strokeStyle=color;g.stroke()
+           }
+         }
+       }
      }
      g.restore()
    }
  function render(){
    g.setTransform(k,0,0,k,W*k/2,H*k/2);paintBase(g);
    for(const q of pieces)paintPart(g,q);
-   g.strokeStyle=pathA.light;g.lineWidth=2;g.beginPath();
+   if(sword==="beam"&&last&&pointer!==null)blades.tip(g,last.x,last.y);
+   g.strokeStyle=sword==="beam"?"#eacaff":pathA.light;g.lineWidth=2;g.beginPath();
    for(const [a,z] of marks){g.moveTo(a.x,a.y);g.lineTo(z.x,z.y)}
    if(sword==="claw"){g.stroke();clawTrail(g,trail,12);return}
-   trail.forEach((a,i)=>i?g.lineTo(a.x,a.y):g.moveTo(a.x,a.y));g.stroke()
+   trail.forEach((a,i)=>i?g.lineTo(a.x,a.y):g.moveTo(a.x,a.y));
+   if(sword==="beam"){
+     g.save();g.lineCap="round";g.lineJoin="round";
+     for(const [w,c] of [[23,"#6420fb55"],[11,"#a344ffd6"],[5,"#eabfff"],[2,"white"]]){g.strokeStyle=c;g.lineWidth=w;g.stroke()}
+     g.restore()
+   }else g.stroke()
  }
  resize();
- return {surface(){return {scale:k,parts:pieces,floor:H*.41,paintBase(g){g.translate(W/2,H/2);paintBase(g);g.translate(-W/2,-H/2)},paintPart(g,q){g.translate(W/2,H/2);paintPart(g,q,true)},polygon:q=>q.P.map(([x,y])=>[W/2+y-L/2,H/2-x])}},step,render,reset,resize,cancel:clean,interrupt:()=>end(),get locked(){return phase!=="idle"},switchBlade(id){sword=id},ken(v){ken=v},get state(){return {count,parts:pieces,sword,phase}}}
+ return {surface(){return {scale:k,parts:pieces,floor:H*.41,paintBase(g){g.translate(W/2,H/2);paintBase(g);g.translate(-W/2,-H/2)},paintPart(g,q){g.translate(W/2,H/2);paintPart(g,q,true)},polygon:q=>q.P.map(([x,y])=>[W/2+y-L/2,H/2-x])}},step,render,reset,resize,cancel:clean,interrupt:()=>end(),get locked(){return phase!=="idle"},switchBlade(id){sword=id;gear.preview(id)},ken(v){ken=v},get state(){return {count,parts:pieces,sword,phase}}}
 }

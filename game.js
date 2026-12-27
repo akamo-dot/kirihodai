@@ -560,7 +560,7 @@ function crack(x, y0) {
     y = n < 3 && y0 ? y0 : GY * [0.84, 0.52, 0.42][n - 1],
     R0 = [H * 0.42, H * 0.8, H * 1.2][n - 1];
   impact.fracture(x, y, n, R0);
-  if(mode==="normal"&&recording("shatter",.79,.89))nz("lowpass",950,100,1,.25,.86,0,false,.003,true);
+  if(mode==="normal"&&recording("shatter",.79,.89))nz("lowpass",950,100,1,.25,.86*GLASS_GAIN,0,false,.003,true);
   else {recording("glass",.77,.64);thickGlass(osc,nz,1)}
 }
 function drawCracks() {if(flair.reduce)return;

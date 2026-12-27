@@ -184,6 +184,13 @@ const blades = (() => {
     voice ??= start();
     voice.update(clamp(speed / 1750, 0, 1));
   }
+  function tip(g,x,y){
+    g.save();
+    const glow=g.createRadialGradient(x,y,1,x,y,22);
+    glow.addColorStop(0,"#fff");glow.addColorStop(.19,"#e9ccff");
+    glow.addColorStop(.43,"#9743ffbf");glow.addColorStop(1,"#6112ff00");
+    g.fillStyle=glow;g.fillRect(x-22,y-22,44,44);g.restore();
+  }
   function beamOn() {
     if (ac && !mute) osc("sine", 147, 62, 0.31, 0.52);
   }
@@ -197,7 +204,7 @@ const blades = (() => {
     sheathe, scatter,
     sizzle,
     loadSnd,
-    beamOn,
+    tip,beamOn,
     beamOff,
     hit,
     move,

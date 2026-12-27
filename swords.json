@@ -20,16 +20,6 @@
     "level": 1
   },
   {
-    "id": "wood",
-    "effect": "wood",
-    "name": "木刀",
-    "access": "earned",
-    "weight": 1,
-    "sound": "wood",
-    "practice": true,
-    "level": 2
-  },
-  {
     "id": "katana",
     "name": "日本刀",
     "description": "一振りで鋭く薙ぎ払う",
@@ -43,7 +33,7 @@
     "id": "beam",
     "name": "ビームサーベル",
     "description": "紫の光で斬り口を焼く",
-    "access": "future",
+    "access": "earned",
     "effect": "beam",
     "sound": "beam",
     "weight": 1,

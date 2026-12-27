@@ -191,8 +191,7 @@ const musou=(()=>{
    physics.remove(p);items.splice(ix,1);
    if(!p.depth)spill(p,x+(p.x-x)*.62,y+(p.y-y)*.33);
    charge(p);
-   if(weapon.id==="wood")nz("lowpass",560,96,1,.17,.6);
-   else edgeSound(weapon.id);
+   edgeSound(weapon.id);
    feedback.emit("cut",weapon.id,dx,dy);
    const kids=[];
    for(const [i,h] of halves.entries()){

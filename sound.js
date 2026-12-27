@@ -138,7 +138,7 @@ function targetImpact(o){
   switch(mat){
     case "glass":case "ceramic":
       if(!recording("shatter",mat==="glass"?pitch:.72*pitch,.82))thickGlass(osc,nz,.6);
-      thump(255,.38);break;
+      thump(255,.38*GLASS_GAIN);break;
     case "clock":case "camera":case "armor":case "metal":case "bell":
       thump(198,.44);
       for(const [i,f] of [1,1.49,2.73,4.14].entries()){
@@ -184,7 +184,7 @@ function slash(chain, material) {
     if(brittle){
       const glass=material==="glass";
       if(!recording("shatter",(.95+Math.random()*.1)*(glass?1:.77),.96*gain)) thickGlass(osc,nz,.62*gain);
-      nz("bandpass",glass?480:310,110,1.7,.21,.82*gain,.002,false,.002,true);
+      nz("bandpass",glass?480:310,110,1.7,.21,.82*gain*GLASS_GAIN,.002,false,.002,true);
     } else if(timber)nz("bandpass",650,137,1.48,.15,.85*gain,.009,false,.001,true);
     else if(soft)nz("lowpass",1650,146,.82,.105,.61*gain,.013,false,.001,true);
     else if(material==="metal")nz("bandpass",3110,2240,13,.18,.44*gain,.009,true,.001);
@@ -324,6 +324,7 @@ async function loadRecordings() {
   } catch {}
 }
 function recording(key,rate=1,level=1) {
+  if(key==="glass"||key==="shatter")level*=GLASS_GAIN;
   const bank = samples.get(key);
   if (!ac || !bank?.clips.length) return false;
   const n = bank.clips.length;
