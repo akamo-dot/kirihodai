@@ -1,10 +1,59 @@
 "use strict";
+// Each row follows targets.json. Approximate intact kg, exposed depth in scene
+// pixels, friction, rebound and acoustic material. Mass is conserved on recuts.
+const suiteStock={
+ tv:[[21,17,.55,.018,"panel"],[9,34,.62,.04,"speaker"],[4,28,.65,.04,"pot"],[3,22,.41,.08,"device"],[.14,13,.42,.12,"device"],[.24,9,.8,.04,"wire"],[37,25,.64,.02,"wood"]],
+ garage:[[1460,49,.87,.006,"steel"],[12,17,.46,.1,"tube"],[5,16,.39,.09,"tube"],[31,26,.91,.26,"rubber"],[15,27,.58,.04,"steel"],[6,21,.43,.08,"water"]],
+ treasure:[[.8,29,.47,.05,"model"],[1.35,29,.34,.035,"bottle"],[.13,24,.39,.08,"clock"],[2.1,18,.34,.07,"brass"],[1.4,32,.49,.035,"camera"],[.45,15,.51,.12,"reel"]],
+ staff:[[7,29,.51,.01,"paper"],[1.2,18,.39,.13,"hollow"],[2,18,.46,.02,"paper"],[1.8,20,.38,.04,"bottle"],[2.4,18,.57,.04,"mic"],[.016,9,.27,.16,"pen"]],
+ moving:[[8,30,.6,.025,"box"],[84,36,.73,.01,"steel"],[11,28,.82,.02,"rug"],[4,26,.86,.005,"cloth"],[3,17,.42,.05,"porcelain"],[8,25,.62,.016,"book"]],
+ museum:[[17,25,.49,.025,"porcelain"],[6,20,.57,.04,"wood"],[220,39,.85,.006,"stone"],[39,14,.54,.025,"glass"],[10,14,.69,.06,"rope"]],
+ wedding:[[18,48,.72,.002,"cake"],[2,10,.31,.06,"glass"],[3,19,.5,.03,"pot"],[.46,21,.47,.04,"fold"],[.01,6,.48,.008,"paper"],[.004,2,.5,.05,"latex"]]
+};
+function suiteStockFor(row,P,cell){
+ const [kg,depth,grip,bounce,voice]=row;
+ return {kg,depth,grip,bounce,voice,cell,whole:area(P)}
+}
+const suiteWeight=q=>q.stock.kg*area(q.P)/q.stock.whole;
+function suiteFoley(q,land,speed=1){
+ const v=q.stock.voice,m=suiteWeight(q),weight=Math.log2(1+m);
+ const rate=clamp(1.13-.072*weight,.65,1.17)*rnd(.96,1.04);
+ const gain=land?Math.min(.58,speed*.055)*clamp(.48+weight*.18,.32,1.21):q.gen?.44:.82;
+ const noise=(a,b,d,g,t=0)=>nz("bandpass",a*rate,b*rate,.91,d,g*gain,t);
+ const knock=(f,g,d=.13)=>osc("sine",f*rate,f*rate*.39,d,g*gain);
+ const ring=(f,d=.25)=>[1,1.72,2.64].forEach((r,i)=>osc("sine",f*r*rate,f*r*rate*.97,d/(1+i*.3),gain*.13/(1+i),i*.009,true));
+ if(land)knock(172,.49,.09+.019*Math.min(6,weight));
+ switch(v){
+ case "panel":case "speaker":case "device":case "mic":
+   if(!land&&recording(v==="panel"?"tv":"speaker",rate*(v==="device"?1.4:1),gain))break;
+   noise(v==="panel"?1750:770,147,.18,.64);knock(124,.49);break;
+ case "glass":case "bottle":case "porcelain":case "pot":
+   if(!recording("shatter",rate*(v==="glass"?1.13:v==="bottle"?.9:.72),gain*(land?.42:.9)))noise(4520,1630,.17,.29);
+   if(v!=="glass")knock(286,.32);break;
+ case "cake":case "cloth":case "rug":case "rope":
+   noise(v==="cake"?570:1390,106,.2,.64);knock(149,.29);
+   if(v==="cake")noise(920,211,.145,.3,.076);break;
+ case "fold":case "paper":case "book":case "box":
+   for(let i=0;i<(land?2:5);i++)noise(5390-i*620,920,.065,.33,i*.022);
+   if(v==="book"||v==="box")knock(v==="box"?266:155,.5);break;
+ case "steel":case "tube":case "brass":
+   noise(2350,185,.24,.66);ring(v==="steel"?409:v==="tube"?802:663,.39);knock(156,.49,.23);break;
+ case "camera":case "clock":case "reel":
+   ring(v==="camera"?810:1290,.12);
+   for(let i=0;i<4;i++)noise(3660+i*270,865,.046,.48,.028*i);break;
+ case "water":noise(1570,347,.29,.68);knock(357,.37);break;
+ case "rubber":case "wire":noise(1390,249,.124,.55);knock(v==="wire"?313:126,.58);break;
+ case "stone":noise(740,90,.31,.83);knock(112,.62,.27);
+   for(let i=0;i<5;i++)noise(2160,440,.07,.3,.041*i);break;
+ default:noise(v==="pen"?3310:1800,382,.112,.71);noise(3127,587,.061,.42,.029);
+   knock(v==="hollow"?362:v==="model"?286:194,.42)
+ }
+}
 // Photo coordinates remain stable across DPR changes and rotation.
 function makeSuite(t,images,host){
  const cv=$("mat"),g=cv.getContext("2d"),photo=images[t.background],cores=images[t.extra[0]],
    id=t.id.slice(6),arena=$("arena"),end=$("suiteEnd");
 
- const materials=["glass","metal","glass","paper","ceramic","paper","wet","wood","cloth"];
  const original=t.items.map(([mat,cx,bottom,maxW,maxH,src],i)=>{
    const image=images[src],z=Math.min(maxW/image.width,maxH/image.height);
    const w=image.width*z,h=image.height*z,l=cx-w/2,top=bottom-h;
@@ -35,7 +84,7 @@ function makeSuite(t,images,host){
    }
    const P=Matter.Vertices.hull(points).map(p=>[p.x,p.y]);
    const [a,b]=cen(P);
-   return {i,mat,P,a,b,x:a,y:b,r:0,gen:0,edges:[],vx:0,vy:0,spin:0,wait:0,age:0,
+   return {stock:suiteStockFor(suiteStock[id][i],P,i),i,mat,P,a,b,x:a,y:b,r:0,gen:0,edges:[],vx:0,vy:0,spin:0,wait:0,age:0,
      art:{image,l,top,w,h,solid,drained}}
  });
  if(id==="wedding"){
@@ -152,8 +201,8 @@ function makeSuite(t,images,host){
      const row=Math.floor((c.b-top)/dy),side=c.x<q.x?-1:1;
      if(row>broken)continue;
      c.front=row<broken&&row%2===0;
-     c.vx=side*rnd(118,215);c.vy=rnd(-111,-37);
-     c.spin=side*rnd(3.6,6.3);
+     c.vx=side*rnd(45,117);c.vy=rnd(-18,2);
+     c.spin=side*rnd(1.5,3.1);
      if(c.gen===2){c.vx*=1.28;c.spin*=1.44}
    }
    return cups
@@ -200,26 +249,40 @@ function makeSuite(t,images,host){
    nz("bandpass",3000,285,.77,.076,.81);osc("sine",312,68,.082,.62);
    nz("lowpass",870,145,1.1,.093,.55,.058)
  }
+ function crumbs(q,h){
+   const [a,b]=[h.ends[0],h.ends[h.ends.length-1]];
+   const n=Math.min(17,Math.ceil(hyp(a[0]-b[0],a[1]-b[1])/22));
+   for(let j=0;j<n&&burst.length<68;j++){
+     const t=(j+Math.random())/n,u=a[0]+(b[0]-a[0])*t,v=a[1]+(b[1]-a[1])*t;
+     if(!q.art.solid(u,v))continue;
+     const [x,y]=worldPoint(q,[u,v]);
+     burst.push({x,y,vx:q.vx*.4+rnd(-74,74),vy:rnd(-19,64),age:0,life:rnd(.69,1.16),
+       crumb:rnd(2,7),floor:physics.ground(q),sx:rnd(.08,.39),sy:rnd(.04,.21)})
+   }
+ }
  function burstStep(dt){
-   for(const p of burst){p.age+=dt;p.x+=dt*p.vx;p.y+=dt*p.vy;p.vy+=dt*1110}
+   for(const p of burst){p.age+=dt;p.x+=dt*p.vx;p.y+=dt*p.vy;if(!p.smoke)p.vy+=dt*(p.crumb?3030:1110);
+     if(p.crumb&&p.y>=p.floor){p.y=p.floor;p.vx*=.49;p.vy=0}
+   }
    burst=burst.filter(p=>p.age<p.life);
    if(blast>=0&&clock>=blast){
      blast=-1;recording("car",.97,.91);feedback.emit("explosion");
      for(let j=0;j<32;j++)burst.push({x:rnd(421,584),y:rnd(820,906),vx:rnd(-690,690),vy:rnd(-845,-120),age:0,life:rnd(.15,.48),ember:true});
-     for(let j=0;j<27;j++)burst.push({x:rnd(337,688),y:rnd(810,943),vx:rnd(-335,335),vy:rnd(-820,-186),age:0,life:rnd(.26,.66),smoke:true})
+     burst.push({x:510,y:923,vx:22,vy:-136,age:0,life:.84,smoke:true})
    }
  }
  function drawBurst(){
    for(const p of burst){
      const a=p.age/p.life;
      g.save();g.translate(p.x,p.y);g.globalAlpha=1-a;
-     if(p.ember){
+     if(p.crumb){
+       g.rotate(a*6);g.drawImage(cores,p.sx*cores.width,p.sy*cores.height,18,14,-p.crumb/2,-p.crumb/2,p.crumb,p.crumb*.78)
+     }else if(p.ember){
        g.strokeStyle="#ffc767";g.lineWidth=2.2;g.beginPath();g.moveTo(0,0);g.lineTo(p.vx*.026,p.vy*.026);g.stroke()
      }else if(p.smoke){
-       const r=52+a*126,gradient=g.createRadialGradient(0,0,0,0,0,r);
-       gradient.addColorStop(0,a<.32?"#fff0ac":"#363330c7");
-       gradient.addColorStop(.38,a<.32?"#ff7610bf":"#54493f85");gradient.addColorStop(1,"#362d2300");
-       g.fillStyle=gradient;g.fillRect(-r,-r,2*r,2*r)
+       const w=190+538*(1-Math.exp(-a*5)),h=w*2/3;
+       g.globalAlpha=Math.pow(1-a,1.35);
+       g.drawImage(images["interiors/layers/plume.webp"],-w/2,-h,w,h)
      }else{
        g.rotate(a*9);g.fillStyle=p.c;g.beginPath();g.moveTo(-8,0);g.lineTo(6,-5);g.lineTo(2,6);g.fill()
      }
@@ -296,14 +359,14 @@ function makeSuite(t,images,host){
  function child(q,P,j,h){
    const [a,b]=cen(P),c=Math.cos(q.r),s=Math.sin(q.r),dir=j?-1:1;
    return {...q,P,a,b,x:q.x+c*(a-q.a)-s*(b-q.b),y:q.y+s*(a-q.a)+c*(b-q.b),
-    rims:null,gen:q.gen+1,age:q.age,wait:0,edges:[...q.edges,h.ends],
-    vx:q.vx-q.spin*(s*(a-q.a)+c*(b-q.b))+dir*((c*h.nx-s*h.ny)*54+27),
-    vy:q.vy+q.spin*(c*(a-q.a)-s*(b-q.b))+dir*(s*h.nx+c*h.ny)*32,
-    spin:q.spin+dir*rnd(.26,.56),hot:sword==="beam"}
+    rims:null,gen:q.gen+1,age:q.age,wait:0,slid:0,slide:false,edges:[...q.edges,h.ends],
+    vx:q.vx-q.spin*(s*(a-q.a)+c*(b-q.b))+dir*(c*h.nx-s*h.ny)*13,
+    vy:q.vy+q.spin*(c*(a-q.a)-s*(b-q.b))+dir*(s*h.nx+c*h.ny)*5,
+    spin:q.spin+dir*.042,hot:sword==="beam"}
  }
  function prop(n,x,y,size,vx,vy){
    const P=Array.from({length:16},(_,i)=>[x+size*.46*Math.cos(TAU*i/16),y+size*.46*Math.sin(TAU*i/16)]);
-   const item={...original[0],P,a:x,b:y,x,y,vx,vy,spin:vx/92,gen:1,mat:[8,8,4,0][n],sprite:n,size,sx:x,sy:y};
+   const item={...original[0],P,a:x,b:y,x,y,vx,vy,spin:vx/92,gen:1,mat:[8,8,4,0][n],stock:suiteStockFor(n===2?[.24,13,.36,.06,"porcelain"]:[.82,23,.42,.07,"camera"],P,n+4),sprite:n,size,sx:x,sy:y};
    pieces.push(item);seen.add(item)
  }
  function shatter(pair,n,power){
@@ -314,7 +377,7 @@ function makeSuite(t,images,host){
      if(!h){pair.push(q);break}
      h.ps.forEach((P,j)=>{
        const p=child(q,P,j,h);p.gen=1;p.edges=[...q.edges,h.ends];
-       p.vx=(p.x-512)*power*.61+rnd(-144,144);p.vy=rnd(-336,65);p.spin*=2;pair.push(p)
+       p.vx=(p.x-512)*power*.45+rnd(-78,78);p.vy=rnd(-94,39);p.spin*=2;pair.push(p)
      })
    }
    return pair
@@ -324,7 +387,7 @@ function makeSuite(t,images,host){
    if(id==="tv"){
      for(const [j,q] of pair.entries()){
        const sign=q.y===pair[1-j].y?(q.x<512?-1:1):q.y<pair[1-j].y?-1:1;
-       q.front=sign<0;q.vx=sign*86;q.vy=sign*60;q.spin=sign*.29;q.screen=true;
+       q.front=sign<0;q.vx=sign*66;q.vy=0;q.spin=sign*.24;q.screen=true;
      }
    }
    if(id==="treasure"){
@@ -343,7 +406,7 @@ function makeSuite(t,images,host){
      const contents=choices[index];
      contents.forEach((n,i)=>{
        const j=i-(contents.length-1)/2;
-       prop(n,512+j*82,775,contents.length>1?170:293,j*310+rnd(-61,61),rnd(-1180,-952))
+       prop(n,512+j*82,775,contents.length>1?170:293,j*210+rnd(-61,61),n===2?rnd(-853,-756):-636)
      });
      osc("triangle",316,85,.22,.34)
    }
@@ -351,21 +414,6 @@ function makeSuite(t,images,host){
      special=clock+.46;
      shatter(pair,23,.94);
      for(const p of pair){p.wait=.46;p.front=p.y<770;p.vy*=.27}
-   }
-   if(id==="wedding"){
-     const tiers=[];
-     for(const q of pair){
-       let P=q.P;
-       for(const [index,y] of [555,668,801,1010].entries()){
-         const [below,top]=split(P,0,y,0,1);P=below;
-         if(area(top)<10)continue;
-         const sign=index%2?-1:1,[a,b]=cen(top);
-         tiers.push({...q,P:top,x:a,y:b,a,b,vx:sign*364+q.vx*.42,vy:-25,spin:sign*.52,
-           wait:index*.186,tier:true,front:index%2===0,edges:[...q.edges,[[0,y],[1024,y]]]})
-       }
-     }
-     for(let j=0;j<4;j++)nz("lowpass",1190,140,1,.23,.46,j*.186);
-     return tiers
    }
    return pair
  }
@@ -380,35 +428,33 @@ function makeSuite(t,images,host){
      physics.remove(q);
      if(q.i===t.whisky)startFlow(q,pair);
      if(first&&id==="wedding"&&q.i===1)pair=cupTower(q,h);
+     if(q.stock.voice==="cake")crumbs(q,h);
      if(q.balloon){pop(q);pair=[]}
      if(first&&!q.i)pair=hero(pair);
      if(pair.length===2){
+       const drive=Math.sign(Z[0]-A[0])||1;
        const [a,b]=pair,span=hyp(a.x-b.x,a.y-b.y)||1;
-       const slide=Math.sign(Z[0]-A[0])*(b.y-a.y)/span;
-       const heavy=!q.gen&&!q.i&&(id==="moving"||id==="garage");
-       const fragile=id==="treasure"&&(q.i===1||q.i===2);
-       const push=(q.gen?42:fragile?185:heavy?72:78)*slide;
-       a.vx+=push;b.vx-=push;
-       a.spin+=slide*.45;b.spin-=slide*.45;
-       // Keep weight on the original contact patch. A severed roof slides
-       // down the bodywork; a vertical cut leaves two independently grounded halves.
-       if(fragile)for(const p of pair){
-         p.slide=true;p.spin*=1.25;
-         if(q.i===2&&!q.gen&&p.y>=q.y&&Math.abs(slide)>.5){p.vx=-Math.sign(Z[0]-A[0])*67;p.spin=0}
-         if(q.i===2&&!q.gen&&p.y<q.y&&Math.abs(slide)>.5){
-           p.vx=Math.sign(Z[0]-A[0])*397;p.vy=-165;p.spin=Math.sign(p.vx)*2.2
-         }
-       }
-       if(heavy){
-         const drive=Math.sign(Z[0]-A[0])||1;
-         for(const p of pair){
-           const bounds=boxOf(p.P),seated=bounds.b>=physics.ground(p)-9;
-           if(seated){
-             p.vx=(p.x<q.x?-1:1)*(bounds.w<415?124:18);
-             p.vy=0;p.spin=(p.x<q.x?-1:1)*.06;
-           }else{
-             p.slide=true;p.vx=drive*(id==="garage"?331:228);
-             p.vy=-26;p.spin=drive*.21
+       const shear=(b.y-a.y)/span;
+       for(const p of pair){
+         const kg=suiteWeight(p),v=p.stock.voice;
+         const seated=boxOf(p.P).b>=physics.ground(p)-8;
+         const side=p.x<q.x?-1:1;
+         const onBase=!q.gen&&seated;
+         const resistance=1/(1+Math.sqrt(kg)*.42);
+         const upper=(p===a?shear:-shear)>.18;
+         const soft=v==="cake"||v==="cloth"||v==="rug";
+         const kick=(28+144*resistance)*(soft?.56:1)*(q.gen?.52:1);
+         const across=upper?drive*Math.abs(shear):side*.54;
+         p.vx+=kick*across*(onBase?.31:1);
+         p.spin+=kick*(onBase?.0009:.0034)*across;
+         if(!q.gen){
+           p.slide=upper&&!seated;
+           if(v==="cake"){
+             p.vy=0;p.spin=seated?side*.024:drive*.1;
+             p.vx=seated?side*14:drive*138
+           }else if((v==="steel"&&p.stock.kg>60)||v==="stone"){
+             p.vx=seated?side*19:drive*(v==="stone"?63:146);
+             p.vy=0;p.spin=seated?side*.022:drive*.113
            }
          }
        }
@@ -427,11 +473,7 @@ function makeSuite(t,images,host){
          edgeSound(sword);nz("bandpass",1960,188,.96,.22,.58);
          nz("lowpass",570,80,.85,.27,.61,.03);
          osc("sine",145,43,.24,.39)
-       }else if(id==="tv"&&(q.i===0||q.i===1)){
-         edgeSound(sword);recording(q.i?"speaker":"tv",q.gen?1.09:.96,q.gen?.4:.79)
-       }else if(q.i===t.whisky||id==="wedding"&&q.i===1){
-         edgeSound(sword);recording("shatter",rnd(.95,1.1),q.gen?.38:.74)
-       }else targetImpact({photo:{sound:materials[q.mat]}});
+       }else{edgeSound(sword);suiteFoley(q,false)}
        if(sword==="beam")blades.sizzle(.25,.22);
      }
      hit=true
@@ -505,7 +547,7 @@ function makeSuite(t,images,host){
      if(L<3)continue;
      const on=([a,b])=>Math.abs((a-x)*(v-y)-(b-y)*(u-x))<.035*L;
      if(!q.edges.some(e=>on(e[0])&&on(e[e.length-1])))continue;
-     const w=Math.min([18,20,8,6,10,12,34,17,9][q.mat],L*.087,Math.sqrt(area(q.P))*.093);
+     const w=Math.min(q.stock.depth,L*.16,Math.sqrt(area(q.P))*.178);
      const theta=Math.atan2(v-y,u-x),dir=(q.b-y)*(u-x)<(q.a-x)*(v-y)?-1:1;
      const dx=(u-x)/L,dy=(v-y)/L;
      let start=null;
@@ -522,20 +564,32 @@ function makeSuite(t,images,host){
    return sides
  }
  function surface(q){
+   const {cell,voice}=q.stock;
+   const cw=cores.width/2,ch=cores.height/4;
+   const cx=(cell%2+.5)*cw,cy=((cell>>1)+.5)*ch;
    for(const {x,y,L,w,theta,dir} of q.rims??=rims(q)){
-     const depth=w*(.48+.52*Math.abs(Math.cos(theta+q.r)));
-     const lip=Math.min(depth*1.8,L*.23);
+     const facing=dir*Math.cos(theta+q.r);
+     // Foreshortening hides most of the underside. Show the cut inside the silhouette.
+     const depth=w*(.52+.44*Math.max(0,facing)-.32*Math.max(0,-facing));
+     const curved=["cake","bottle","porcelain","rubber","pot","water","hollow","rug"].includes(voice);
+     const lip=Math.min(depth*(curved?2.3:1.08),L*(curved?.46:.19));
      g.save();g.translate(x,y);g.rotate(theta);g.scale(1,dir);
      g.beginPath();g.moveTo(0,0);g.lineTo(L,0);
-     g.quadraticCurveTo(L-lip*.55,depth,L-lip,depth);
-     g.lineTo(lip,depth);g.quadraticCurveTo(lip*.55,depth,0,0);g.clip();
-     const mat=q.mat,src=mat%3*418+5,row=Math.floor(mat/3)*418+5;
-     const tile=Math.max(96,depth*(mat===6?4:9));
-     for(let at=0;at<L;at+=tile)g.drawImage(cores,src,row,405,405,at,0,tile+.5,depth);
+     g.quadraticCurveTo(L-lip*.61,depth,L-lip,depth);
+     g.lineTo(lip,depth);g.quadraticCurveTo(lip*.61,depth,0,0);g.clip();
+     // A single macro crop rather than a repeating tile. Bound stretching on thin cuts.
+     const srcW=cw*.91,srcH=clamp(srcW*depth*2.55/L,ch*.22,ch*.88);
+     if(Math.cos(theta)<0){g.translate(L,0);g.scale(-1,1)}
+     if(voice==="bottle"&&q.art.drained)g.globalAlpha=clamp(1-q.age*.42,.32,1);
+     g.drawImage(cores,cx-srcW/2,cy-srcH/2,srcW,srcH,0,0,L,depth);
+     g.globalAlpha=1;
      const shade=g.createLinearGradient(0,0,0,depth);
-     shade.addColorStop(0,q.hot?"#ffccff":"#170b05cc");
-     shade.addColorStop(.21,q.hot?"#bb3bff99":"#ffffff33");
-     shade.addColorStop(1,q.hot?"#180b25ec":dir*Math.cos(theta+q.r)>0?"#311c0d3b":"#0c0805a4");
+     const soft=voice==="cake"||voice==="paper"||voice==="cloth";
+     shade.addColorStop(0,q.hot?"#ffccff":soft?"#6b351c70":"#0d0c0cd9");
+     shade.addColorStop(.13,q.hot?"#bb3bff99":soft?"#fff4d922":"#fff8e52b");
+     shade.addColorStop(.68,facing>0?"#140a0208":"#0d090745");
+     shade.addColorStop(.94,soft?"#8d572322":"#0b0c1363");
+     shade.addColorStop(1,q.hot?"#180b25ec":soft?"#ffeac733":"#dfedff65");
      g.fillStyle=shade;g.fillRect(0,0,L,depth);g.restore()
    }
  }
@@ -685,13 +739,15 @@ function suitePhysics(id,t){
  function add(q){
    const lane=laneOf(q);
 
-   const car=id==="garage"&&!q.i;
-   const opt={friction:q.slide ? .075 : car ? .79 : q.paper ? .22 : q.tier ? .24 : .55,
-     frictionStatic:car ? .69 : .8,frictionAir:q.paper ? .038 : car ? .009 : .006,
-     density:car ? .005 : [.002,.003,.0016,.00023,.0018,.00055,.00077,.0012,.00055][q.mat],
-     restitution:(car||q.tier||q.paper) ? .008 : q.mat===5 ? .025 : .091,slop:.038,sleepThreshold:36,
+   const {grip,bounce,voice}=q.stock;
+   const light=suiteWeight(q)<.08;
+   const opt={friction:q.slide?(voice==="cake"?.023:.062):grip,
+     frictionStatic:q.slide?.045:grip+.26,frictionAir:light?.026:voice==="cloth"?.02:.006,
+     restitution:bounce,slop:.038,sleepThreshold:40,
      collisionFilter:{category:lane,mask:floor|lane}};
    const b=shape(q,opt);
+   // Compress extreme mass ratios between neighbouring props for the solver.
+   M.Body.setMass(b,Math.max(.028,Math.pow(q.stock.kg,.67)*area(q.P)/q.stock.whole));
    M.Body.setPosition(b,{x:q.x*k,y:q.y*k});M.Body.setAngle(b,q.r);
    M.Body.setVelocity(b,{x:q.vx*k/60,y:q.vy*k/60});M.Body.setAngularVelocity(b,q.spin/60);
    b.roomPiece=q;bodies.set(q,b);M.Composite.add(world,b)
@@ -703,18 +759,13 @@ function suitePhysics(id,t){
      const a=bodyA.parent,b=bodyB.parent;
      const speed=hyp(a.velocity.x-b.velocity.x,a.velocity.y-b.velocity.y);
      if(speed<3.2)continue;
-     const gain=Math.min(.53,speed*.054);
+
      const hit=a.isStatic?b:b.isStatic?a:(a.mass>b.mass?a:b);
      const q=hit.roomPiece;
      if(!q||q.paper)continue;
      last=now;
-     if(q.cup){recording("shatter",rnd(1.1,1.42),.19*gain)}else if(id==="garage"&&!q.i&&q.sprite===undefined){
-       osc("sine",108,39,.24,gain*.8);
-       nz("lowpass",404,66,.8,.23,gain,0,false,.006,true)
-     }else if(q.mat===6||q.mat===8||q.mat===5){
-       nz("lowpass",q.mat===5?846:365,115,.75,.109,gain*.55)
-     }else nz("lowpass",570,79,1,.18,gain,0,false,.003,true);
-     if(speed>5&&Math.max(a.isStatic?0:a.mass,b.isStatic?0:b.mass)>2)feedback.contact({bodyA:a,bodyB:b},plane(q)*k);
+     suiteFoley(q,true,speed);
+     if(speed>5&&suiteWeight(q)>2)feedback.contact({bodyA:a,bodyB:b},plane(q)*k);
      break
    }
  });
@@ -729,7 +780,9 @@ function suitePhysics(id,t){
    while(rest>=1/120){
      for(const [q,b] of bodies){
        if(b.isSleeping)continue;
-       if(q.slide&&q.age>.32)b.friction=.65;
+       if(q.slide&&(q.slid+=1/120)>.28){
+         b.friction=q.stock.grip;b.frictionStatic=q.stock.grip+.26;q.slide=false
+       }
        if(q.paper&&b.velocity.y>0){
          b.force.y-=.62*b.mass*engine.gravity.y*engine.gravity.scale;
          b.force.x+=Math.sin(q.age*8+q.a)*.00022*b.mass

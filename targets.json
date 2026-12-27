@@ -233,7 +233,7 @@
     "background": "interiors/layers/tv.webp",
     "parts": [],
     "extra": [
-      "interiors/cores.webp",
+      "interiors/layers/cut-tv.webp",
       "interiors/layers/tv0.webp",
       "interiors/layers/tv1.webp",
       "interiors/layers/tv2.webp",
@@ -322,7 +322,8 @@
     "background": "interiors/layers/garage.webp",
     "parts": [],
     "extra": [
-      "interiors/cores.webp",
+      "interiors/layers/cut-garage.webp",
+      "interiors/layers/plume.webp",
       "interiors/layers/garage0.webp",
       "interiors/layers/garage1.webp",
       "interiors/layers/garage2.webp",
@@ -401,7 +402,7 @@
     "background": "interiors/layers/treasure.webp",
     "parts": [],
     "extra": [
-      "interiors/cores.webp",
+      "interiors/layers/cut-treasure.webp",
       "interiors/layers/treasure0.webp",
       "interiors/layers/treasure1.webp",
       "interiors/layers/treasure2.webp",
@@ -481,7 +482,7 @@
     "background": "interiors/layers/staff.webp",
     "parts": [],
     "extra": [
-      "interiors/cores.webp",
+      "interiors/layers/cut-staff.webp",
       "interiors/layers/staff0.webp",
       "interiors/layers/staff1.webp",
       "interiors/layers/staff2.webp",
@@ -560,7 +561,7 @@
     "background": "interiors/layers/moving.webp",
     "parts": [],
     "extra": [
-      "interiors/cores.webp",
+      "interiors/layers/cut-moving.webp",
       "interiors/props.webp",
       "interiors/layers/moving0.webp",
       "interiors/layers/moving1.webp",
@@ -640,7 +641,7 @@
     "background": "interiors/layers/museum.webp",
     "parts": [],
     "extra": [
-      "interiors/cores.webp",
+      "interiors/layers/cut-museum.webp",
       "interiors/layers/museum0.webp",
       "interiors/layers/museum1.webp",
       "interiors/layers/museum2.webp",
@@ -709,7 +710,7 @@
     "background": "interiors/layers/wedding.webp",
     "parts": [],
     "extra": [
-      "interiors/cores.webp",
+      "interiors/layers/cut-wedding.webp",
       "interiors/layers/wedding0.webp",
       "interiors/layers/wedding1.webp",
       "interiors/layers/wedding2.webp",
