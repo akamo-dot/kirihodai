@@ -247,14 +247,14 @@ const gear = (() => {
     $("chooseGear").title = o.name;
     $("chooseGear").querySelector("img").src = icon(o.id).toDataURL();
   }
-  function choose(cb) {
+  function choose(cb,standard=false) {
     onUse = cb;
     blades.stop();
-    const choices = cb
+    const choices = cb&&!standard
       ? [...list.filter((o) => !o.practice || available(o)), ...list.filter((o) => o.practice && !available(o))]
       : list.filter(o=>!o.practice);
-    $("armory").classList.toggle("training", !!cb);
-    $("armory").querySelector("h2").textContent = cb
+    $("armory").classList.toggle("training", !!cb&&!standard);
+    $("armory").querySelector("h2").textContent = cb&&!standard
       ? "武器を選ぶ"
       : "刃物を選ぶ";
     row(
@@ -268,7 +268,7 @@ const gear = (() => {
         else if (b.practice) $("maki").click();
         else preview(b.id);
       },
-      cb ? practiceItem || equipped : equipped,
+      cb&&!standard ? practiceItem || equipped : equipped,
     );
     $("gearLabel").textContent = unlocked
       ? "マスター・全解除"

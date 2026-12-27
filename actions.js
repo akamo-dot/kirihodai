@@ -270,7 +270,7 @@ const actions = (() => {
   function spawn() {
     if(!rhythm.length)plan();
     const group=rhythm[0],heavy=group==="L"||group==="G";
-    const live=q0.filter(q=>!q.gen&&!q.inner);
+    const live=q0.filter(q=>!q.inner&&(!q.gen||risky(q)));
     if((heavy&&live.length)||live.some(q=>q.wave==="L")||live.length+group.length>3)return .07;
     const phase=heavy?3:rhythm.length===1?5:group.length>1?4:2;
     const pace=phrases===1&&order<3 ? .78 : clamp(.9+phrases*.046,.9,1.42);
@@ -306,10 +306,7 @@ const actions = (() => {
   }
   function noise(j) {
     const tone = (f, h, d, v = 0.18, at = 0) => osc("sine", f, h, d, v, at);
-    if (j === 0) {
-      for (let i = 0; i < 4; i++)
-        tone(2140 + i * 611, 1900 + i * 510, 0.14, 0.065, i * 0.023);
-    }
+
     if (j === 1) {
       tone(1190, 130, 0.48, 0.11);
       nz("highpass", 3800, 850, 1, 0.42, 0.28);
@@ -438,7 +435,7 @@ const actions = (() => {
       }
     }
     if (q.gen) return;
-    if (j === 0) fracture(kids);
+    if (j === 0) fracture(kids.filter(m=>!risky(m)));
     if (j === 0 || j === 6 || j === 3)
       sprayBits(q, id, j === 6 ? 32 : 18, j === 3 ? -dir : 0);
     if (j === 3 && kids.length)
@@ -461,6 +458,7 @@ const actions = (() => {
   }
   function move(q, k) {
     let age = t - q.born;
+    if(q.fade && age>q.fade && risky(q)){q.air=0;q.bounce=0;q.fade=0;q.vy=Math.max(60,q.vy)}
     if (q.fade && age > q.fade) {
       pop(q, 0);
       return true;
@@ -471,7 +469,7 @@ const actions = (() => {
       q.w = 8 * q.air;
     }
     if (
-      q.bounce &&
+      q.bounce===1 &&
       q.vy > 0 &&
       (q.y > GY - 98 || (age > 0.56 && q.bounce === 1))
     ) {

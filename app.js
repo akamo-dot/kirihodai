@@ -72,17 +72,22 @@ try {
   if (localStorage.getItem("kirihodai-hint")) $("hint").textContent = "";
 } catch {}
 let starting = false;
-async function launch(k) {
+async function launch(k,target="") {
   if (starting) return;
   audio();
   blades.loadSnd();
   drawSnd();
-  if (k === "sen") preparePlate();
+  if(k==="spot"||k==="sen"){
+    registerTrials();
+    trialChoice=target||pickTrial(lastTarget);
+    if(k==="sen")preparePlate();
+    else for(const id of trialPool)ensurePhoto(id).catch(()=>{});
+  }
   const needed = {
     hard: ["bomb"],
     setsuna: ["maki"],
-    sen: ["cabbage"],
-    spot: SPOTS.map((s) => s[0]),
+    sen: [trialChoice],
+    spot: [trialChoice],
 
   };
   const missing = (needed[k] || []).filter((id) => !photos.has(id));
@@ -107,7 +112,7 @@ async function launch(k) {
   } catch {}
 }
 $("senAgain").onclick = () => {
-  if (state === "trial" && mode === "sen" && X?.phase === "cut") launch("sen");
+  if (state === "trial" && mode === "sen" && X?.phase === "cut") launch("sen",lastTarget);
 };
 $("senFinish").onclick = () => {
   if (state === "trial" && mode === "sen" && X?.phase === "cut") {
@@ -116,7 +121,10 @@ $("senFinish").onclick = () => {
     senEnd();
   }
 };
-$("again").onclick = () => launch(mode);
+$("again").onclick = () => launch(mode,mode==="sen"?lastTarget:"");
+$("retryGear").onclick=()=>gear.choose(()=>launch(mode,lastTarget),true);
+$("retryTarget").onclick=switchTrial;
+$("targetClose").onclick=()=>$("targetDialog").close();
 let installEvent;
 const installed = () => {
   $("install").hidden =

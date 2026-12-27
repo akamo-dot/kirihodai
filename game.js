@@ -75,6 +75,9 @@ function clean() {
   pend = null;
   resultValue = 0;
   $("send").hidden = false;
+  $("retryGear").hidden=$("retryTarget").hidden=true;
+  $("again").textContent="もう一回ズバる";
+  $("em").textContent="ホーム";
   $("entry").hidden = true;
   $("rank").hidden = true;
   spark = flash = ring = blade = dark = moved = 0;
@@ -424,7 +427,7 @@ function cutPiece(q, A, B) {
     blast(q);
     return true;
   }
-  if (q.a < F.dust || q0.length > F.limit) {
+  if (q.a < F.dust || (q0.length > F.limit&&!risky(q))) {
     feedback.emit("cut", gear.id, dx, dy);
     pop(q, 6);
     return true;
@@ -557,8 +560,8 @@ function crack(x, y0) {
     y = n < 3 && y0 ? y0 : GY * [0.84, 0.52, 0.42][n - 1],
     R0 = [H * 0.42, H * 0.8, H * 1.2][n - 1];
   impact.fracture(x, y, n, R0);
-  recording("glass",.77,.64);
-  thickGlass(osc,nz,1);
+  if(mode==="normal"&&recording("shatter",.79,.89))nz("lowpass",950,100,1,.25,.86,0,false,.003,true);
+  else {recording("glass",.77,.64);thickGlass(osc,nz,1)}
 }
 function drawCracks() {if(flair.reduce)return;
   impact.glass();
@@ -829,7 +832,7 @@ function step(dt) {
       if (!q.bomb) arrivalSound(q.rad / 76);
     }
     q.r += q.w * k;
-    if (q.gen > 0 && (!q.fade||q.bounce)) {
+    if (q.gen > 0 && (!q.fade||q.bounce||risky(q))) {
       if ((q.x < 14 && q.vx < 0) || (q.x > W - 14 && q.vx > 0)) q.vx *= -0.5;
     }
     if (q.y + q.rad * 0.5 > GY && q.vy > 0) {

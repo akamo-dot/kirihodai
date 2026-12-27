@@ -319,16 +319,78 @@ function chop(o, x, y, lines, inn) {
       };
     });
 }
+// Shared catalogue, loaded only when entering a trial.
+const trialExtras=[
+  ["kasa","から傘おばけ","hoops","paper"],["oniLamp","化けちょうちん","hoops","paper"],
+  ["tubspirit","化け桶","oakIn","wood"],["soulmirror","化け鏡","hoops","glass"],
+  ["ronin","落ち武者","coil","metal"],["ricepot","炊飯器","cooked","metal"],
+  ["redbag","ランドセル","pagesIn","cloth"],["bell","ベル","coil","metal"],
+  ["copier","コピー機","rollers","metal"],["meteor","隕石","geode","stone"],
+  ["spacehat","宇宙ヘルメット","engine","metal"],["saucer","円盤","engine","metal"]
+];
+const trialPool=["cabbage","apple","melon","pumpkin","clock","earth","neko","daruma","cake","onion","camera","burger","tv","alien","rock","bread","dragon","pine","futomaki",...trialExtras.map(x=>"dash_"+x[0])];
+let trialChoice="",lastTarget="";
+function pickTrial(exclude,loaded=false){
+  const options=trialPool.filter(k=>k!==exclude&&(!loaded||photos.has(k)));
+  return options[Math.floor(Math.random()*options.length)]||"cabbage";
+}
+function registerTrials(){
+  for(const [key,name,cut,sound] of trialExtras){
+    const id="dash_"+key;
+    catalog.set(id,{id,name,out:"../city/"+key+".webp",in:"../city/"+cut+".webp",w:320,h:320,sound,juice:["#ffce80","#fff6cf"]});
+  }
+}
+function switchTrial(){
+  const box=$("targetList");
+  box.replaceChildren();
+  for(const k of ["",...trialPool]){
+    const b=document.createElement("button"),item=catalog.get(k);
+    if(k){
+      const img=new Image();img.src="./public/"+item.out;img.alt="";img.loading="lazy";
+      b.append(img);b.classList.toggle("selected",k===lastTarget);
+    }
+    b.append(item?.name||"おまかせ");
+    b.onclick=()=>{$("targetDialog").close();launch(mode,k||pickTrial(lastTarget))};
+    box.append(b);
+  }
+  $("targetDialog").showModal();
+  box.scrollTop=0;
+}
+function showCritical(q){
+  if(!q.bolt||q.t>.27)return;
+  const u=q.t/.27;
+  g.save();g.translate(q.x+q.cx,q.y+q.cy);g.rotate(Math.atan2(q.dy,q.dx));
+  g.globalAlpha=(1-u)**1.6;
+  g.shadowColor="#36baff";g.shadowBlur=16;
+  g.lineJoin="round";
+  for(const [width,color] of [[12,"#309aff60"],[5,"#78ecff"],[2.2,"#ffffff"]]){
+    g.strokeStyle=color;g.lineWidth=width;
+    g.stroke(q.bolt);
+  }
+  g.restore();
+}
+function criticalPath(){
+  const path=new Path2D();
+  path.moveTo(-W,0);
+  for(let x=-W;x<W;x+=18){
+    const y=rnd(-13,13);
+    path.lineTo(x,y);
+    if(Math.random()<.22){
+      const h=rnd(-86,86);
+      path.lineTo(x+17,y+h*.53);path.lineTo(x+11,y+h*.48);
+      path.lineTo(x+39,y+h);path.moveTo(x,y);
+    }
+  }
+  return path;
+}
 const SEN_SECONDS = 7.5;
 function trial() {
   life = 1;
   if (mode === "sen") {
     arrivalSound();
-    const d = Math.min(W * 0.8, H * 0.46),
-      o = tobj("cabbage", d, (d * KIND.cabbage[1]) / KIND.cabbage[0], [
-        "#d8efae",
-        "#8cc95c",
-      ]);
+    const id=lastTarget=trialChoice, a=KIND[id][0]/KIND[id][1];
+    const d=Math.min(W*.80,H*.46*a);
+    const o=tobj(id,d,d/a,photos.get(id).juice);
     X = {
       o,
       x: (W - d) / 2,
@@ -344,19 +406,11 @@ function trial() {
     $("senActions").hidden = false;
     say("千切り", "端から薄く。同じ所を二度切るな", 1.6);
   } else {
-    X = { n: 0, phase: "next", t: 0.3, good: 0 };
+    X = {firstTarget:trialChoice, n: 0, phase: "next", t: 0.3, good: 0 };
     if(mode==="point"){life=3;Object.assign(X,{total:0,bonus:0,hits:0,swings:0,precision:0})}
     if(mode==="spot")say("指定斬り","水色の線の間をひと太刀で",1.5);
   }
 }
-const SPOTS = [
-  ["melon", ["#ff4b55", "#ff8a8c"]],
-  ["apple", ["#fff6cf", "#ff5a45"]],
-  ["tv", ["#ffd84d", "#4fc7d9"]],
-  ["rock", ["#ff7a1f", "#ffd84d"]],
-  ["bldg", ["#d9cbb8", "#9fdcf0"]],
-  ["alien", ["#7dff9a", "#8f72dc"]],
-];
 function nextTarget() {
   arrivalSound();
   if(mode==="point")say("","");
@@ -370,12 +424,13 @@ function nextTarget() {
   q.hit = null;
   stroke = null;
   if (mode === "spot") {
-    const [k, j] = SPOTS[q.n % SPOTS.length],
+    const k=lastTarget=q.firstTarget||pickTrial(lastTarget,true),
+      j=photos.get(k).juice,
       a = KIND[k][0] / KIND[k][1],
       s = Math.min(W * 0.66, H * 0.38),
       w = a > 1 ? s : s * a,
       h = a > 1 ? s / a : s;
-    q.o = tobj(k, w, h, j, q.n % 4);
+    q.o = tobj(k, w, h, j, q.n % 4);q.firstTarget=null;q.bolt=null;
     q.x = (W - w) / 2;
     q.y = H * 0.5 - h / 2;
     q.hw = 5.5 + 51.5 * 0.89 ** q.n;
@@ -426,6 +481,7 @@ function hitTrial(best) {
   flash = calm ? 0 : best ? 0.6 : 0.3;
 
   if (best) {
+    if(!calm&&!flair.reduce&&mode==="spot")q.bolt=criticalPath();
     q.good++;
     life = Math.min(3, life + 1);
     say("会心", "失敗を1回ゆるす", 0.75);
@@ -470,7 +526,7 @@ function singleSenCut(a, b) {
       return;
     }
   }
-  brand.hit("cabbage");
+  brand.hit(q.o.t);
   q.lines.push(n);pathA.record("practice");
   edgeSound(gear.id);
   kind = 0;
@@ -687,6 +743,11 @@ function closeTrial(v) {
   X.score = v;
   X.place = v > 0 ? placeOf(mode, v) : 0;
   ending(v);
+  if(mode==="sen"||mode==="spot"){
+    $("retryGear").hidden=$("retryTarget").hidden=false;
+    $("again").textContent=mode==="sen"?"同じ物でもう一回":"もう一回ズバる";
+    $("em").textContent="ホームに戻る";
+  }
 }
 function trialStep(dt) {
   const q = X;
@@ -781,7 +842,18 @@ function serveCabbage(q) {
     g.fillStyle = "#fff";
     g.fill();
   }
-  if (pile > 0) {
+  if(n&&q.o.t!=="cabbage"){
+    // Layer strips of the selected object's surface and interior on the plate.
+    const count=Math.min(n+1,80);
+    for(let i=0;i<count;i++){
+      const img=q.o.tex[i%4?q.o.tex.length-1:0], z=(i+.5)/count;
+      const w=width*(.78-.38*z),h=Math.min(width*.22,width/(count+1)+5);
+      g.save();g.translate(width*.072*Math.sin(i*13),-pile*z*.5-(1-progress)*(50+3*i));
+      g.rotate(.14*Math.sin(i*7.83));g.shadowColor="#080811aa";g.shadowBlur=5;g.shadowOffsetY=3;
+      g.drawImage(img,img.width*.08,img.height*(.15+.62*((i*.618)%1)),img.width*.84,img.height*Math.min(.21,h/w),-w/2,-h/2,w,h);
+      g.restore();
+    }
+  }else if (pile > 0) {
     const shadow = g.createRadialGradient(0, 0, 0, 0, 0, pile * 0.61);
     shadow.addColorStop(0, "#323500ad");
     shadow.addColorStop(1, "#47401200");
@@ -978,6 +1050,7 @@ function drawTrial() {
     g.save();
     feedback.view(g, S);
     for (const b of q.bits) draw(b);
+    showCritical(q);
     g.restore();
   }
 }

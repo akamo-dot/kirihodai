@@ -152,7 +152,7 @@ function beam(x0, y0, x1, y1, w, c) {
 
 /* まだ大きくて危ない物は白い光。安全な大きさになると消える */
 const risky = (q) =>
-  !q.bomb && !q.o.hit && (mode==="normal" ? !q.gen : q.a > F.danger && q.a > q.o.a * F.ratio);
+  !q.bomb && !q.o.hit && q.a > F.danger && q.a > q.o.a * F.ratio;
 /* ぼかしは破片ごとに一度だけ作って使い回す */
 function glowOf(q) {
   const P = 30,
@@ -211,7 +211,7 @@ function rim(q) {
 }
 function draw(q, s = q.spr) {
   g.save();
-  if(q.fade&&state==="play"){const u=clamp((t-q.born)/q.fade,0,1);g.globalAlpha=clamp((1-u)*1.2,0,1)*(1-.44*u);}
+  if(q.fade&&!risky(q)&&state==="play"){const u=clamp((t-q.born)/q.fade,0,1);g.globalAlpha=clamp((1-u)*1.2,0,1)*(1-.44*u);}
   g.translate(q.x, q.y);
   g.rotate(q.r);
   if(q.air&&q.fade&&state==="play"){const u=clamp((t-q.born)/q.fade,0,1);g.scale(1-.27*u,1-.37*u)}

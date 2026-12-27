@@ -131,20 +131,21 @@ function slash(chain, material) {
     const timber=["wood","hollow"].includes(material);
     const rate=(soft?1.12:timber ? .87 : 1)*(.956+.088*Math.random());
     const gain=1/Math.sqrt(1+Math.max(0,(chain||1)-1)*.08);
-    recording("edge",rate,(brittle ? .43 : .78)*gain);
+    recording("edge",rate,(brittle ? .23 : .78)*gain);
     if(!brittle){
       // Keep a short, descending edge after the initial fabric impact.
       nz("bandpass",5500*rate,840,1.18,.27,.54*gain,.019,false,.024);
       nz("bandpass",3020*rate,310,1.55,.31,.61*gain,.043,true,.014);
     }
     if(brittle){
-      recording("shatter",(.92+Math.random()*.17)*(material==="ceramic" ? .82 : 1),.67*gain);
-      thickGlass(osc,nz,.54*gain)
+      const glass=material==="glass";
+      if(!recording("shatter",(.95+Math.random()*.1)*(glass?1:.77),.96*gain)) thickGlass(osc,nz,.62*gain);
+      nz("bandpass",glass?480:310,110,1.7,.21,.82*gain,.002,false,.002,true);
     } else if(timber)nz("bandpass",650,137,1.48,.15,.85*gain,.009,false,.001,true);
     else if(soft)nz("lowpass",1650,146,.82,.105,.61*gain,.013,false,.001,true);
     else if(material==="metal")nz("bandpass",3110,2240,13,.18,.44*gain,.009,true,.001);
   }else if(material==="glass")thickGlass(osc,nz,.96);
-  edgeSound(gear.id);
+  if(mode!=="normal"||material!=="glass"||gear.id==="beam")edgeSound(gear.id);
 }
 function click() {
   if (recording("click")) return;

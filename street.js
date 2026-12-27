@@ -154,11 +154,11 @@ function streetScene(canvas) {
      float x=abs(pos.x);
      if(pos.y<.01){
        vec2 grid=pos.xz*vec2(1.65,1.42);
-       bool wood=pos.z>=1696. && curse.x>=0.;
+       bool wood=pos.z>=1696. && curse.x==0.;
        if(wood){grid*=vec2(3.4,.54);grid.y+=fract(sin(floor(grid.x)*1.67)*46.);}
        vec2 joint=abs(fract(grid)-.5);
        float gap=smoothstep(.465,.5,max(joint.x,joint.y))*(1.-smoothstep(5.,17.,depth));
-       rgb=mix(rgb,wood?vec3(.55,.32,.185):vec3(.58,.54,.5),.69)*(1.-gap*.47);
+       rgb=mix(rgb,wood?vec3(.55,.32,.185):(curse.x< -1.5?vec3(.25,.34,.42):vec3(.58,.54,.5)),.69)*(1.-gap*.47);
        rgb+=vec3(.14,.135,.12)*pow(max(0.,cos(pos.z*.785-2.3)),5.)*(1.-smoothstep(.4,1.4,abs(x-.7)));
        rgb*=1.-.49*smoothstep(1.8,3.2,x);
      }else if(pos.y>3.68)rgb=pos.y<3.74?vec3(1.):mix(rgb,vec3(.78),.82);
@@ -185,7 +185,7 @@ function streetScene(canvas) {
     T = gl.TEXTURE_2D_ARRAY;
   gl.bindTexture(T, tex);
   const size = 512;
-  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 85);
+  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 95);
   gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -508,24 +508,24 @@ function streetScene(canvas) {
     function bay(j,tail=0){
       const z = j * 8;
       if(z>=1000 && tail!==1){
-        const school=z>=1696&&tail!==2;
+        const school=z>=1696&&tail!==2, office=z>=2296&&tail!==3,space=z>=2896&&tail!==4;
         // Side bays, recessed light strips, skirting, ceiling and floor all share camera depth.
         ground(-3.24,3.24,z,z+8,0,37,.96);
         ground(-3.24,3.24,z,z+8,3.75,37,1.16);
         for(const s of [-1,1]){
-          const tex=69+(school?6:0)+((j*5+(s>0?3:0))%6);
+          const tex=office?85+(space?3:0)+(j+(s>0?1:0))%3:69+(school?6:0)+((j*5+(s>0?3:0))%6);
           wall(s*3.2,z,z+8,0,3.75,tex,s>0?.94:.87);
           wall(s*3.17,z,z+8,0,.12,32,.42);
           wall(s*3.15,z,z+8,3.56,.19,37,.72);
           front(s*3.16,z+.04,0,.14,3.74,37,.7);
           ground(s*.55,s*.86,z+1,z+5.7,3.71,37,1.7);
-          const id=(school?83:81)+(j+(s>0?1:0))%2;
+          const id=(space?93:office?91:school?83:81)+(j+(s>0?1:0))%2;
           const H=id===84?1.24:.95;
           if(id<83){
             wall(s*2.73,z,z+8,.01,.83,32,.66);
             ground(s*2.72,s*3.2,z,z+8,.84,37,1.1);
           }
-          prop(s*2.8,z+(s>0?1.8:5.8),id===83?1.85:id===84?0:.86,H*pictures[id].width/pictures[id].height,H,id,1);
+          prop(s*2.8,z+(s>0?1.8:5.8),id===83?1.85:id===94?1.3:id>=84?0:.86,H*pictures[id].width/pictures[id].height,H,id,1);
         }
         return;
       }
@@ -576,10 +576,10 @@ function streetScene(canvas) {
         block(z, j, s);
       }
     }
-    for(let j=-3;j<265;j++){range(j*8);bay(j)}
-    range(2120);
+    for(let j=-3;j<390;j++){range(j*8);bay(j)}
+    range(3120);
     // The old street continues beyond the gate, but contains no live targets.
-    for(const [first,kind] of [[125,1],[212,2]]){
+    for(const [first,kind] of [[125,1],[212,2],[287,3],[362,4]]){
       const save=props.length,from=data.length/7;
       for(let j=first;j<first+13;j++)bay(j,kind);
       extensions.push({at:first*8,cut:ranges[first+3][1],from,count:data.length/7-from});
@@ -631,7 +631,7 @@ function streetScene(canvas) {
     era = 0,
   ) {
     gl.uniform1f(pull, magnet);
-    gl.uniform2f(curse, haunted ? 1 : era===1 ? -1 : 0, time);
+    gl.uniform2f(curse, haunted ? 1 : era===1 ? -1 : era>=3?-2:0, time);
     const a = Math.max(0, Math.min(3, (D + 21) / 125)),
       i = Math.floor(a);
     let u = Math.min(1, ((a - i) * 125) / 42);
@@ -688,7 +688,7 @@ function streetScene(canvas) {
       "r005_mid",
       "r002_mid",
       "r006_mid",
-      "drinks_side", ...Array.from({length:8},(_,i)=>"inn"+i), "paperLamp","cask", ...Array.from({length:12},(_,i)=>"hall"+i),"kettle","ricepot","speaker","schooldesk",
+      "drinks_side", ...Array.from({length:8},(_,i)=>"inn"+i), "paperLamp","cask", ...Array.from({length:12},(_,i)=>"hall"+i),"kettle","ricepot","speaker","schooldesk",...Array.from({length:6},(_,i)=>"hall"+(12+i)),"swivel","brief","meteor","solar",
     ];
     const c = document.createElement("canvas");
     c.width = c.height = size;

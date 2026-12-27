@@ -292,7 +292,7 @@
 
     if(DEF[id]?.out==="glass"||id==="car"||id==="micro")thickGlass(osc,nz,q.cut ? .32 : .79);
     const v = side
-      ? 0.51
+      ? 0.61
       : m === "ceramic"
         ? 1.13
         : m === "metal"
@@ -325,7 +325,8 @@
         dispenser: 0.79,
         wire: 1.4,
       }[id] || (m === "stone" ? 0.73 : m === "paper" ? 1.19 : 1);
-    if (impactLayer(type, rate * j, v)) {
+    if(type===3 && !side)impactLayer(1,1.26,.45);
+    if (impactLayer(type, rate * j, type===3?v*1.38:v)) {
       if (m === "ceramic") {
         for (const [i, f] of [3710, 2510, 5090, 3150].entries()) {
           const at = 0.012 + i * 0.033;
@@ -693,7 +694,7 @@
     );
     if (phase === "load")
       $("go").textContent =
-        "準備中　" + Math.min(99,Math.floor((++loaded / 235) * 100)) + "%";
+        "準備中　" + Math.min(99,Math.floor((++loaded / 265) * 100)) + "%";
     return im;
   };
   async function art() {
@@ -713,6 +714,8 @@
       b.clip();b.drawImage(im,im.width*.22,im.height*.065,im.width*.53,im.height*.24,0,0,300,204);return c
     }
     const tasks = [];
+    for(const name of ["readyBlade","strikeBlade","sideBlade","coreBlade"])
+      tasks.push(async()=>{TEX[name]=[await image(name)]});
     const nightProps=[
       ["geta",.89,"timber","wood"],["lacquer",1.16,"silkIn","wood"],["kimono",1.78,"silkIn","cloth"],
       ["soulmirror",1.52,"hoops","ceramic"],["kasa",1.87,"hoops","paper"],["tubspirit",1.29,"oakIn","wood"],
@@ -722,6 +725,10 @@
       ["ballpen",1.5,"pencilIn","metal"],["pencil",1.48,"pencilIn","wood"],["notebook",1.24,"pagesIn","paper"],
       ["satchel",1.26,"pagesIn","cloth"],["pencilbox",1.17,"pencilIn","wood"],["chalk",1.02,"pagesIn","stone"],
       ["wallclock",1.34,"coil","ceramic"],
+      ["redbag",1.19,"pagesIn","cloth"],["greenDesk",1.29,"timber","wood"],["bell",1.06,"coil","metal"],
+      ["copier",1.84,"rollers","metal"],["laptop",1.06,"circuit","metal"],["binders",1.04,"pagesIn","paper"],
+      ["swivel",1.63,"coil","metal"],["landline",.94,"circuit","metal"],["brief",1.04,"pagesIn","cloth"],["files",.74,"pagesIn","paper"],
+      ["saucer",1.04,"engine","metal"],["solar",1.36,"circuit","metal"],["meteor",1.26,"geode","stone"],["spacehat",1.17,"engine","metal"],
       ["ronin",3.46,"coil","metal"],["kettle",.84,"microIn","metal"],["curry",1.4,"stew","metal"],
       ["ricepot",1.14,"cooked","metal"],["speaker",1.43,"coil","wood"],["schooldesk",1.39,"timber","wood"],
       ["stew",.47,"stew","soft"],["echo",.88,"wisp","paper"],
@@ -829,7 +836,7 @@
         key = "curb" + p.id + "_" + p.h;
       p.key = key;
       if (DEF[key]) continue;
-      const base = DEF[p.id>=81?["kettle","ricepot","speaker","schooldesk"][p.id-81]:p.id===67?"paperLamp":p.id===68?"cask":templates[index]],
+      const base = DEF[p.id>=91?["swivel","brief","meteor","solar"][p.id-91]:p.id>=81?["kettle","ricepot","speaker","schooldesk"][p.id-81]:p.id===67?"paperLamp":p.id===68?"cask":templates[index]],
         w = p.w,
         h = p.h,
         c = document.createElement("canvas");
@@ -862,7 +869,7 @@
       world.props[sideCursor].z <= dist + 26
     ) {
       const p = world.props[sideCursor];
-      if((course.era===0&&p.z>=1000)||(course.era===1&&p.z>=1696))break;
+      if(p.z>=Math.floor(rules.gates[course.era]/8)*8)break;
       sideCursor++;
       if (p.z - prev < 1 || cleared.has(p)) continue;
       items.push(make(p.key, p.x, p.z - prev, { side: p, y: -p.y }));
@@ -1332,7 +1339,7 @@
     passT = 0,
     near = 0,
     best1 = 0;
-  const ZONE = ["住宅街", "商店街", "工事中", "駅前", "妖怪街・宵の辻","妖怪街・傘小路","妖怪街・百鬼通り","妖怪街・鬼火横丁","台所","学校"];
+  const ZONE = ["住宅街", "商店街", "工事中", "駅前", "妖怪街・宵の辻","妖怪街・傘小路","妖怪街・百鬼通り","妖怪街・鬼火横丁","台所","学校","オフィス","宇宙"];
   function onCut(q) {
     if (!over && !course.firing) {
       course.charge = Math.min(rules.frenzyCost, course.charge + 1);
@@ -1443,7 +1450,7 @@
     $("hud").classList.toggle("danger", hp === 1);
     if (tone)
       tone.frequency.setTargetAtTime(
-        hp === 1 ? 1650 : 21000,
+        hp === 1 ? 8700 : 21000,
         ac.currentTime,
         0.06,
       );
@@ -1451,13 +1458,13 @@
     $("num").textContent = Math.floor(dist) + " m";
     $("place").textContent = course.boss?"落ち武者":ZONE[zone];
   }
-  const zoneAt = (d) => d>=1700?9:d>=1000?8:Math.floor(d/125);
+  const zoneAt = (d) => d>=2900?11:d>=2300?10:d>=1700?9:d>=1000?8:Math.floor(d/125);
 
   // Course balance. Distances in metres, times in seconds. Each schedule
   // entry is [activation, encounter station, targets with x and depth offsets].
   const rules = {
-    end: 2000, duel:1000, bossLife:9, bossCycle:3.28, counterWindow:1.04, hitsPerOpening:3, hitLine:.855,
-    speeds: [7, 7, 10, 12, 14, 14, 14, 14.5, 15, 15, 14,14.5,15,15,15.5,15.5,16,16,16.5,17],
+    gates:[1000,1700,2300,2900,3000], end: 3000, duel:1000, bossLife:9, bossCycle:3.28, counterWindow:1.45, hitsPerOpening:3, hitLine:.855,
+    speeds: [7, 7, 10, 12, 14, 14, 14, 14.5, 15, 15, 14,14.5,15,15,15.5,15.5,16,16,16.5,17,17,17,17,17.5,17.5,17.5,18,18,18,18].map(v=>v*.91),
     ramp: 24,
 
     airArc: 0.42,
@@ -1479,11 +1486,11 @@
     poleTime: 0.86,
     loot: [
       [249,"lid",-1.12],[441,"aid",1.18],[716,"lid",1.12],[946,"aid",-1.12],
-      [1257,"lid",-1.14],[1512,"aid",1.17],[1788,"lid",1.1],[1912,"aid",-1.17]
+      [1257,"lid",-1.14],[1512,"aid",1.17],[1788,"lid",1.1],[1912,"aid",-1.17],[2178,"lid",1.14],[2498,"aid",-1.16],[2785,"lid",1.15]
     ],
     schedule: [
-      [60, 77, "bike"],
-      [77, 95, "car"],
+      [60, 91, "bike"],
+      [77, 105, "car"],
       [111, 126, "flyer"],
       [126, 141, "test"],
       [141, 156, "pants"],
@@ -1529,7 +1536,27 @@
       [1768,1807,"schooldesk"],[1786,1825,"notebook:-.72 chalk:.8:4"],[1801,1840,"pencilbox"],
       [1822,1861,"satchel"],[1839,1878,"test:-.79 eraser:.77:2"],[1860,1899,"wallclock"],
       [1882,1921,"speaker"],[1901,1940,"protractor:-.83 ballpen:.82:2"],
-      [1918,1957,"pencil:-.9 notebook:0:2 chalk:.92:4"],[1956,1995,"speaker:-.78 pencilbox:.76:2"]
+      [1918,1957,"pencil:-.9 notebook:0:2 chalk:.92:4"],[1935,1974,"bell"],[1956,1995,"speaker:-.78 pencilbox:.76:2"],
+      ...[
+        [248,"bike:-.55"],[266,"drum:.65"],[407,"bike"],[538,"paperLamp"],
+        [570,"saya:.73"],[613,"geta:-.6"],[765,"parasol"],[952,"paperLamp:.58"],
+        [1041,"fork"],[1104,"bowls"],[1360,"spoon"],[1492,"dishes:.6"],[1614,"fork:-.6"],
+        [1739,"bell"],[1800,"redbag:.7"],[1911,"pencil"],
+        [2013,"redbag"],[2029,"bell:-.7 eraser:.75:3"],[2046,"greenDesk"],[2063,"test:.5"],
+        [2078,"protractor:.72 chalk:-.72:2"],[2097,"speaker"],[2114,"ballpen"],[2132,"greenDesk:-.7 redbag:.81:3"],
+        [2149,"notebook"],[2165,"wallclock"],[2182,"bell:.6 pencilbox:-.68:2"],[2198,"satchel"],
+        [2214,"pencil:-.8 eraser:.78"],[2233,"speaker:.76 bell:-.73:3"],[2254,"test"],[2274,"redbag:-.7 greenDesk:.75:2"],
+        [2340,"swivel"],[2356,"files"],[2372,"laptop:-.82 landline:.81:2"],[2390,"binders"],
+        [2406,"brief"],[2422,"wallclock:.74 files:-.7:3"],[2441,"copier"],[2461,"laptop"],
+        [2477,"landline:-.7 brief:.72:3"],[2493,"swivel"],[2509,"files"],[2525,"binders:-.78 ballpen:.76:2"],
+        [2544,"copier"],[2562,"laptop:.77 landline:-.72:3"],[2578,"brief"],[2595,"wallclock"],
+        [2611,"files:-.9 ballpen:0:2 landline:.88:4"],[2631,"swivel"],[2647,"copier:.56"],
+        [2667,"brief:-.73 binders:.7:2"],[2683,"laptop"],[2699,"files"],[2716,"landline:.74 swivel:-.78:3"],
+        [2733,"ballpen"],[2749,"wallclock"],[2766,"copier:-.81 brief:.78:3"],[2787,"binders"],
+        [2803,"swivel:.7 laptop:-.73:2"],[2819,"landline"],[2836,"files:-.82 ballpen:.75:2"],
+        [2854,"copier"],[2875,"laptop:-.76 brief:.77:2"],
+        [2940,"meteor"],[2956,"solar:-.84 spacehat:.84:2"],[2976,"saucer"],[2993,"meteor:.65"]
+      ].map(([at,n])=>[at-39,at,n])
     ],
   };
   const waves = rules.schedule
@@ -1538,30 +1565,16 @@
         const [n, x = 0, z = 0] = s.split(":");
         return { n, x: +x, z: +z };
       });
-      // Preview stationary obstacles at their actual world coordinates.
-      const staticRow = entries.every(({ n }) =>
-        [
-          "kotatsu",
-          "drum",
-          "bath",
-          "desk",
-          "chair",
-          "cone",
-          "piano",
-          "truck",
-          "fridge",
-        ].includes(n),
-      );
       return [
-        staticRow ? at - 39 : start,
+        at - 39,
         entries.map((e) => e.n),
         entries,
         at,
       ];
     })
     .sort((a, b) => a[0] - b[0]);
-  const airborne = new Set(["pants", "test", "flyer", "pot", "vase", "bucket","parasol","paperLamp","kettle","saya","kimono","geta","fork","spoon","butterknife","dishes","bowls","eraser","protractor","ballpen","pencil","notebook","chalk","wallclock"]);
-  const enemies = new Set(["fallpole", "mailbeast", "dispenser","oniLamp","kasa","soulmirror","tubspirit","curry","speaker"]);
+  const airborne = new Set(["pants", "test", "flyer", "pot", "vase", "bucket","parasol","paperLamp","kettle","saya","kimono","geta","fork","spoon","butterknife","dishes","bowls","eraser","protractor","ballpen","pencil","notebook","chalk","wallclock","bell","files","landline","solar","meteor","spacehat","saucer"]);
+  const enemies = new Set(["fallpole", "mailbeast", "dispenser","oniLamp","kasa","soulmirror","tubspirit","curry","speaker","copier","saucer"]);
   const course = {};
   function newRun() {
     Object.assign(course, {
@@ -1592,7 +1605,7 @@
         enemy: enemies.has(n),
         air: airborne.has(n),
         age0: 0,
-        health: n === "dispenser" ? rules.vendingHealth : ["oniLamp","kasa","soulmirror","tubspirit","curry","speaker"].includes(n)?(at===1995?3:2):1,
+        health: n === "dispenser" ? rules.vendingHealth : ["oniLamp","kasa","soulmirror","tubspirit","curry","speaker","copier","saucer"].includes(n)?(at===1995?3:2):1,
         lastStrike: -10,
       });
 
@@ -1676,7 +1689,7 @@
     panel(
       "result",
       m + " m",
-      m === rules.end ? "2000 m　走破" : wasBoss?"落ち武者":ZONE[zone],
+      m === rules.end ? "3000 m　走破" : wasBoss?"落ち武者":ZONE[zone],
       mine + "個を斬った　最大" + best1 + "連斬　最高" + best + "m",
       "もう一回ズバる",
     );
@@ -1801,8 +1814,8 @@
       aim: dir,
       y: can ? -1.23 : -1.16,
       range: q.z,
-      flySpeed: can ? rules.canSpeed : 3,
-      spin2: dir < 0 ? -4 : 4,
+      flySpeed: n==="letters"?2.25:can ? rules.canSpeed : 2,
+      spin2: n==="letters"?0:dir < 0 ? -4 : 4,
     });
     items.push(round);
     nz("bandpass", can ? 1030 : 590, 132, 0.9, 0.23, 0.56);
@@ -1811,25 +1824,22 @@
     const d = DEF[q.n];
     if(q.boss){
       q.age0+=dt;
-      const surge=q.health<=4,delta=q.attack-q.age0;
-      const wind=easeIn(1-Math.abs(delta)/1.05);
-      const lunge=delta<=0?Math.sin(Math.PI*clamp(-delta/.49,0,1)):0;
-      q.swing=lunge;q.wind=wind;
-      const open=q.open>q.age0;
-      q.z=bossDistance()*(1+.12*wind-.16*lunge-.07*Number(open))+4*(1-easeIn(q.age0/.72));
-      q.X=q.sign*(.18+.43*wind-.42*lunge)+.08*Math.sin(3*q.age0);
-      q.y=-.07-.07*Math.sin(3*q.age0)-.18*wind;
-      q.r=q.sign*(.145*wind-.24*lunge)+.045*Math.sin(2*q.age0);
-      if(delta<=0&&!q.shot){
-        q.shot=true;
-        shot(q,"wisp",q.sign*.35);
-        const bolt=items.at(-1);
-        bolt.z=bolt.range=q.z;bolt.parry=true;bolt.sign=q.sign;
-        bolt.flySpeed=(q.z-contactDepth())/(surge ? .86 : 1.14);
-        nz("bandpass",2900,122,.8,.44,.85);osc("sine",194,47,.35,.6);
+      const delta=q.attack-q.age0, open=q.open>q.age0;
+      q.wind=!q.shot?easeIn(1-delta/1.08):0;
+      q.swing=clamp(-delta/.54,0,1);
+      q.live=!q.shot&&delta<=.055&&delta>=-.54;
+      if(delta<=0&&!q.sound&&!q.shot){
+        q.sound=true;nz("bandpass",3600,310,.9,.44,.84);
       }
-      if(delta<-.52){
-        q.sign*=-1;q.attack+=rules.bossCycle-(surge ? .39 : 0);q.shot=false;
+      const lunge=open?0:Math.sin(Math.PI*q.swing);
+      q.z=bossDistance()*(1+.09*q.wind-.12*lunge-.06*Number(open))+4*(1-easeIn(q.age0/.72));
+      q.X=q.sign*(.24*q.wind-.18*lunge);
+      q.y=.08*q.wind-.09*lunge;
+      q.r=q.sign*(.09*q.wind-.18*lunge);
+      if(delta<-.54&&!q.shot){q.shot=true;safeHit(q)}
+      if(delta < -rules.bossCycle+1.16){
+        q.turn=(q.turn+1)%3;q.sign=q.turn===1?-1:1;
+        q.attack+=rules.bossCycle;q.shot=q.sound=false;
       }
       return;
     }
@@ -1848,19 +1858,19 @@
       const u = clamp(1 - q.z / q.range, 0, 1);
       q.X = q.source * (1 - u) + q.aim * u;
       q.y = -1.14 - 0.32 * Math.sin(Math.PI * u) + 0.085 * u;
-      if(q.parry){
-        const a=clamp((q.range-q.z)/(q.range-contactDepth()),0,1);
-        q.X=q.source*(1-a)+q.sign*(.24*a+.53*Math.sin(Math.PI*a));
-        q.y=-1.52+.82*a;
+      if(q.n==="letters"){
+        const a=easeIn(u/.36);
+        q.X=q.source*(1-a)+q.aim*a;
+        q.y=-1.13-.94*Math.sin(Math.PI*u)-.32*u;
+        q.r=.13*Math.sin(7*u);
       }
       return;
     }
     const u = clamp((dist - q.start) / (q.station - q.start), 0, 1);
     q.age0 += dt;
-    // Start a new encounter in the haze. Extra depth reaches zero with zero slope.
-    if (q.n !== "fallpole") {
-      const lead = Math.max(0, 39 - (q.station - q.start));
-      q.z = q.station - dist + lead * (1 - u) ** 3;
+    if(q.n!=="fallpole")q.z=q.station-dist;
+    if((q.n==="copier"||q.n==="saucer")&&q.age0>rules.signal&&!q.fired){
+      q.fired=true;shot(q,q.n==="copier"?"files":"wisp",-.6);
     }
     if (q.air) {
       // Ease into the centre before the close approach so perspective
@@ -1911,9 +1921,9 @@
     }
     if (q.n === "mailbeast") {
       q.X = q.origin * (1 - 0.82 * easeIn(u));
-      if (!q.fired && q.age0 >= 0.31) {
+      if (!q.fired && q.z <= 25) {
         q.fired = true;
-        shot(q, "letters", q.origin * 0.18);
+        shot(q,"letters",q.origin<0?-.82:.82);
       }
     }
     if (q.n === "dispenser") {
@@ -1975,10 +1985,8 @@
         });
     }
     const ok=split(q,a,b);
-    if(ok && q.parry && !q.cut && course.boss){
-      const boss=course.boss;
-      boss.open=boss.age0+rules.counterWindow;boss.hits=0;
-      boss.returnAt=t;boss.from=toG(q,q.c);chin();
+    if(ok && q.n==="mailbeast"){
+      for(const letter of items)if(letter.owner===q.id&&!letter.cut)letter.cut=true;
     }
     if(ok && q.boss){
       course.clearedBoss=true;course.boss=null;course.recovery=1.1;
@@ -1997,6 +2005,19 @@
     if (q.cut) return recut(q) && split(q, a, b);
     if (q.life || (q.n === "piano" && q.y < -4)) return;
     strike(q, a, b);
+  }
+  // The blade light and collision test use the same path in local metres.
+  function edgePoint(q,u){
+    return [q.sign*(2*u-1)*(q.turn===2?1.48:1.05),q.turn===2?-1.97:-3.15+2.34*u];
+  }
+  function parry(q,a,b){
+    if(!q.live||q.shot)return;
+    const [x,y]=toG(q,edgePoint(q,q.swing));
+    const dx=b[0]-a[0],dy=b[1]-a[1],f=clamp(((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy),0,1);
+    if(hyp(x-a[0]-f*dx,y-a[1]-f*dy)>sc(q.z)*.47)return;
+    q.live=false;q.shot=true;q.open=q.age0+rules.counterWindow;q.hits=0;
+    q.returnAt=t;q.from=[x,y];q.in=null;chin();stopT=.052;
+    impactLayer(0,1.48,.85);
   }
   function wireHit(a, b) {
     if (!a || !b) return;
@@ -2110,7 +2131,7 @@
   const bossDistance=()=>Math.max(contactDepth()+1,F*3.46/(H*.56),F*2.45/(W*.83));
   function advance(dt) {
     course.recovery=Math.max(0,course.recovery-dt);
-    if(!over && !course.warp && ((course.era===0&&course.clearedBoss&&!course.recovery)||(course.era===1&&dist>=1700))){
+    if(!over && !course.warp && ((course.era===0&&course.clearedBoss&&!course.recovery)||(course.era>0&&course.era<4&&dist>=rules.gates[course.era]))){
       course.warp={next:course.era+1,age:0};clearInput();
       nz("lowpass",2600,95,.8,.64,.64);
     }
@@ -2123,12 +2144,12 @@
       if(w.age>.78){course.warp=null;say(ZONE[zone])}
       return 0;
     }
-    const cap=course.era===0?rules.duel:course.era===1?1700:rules.end;
+    const cap=rules.gates[course.era];
     const adv = over||course.recovery>0 ? 0 : Math.min(speed * dt,cap-dist);
     const prev = dist;
     dist += adv;
     if(!over && dist===rules.duel&&!course.clearedBoss&&!course.boss){
-      const q=make("ronin",0,bossDistance()+4,{boss:true,enemy:true,age0:0,health:rules.bossLife,attack:1.85,open:0,hits:0,sign:1,lastStrike:-10});course.boss=q;items.push(q);clearInput();big=null;hud();
+      const q=make("ronin",0,bossDistance()+4,{boss:true,enemy:true,age0:0,health:rules.bossLife,turn:0,attack:1.85,open:0,hits:0,sign:1,lastStrike:-10});course.boss=q;items.push(q);clearInput();big=null;hud();
     }
     $("total").textContent = combo > 1 ? combo + " 連斬" : "";
     while (!over && course.lootIndex < rules.loot.length) {
@@ -2151,7 +2172,7 @@
       Math.floor((prev + 6) / 16) !== Math.floor((dist + 6) / 16)
     )
       nz("bandpass", 740, 166, 0.86, 0.26, 0.14, 0, false, 0.075);
-    if (zoneAt(dist) !== zone && (dist<1000||course.era>0&&dist<1700||course.era===2)) {
+    if (zoneAt(dist) !== zone && dist<cap) {
       zone = zoneAt(dist);
       say(ZONE[zone]);
       hud();
@@ -2236,6 +2257,7 @@
     }
 
     if (d > 2) {
+      if(course.boss)parry(course.boss,l,p);
       wireHit(l, p);
     }
     inp.len += d;
@@ -2372,7 +2394,7 @@
         !over &&
         !q.cut &&
         q.z <= contactDepth() &&
-        !q.side &&
+        !q.side && !q.boss &&
         !q.bonus
       ) {
         safeHit(q);
@@ -2549,18 +2571,23 @@
         for(let i=0;i<2;i++){g.beginPath();g.arc(0,0,.53+i*.07,t*2+i*Math.PI,t*2+i*Math.PI+4.2);g.stroke()}
       }
       g.restore();
-      if(q.wind||q.swing){
-        g.save();g.translate(0,-h*.48);g.scale(q.sign,1);g.rotate(1.5*q.swing-.7*q.wind);
-        g.globalAlpha=.36+.64*q.wind;
-        g.shadowBlur=12;g.shadowColor="#69dfff";g.strokeStyle="#a7f4ff";g.lineWidth=.03;
-        g.beginPath();g.arc(.02,0,1.14,-1.9,-.03);g.stroke();
-        g.drawImage(TEX.saya[0],-.16,-1.38,1.38,1.38);g.restore();
+      if(!q.shot&&warm>0){
+        g.save();g.lineCap="round";g.globalAlpha=.4+.6*warm;
+        const a=edgePoint(q,0),b=edgePoint(q,1),p=edgePoint(q,q.swing);
+        g.beginPath();g.moveTo(...a);g.lineTo(...b);
+        g.strokeStyle="#150e12ac";g.lineWidth=.08;g.stroke();
+        g.strokeStyle=q.live?"#97efff":"#ffb366";g.lineWidth=.025;g.stroke();
+        g.shadowColor="#4bdfff";g.shadowBlur=14;
+        if(q.live){
+          g.beginPath();g.moveTo(...edgePoint(q,Math.max(0,q.swing-.45)));g.lineTo(...p);
+          g.strokeStyle="white";g.lineWidth=.085;g.stroke();
+        }
+        g.beginPath();g.arc(...p,q.live?.33:.14,0,TAU);g.stroke();g.restore()
       }
-      if(warm>0){const r=.12+.39*warm;g.drawImage(TEX.wisp[0],-r,-h*.665-r,r*2,r*2)}
       const hit=t-q.lastStrike;
       if(hit<.18){g.save();g.globalAlpha=1-hit/.18;g.strokeStyle="#eafeff";g.lineWidth=.026;g.beginPath();g.moveTo(-.75,-h*.55);g.lineTo(.82,-h*.76);g.stroke();g.restore()}
     }
-    if((q.n==="speaker"||q.n==="curry")&&!q.fired){
+    if((q.n==="speaker"||q.n==="curry"||q.n==="copier"||q.n==="saucer")&&!q.fired){
       g.save();g.strokeStyle=q.n==="speaker"?"#92eaff":"#ffb245";g.lineWidth=3/k;g.beginPath();g.arc(0,-h*.5,w*.39,-Math.PI/2,-Math.PI/2+TAU*q.age0/rules.signal);g.stroke();g.restore();
     }
     if(["oniLamp","kasa","tubspirit","soulmirror","speaker","curry"].includes(q.n) && q.health>0){
@@ -2570,7 +2597,8 @@
       const r=.1+.44*clamp(q.age0/rules.signal,0,1);
       g.drawImage(TEX.wisp[0],-r,-h*.32-r,2*r,2*r);
     }
-    if(q.parry){g.save();g.strokeStyle="#bcf9ff";g.lineWidth=.013;g.beginPath();g.arc(0,-h/2,h*.45,0,TAU);g.stroke();g.restore()}
+    if(q.bullet&&q.n==="letters"){g.save();g.translate(0,-h*.5);g.shadowColor="#ff9b30";g.shadowBlur=10;g.strokeStyle="#fff3af";g.lineWidth=.024;g.beginPath();g.ellipse(0,0,w*.6,h*.68,0,0,TAU);g.stroke();g.restore()}
+
     if(q.n==="wisp"){
       g.save();g.globalCompositeOperation="lighter";
       for(let i=1;i<7;i++){
@@ -2672,7 +2700,7 @@
       g.save();g.font="bold 14px sans-serif";g.textAlign="center";g.fillStyle="#fff2d4";g.fillText("落ち武者　あと"+course.boss.health+"太刀",W/2,y-6);g.restore();
       const b=course.boss;
       const open=b.open>b.age0&&b.hits<rules.hitsPerOpening;
-      const label=open?"胸の金具を斬れ！":b.shot||items.some(q=>q.parry&&!q.cut)?"鬼火を斬り返せ！":"鬼火を斬って守りを崩せ";
+      const label=open?"胸のコアを連斬！":b.live?"光る刃を弾け！":b.shot?(b.hits===3?"防御が戻った":"次に備えろ"):["右斬り","左斬り","横斬り"][b.turn]+"　振ったら刃を斬れ";
       g.save();g.font="bold 17px sans-serif";g.textAlign="center";g.fillStyle="#071323d9";g.beginPath();g.roundRect(W/2-115,H*.75-22,230,34,14);g.fill();
       g.fillStyle=open?"#ffe288":"#cbf4ff";g.fillText(label,W/2,H*.75);g.restore();
       if(t-b.returnAt<.18){
@@ -2691,7 +2719,7 @@
     g.restore();
   }
   function gate() {
-    const gateAt = dist < 500 ? 500 : dist<1700?1700:rules.end;
+    const gateAt = dist < 500 ? 500 : course.era===0?1700:rules.gates[course.era];
     if(dist<gateAt-11)return;
     const z = Math.max(0.46, gateAt - dist),
       k = sc(z),
@@ -2729,7 +2757,7 @@
       al = q.life
         ? 1 - easeIn((q.age - 0.1) / (q.life - 0.1))
         : clamp((q.z - 0.5) / 0.7, 0, 1) *
-          (q.bonus ? easeIn((31 - q.z) / 9) : easeIn((39 - q.z) / 14));
+          (q.bonus ? easeIn((31 - q.z) / 9) : easeIn((39 - q.z) / 14)) * (q.station===91?easeIn((dist-60)/7):1);
     if (al <= 0) return;
     const p = toS(q.X + q.c[0] + q.x, q.c[1] + q.y, q.z),
       d = DEF[q.n];
@@ -2755,6 +2783,12 @@
         g.globalAlpha = al * open;
       }
       if (q.cabinet) machineFace(q, g, false);
+      else if(q.boss&&(q.open>q.age0&&q.hits<rules.hitsPerOpening||q.wind>.015||q.swing>0&&q.age0-q.attack<.88)){
+        const open=q.open>q.age0&&q.hits<rules.hitsPerOpening;
+        const pose=open?"coreBlade":q.swing>.43?"strikeBlade":q.turn===2?"sideBlade":"readyBlade";
+        g.save();g.scale(open?1:q.sign,1);
+        g.drawImage(TEX[pose][0],-d.h*.5,-d.h,d.h,d.h);g.restore()
+      }
       else g.drawImage(detail(q), d.b[0], d.b[1], d.w, d.h);
       details(q, d, k);
     }
@@ -2797,7 +2831,7 @@
       g.restore()
     }
     for (const q of items) {
-      if (q.side && !q.cut) continue;
+      if (q.side && !q.cut || q.station===91&&dist<60) continue;
       if (!q.cut) {
         const [x, y] = toS(q.X, 0, q.z),
           k = sc(q.z),
@@ -2985,7 +3019,7 @@
         g.strokeStyle="rgba(114,202,255,"+(.03+.23*radius/Math.hypot(W,H))+")";
         g.lineWidth=.8+i%3;g.beginPath();g.arc(0,0,radius,0,TAU);g.stroke()
       }
-      g.font="900 38px serif";g.textAlign="center";g.fillStyle="#ffedc0";g.fillText(course.warp.next===1?"台　所":"学　校",0,10);g.restore()
+      g.font="900 38px serif";g.textAlign="center";g.fillStyle="#ffedc0";g.fillText(ZONE[7+course.warp.next],0,10);g.restore()
     }
     g.restore();
   }
