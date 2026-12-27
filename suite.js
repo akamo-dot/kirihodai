@@ -58,6 +58,19 @@ function makeSuite(t,images,host){
    const P=Array.from({length:16},(_,i)=>[x+size*.46*Math.cos(TAU*i/16),y+size*.46*Math.sin(TAU*i/16)]);
    pieces.push({...original[0],P,a:x,b:y,x,y,vx,vy,spin:vx/92,gen:1,mat:[8,8,4,0][n],sprite:n,size})
  }
+ function shatter(pair,n,power){
+   for(let i=0;i<n;i++){
+     pair.sort((a,b)=>area(b.P)-area(a.P));
+     const q=pair.shift(),a=rnd(0,TAU),nx=Math.sin(a),ny=Math.cos(a);
+     const h=section(q,[q.x-2000*nx,q.y-2000*ny],[q.x+2000*nx,q.y+2000*ny]);
+     if(!h){pair.push(q);break}
+     h.ps.forEach((P,j)=>{
+       const p=child(q,P,j,h);p.gen=1;p.edges=[h.ends];
+       p.vx=(p.x-512)*power+rnd(-300,300);p.vy=rnd(-790,50);p.spin*=4;pair.push(p)
+     })
+   }
+   return pair
+ }
  function hero(pair){
    callTime=clock;call.innerHTML="切ったらあかん！<span>"+stars()+"</span>";call.hidden=false;
    if(id==="tv"){
@@ -71,6 +84,10 @@ function makeSuite(t,images,host){
        prop(0,512+j*247,914,204,j*350,-316);
        prop(1,512+j*98,615,244,j*121,-394)
      }
+   }
+   if(id==="treasure"){
+     shatter(pair,30,1.25);
+     for(let j=0;j<11;j++)osc("sine",rnd(900,3800),rnd(530,1120),.09,.085,rnd(.03,.39))
    }
    // ROOM_EVENTS
    return pair
@@ -189,9 +206,14 @@ function makeSuite(t,images,host){
    for(const i of done){
      const q=original[i],b=boxOf(q.P);g.save();path(q.P);g.clip();
      const sy=t.back?.[i]||Math.max(20,b.t-42);
-     if(t.wall){
+     if(id==="treasure"&&i!==5){
+       const top=i===0?462:i<3?0:907;
+       const bot=i===0?836:i<3?426:1254;
+       g.drawImage(photo,i===0?800:360,top,i===0?92:99,i===0?72:bot-top,b.l,top,b.w,bot-top);
+       if(b.b>bot)g.drawImage(photo,360,bot,66,b.b-bot,b.l,bot,b.w,b.b-bot)
+     }else if(t.wall){
        const [x,y,w,h,f,z]=t.wall;
-       for(let j=0;j<f;j+=h)for(let l=0;l<1024;l+=w)g.drawImage(photo,x,y,w,h,l,j,w,h);
+       g.drawImage(photo,x,y,w,h,0,188,1024,f-188);
        g.drawImage(photo,0,z,1024,1536-z,0,f,1024,1536-f)
      }else g.drawImage(photo,b.l,sy,b.w,24,b.l,b.t,b.w,b.h);
      g.fillStyle=t.wall||id==="tv"&&i===0?"transparent":"#180e0821";g.fillRect(b.l,b.t,b.w,b.h);g.restore()
