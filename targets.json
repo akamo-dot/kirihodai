@@ -309,7 +309,7 @@
       1110,
       1110,
       1110,
-      1100
+      1110
     ]
   },
   {
@@ -766,14 +766,14 @@
     "type": "suite",
     "access": "free",
     "level": 1,
-    "card": "interiors/layers/v83-balloon.webp",
+    "card": "interiors/layers/v84-balloon.webp",
     "background": "interiors/layers/sky.webp",
     "parts": [],
     "extra": [
-      "interiors/layers/latex0.webp",
-      "interiors/layers/latex1.webp",
-      "interiors/layers/latex2.webp",
-      "interiors/layers/latex3.webp"
+      "interiors/layers/outdoor0.webp",
+      "interiors/layers/outdoor1.webp",
+      "interiors/layers/outdoor2.webp",
+      "interiors/layers/outdoor3.webp"
     ],
     "stars": 5,
     "air": 960,
@@ -784,7 +784,7 @@
         800,
         141,
         330,
-        "interiors/layers/latex0.webp"
+        "interiors/layers/outdoor0.webp"
       ],
       [
         8,
@@ -792,7 +792,15 @@
         800,
         141,
         330,
-        "interiors/layers/latex1.webp"
+        "interiors/layers/outdoor1.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        163.56,
+        330,
+        "interiors/layers/outdoor2.webp"
       ],
       [
         8,
@@ -800,15 +808,7 @@
         800,
         141,
         330,
-        "interiors/layers/latex2.webp"
-      ],
-      [
-        8,
-        512,
-        800,
-        141,
-        330,
-        "interiors/layers/latex3.webp"
+        "interiors/layers/outdoor3.webp"
       ],
       [
         8,
@@ -816,7 +816,7 @@
         800,
         193,
         330,
-        "interiors/layers/latex0.webp"
+        "interiors/layers/outdoor0.webp"
       ],
       [
         8,
@@ -824,7 +824,15 @@
         800,
         193,
         330,
-        "interiors/layers/latex1.webp"
+        "interiors/layers/outdoor1.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        223.88,
+        330,
+        "interiors/layers/outdoor2.webp"
       ],
       [
         8,
@@ -832,15 +840,7 @@
         800,
         193,
         330,
-        "interiors/layers/latex2.webp"
-      ],
-      [
-        8,
-        512,
-        800,
-        193,
-        330,
-        "interiors/layers/latex3.webp"
+        "interiors/layers/outdoor3.webp"
       ],
       [
         8,
@@ -848,7 +848,7 @@
         800,
         245,
         330,
-        "interiors/layers/latex0.webp"
+        "interiors/layers/outdoor0.webp"
       ],
       [
         8,
@@ -856,7 +856,15 @@
         800,
         245,
         330,
-        "interiors/layers/latex1.webp"
+        "interiors/layers/outdoor1.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        284.2,
+        330,
+        "interiors/layers/outdoor2.webp"
       ],
       [
         8,
@@ -864,15 +872,7 @@
         800,
         245,
         330,
-        "interiors/layers/latex2.webp"
-      ],
-      [
-        8,
-        512,
-        800,
-        245,
-        330,
-        "interiors/layers/latex3.webp"
+        "interiors/layers/outdoor3.webp"
       ]
     ],
     "floors": [

@@ -171,5 +171,5 @@ const feedback = (() => {
         other.heavy === false || ["cloth","jelly","paper"].includes(other.part?.o.mat)) return;
     emit("land");
   }
-  return { emit, view, contact };
+  return { emit, view, contact, get motion(){return motion} };
 })();
