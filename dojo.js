@@ -18,7 +18,7 @@ window.matGame = (() => {
     blade,
     ken = false,
     epoch = 0;
-  const factories = { board:(...args)=>makeBoard(...args), assembly: makeDesk, cylinder: makeStraw };
+  const factories = { suite:makeSuite, board:(...args)=>makeBoard(...args), assembly: makeDesk, cylinder: makeStraw };
   function settings() {
     $("blade").textContent = blade.name + "  ▾";
     $("blade").setAttribute("aria-label", blade.name + "。武器を持ち替える");
@@ -83,7 +83,7 @@ window.matGame = (() => {
       $("arena").hidden = false;
       subject = t.id === "desk" ? "本日締切" : t.name;
       $("picker").hidden = true;
-      $("new").textContent = "新しい" + t.name;
+      $("new").textContent = t.type==="suite"?"おわる":"新しい" + t.name;
       $("mat").setAttribute("aria-label", t.name + "をなぞって斬る");
       settings();
       const host = {
@@ -97,7 +97,7 @@ window.matGame = (() => {
         ken,
       };
       const base=factories[t.type](t,images,host);
-      scene=t.type==="board"?base:trainScene(base,host,t.id);
+      scene=t.type==="board"||t.type==="suite"?base:trainScene(base,host,t.id);
       pathA.update();
       scene.render();
       arrivalSound(1.2);
@@ -111,6 +111,13 @@ window.matGame = (() => {
       console.error(e);
     }
   }
+  $("suiteRetry").onclick=()=>scene.reset();
+  $("suiteList").onclick=select;
+  $("suiteNext").onclick=()=>{
+    const rooms=targets.filter(o=>o.type==="suite");
+    const next=rooms[(rooms.findIndex(o=>o.id===scene.state.id)+1)%rooms.length];
+    close();open(next);
+  };
   $("leave").onclick = select;
   $("practiceHome").onclick = $("titleBack").onclick = () => {
     close();
@@ -123,6 +130,7 @@ window.matGame = (() => {
     $("snd").textContent = mute ? "音 なし" : "音 あり";
   };
   $("new").onclick = () => {
+    if(scene.finish)return scene.finish();
     scene.reset();
     arrivalSound(1.2);
     scene.render();

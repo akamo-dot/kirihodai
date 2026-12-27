@@ -283,3 +283,22 @@
   align-items: center;
   text-wrap: balance;
 }
+
+#arena.suite #mat{touch-action:none;inset:0;margin:auto}
+#arena.suite{background:#100e0c center/cover}
+#arena.suite #read{font-weight:800;color:white;text-shadow:0 1px 5px black}
+#suiteCall,#suiteEnd{position:absolute;left:50%;transform:translateX(-50%);text-align:center;color:#fff;z-index:3}
+#suiteCall{top:12%;width:100%;font:normal clamp(31px,9vw,52px) "Yuji Boku",serif;text-shadow:0 3px 0 #8c1911,0 2px 8px #140608;pointer-events:none;rotate:-4deg;transform-origin:left}
+#suiteCall span,#suiteEnd p{display:block;color:#ffd579;font:bold 19px sans-serif;letter-spacing:1px}
+#suiteEnd{top:50%;transform:translate(-50%,-50%);background:#17130ff5;border:1px solid #a98c63;border-radius:18px;width:min(86%,330px);padding:22px;box-sizing:border-box;box-shadow:0 0 0 100vmax #0c080561}
+#suiteEnd h2{font-size:26px;margin:8px 0}
+#suiteEnd button{width:100%;border-radius:9px;margin-top:7px;background:#393330;color:white;height:46px}
+#suiteEnd #suiteRetry{background:#b92c25}
+#arena:has(#suiteEnd:not([hidden])) #matActions{visibility:hidden}
+#cards [data-id^="suite_"] img{object-fit:cover;border-radius:6px}
+@media(max-height:460px){#suiteEnd{padding:7px}#suiteEnd button{height:34px}#suiteEnd p{margin:0}}
+
+#arena.suite{position:absolute;inset:0}
+#practice:has(.suite) ~ #progress,body:has(#arena.suite) #progress{display:none!important}
+#arena.suite #read{top:12px!important}
+#arena.suite #suiteCall{top:13%}
