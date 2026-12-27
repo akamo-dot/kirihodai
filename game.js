@@ -119,6 +119,7 @@ function start(m = "normal") {
   clean();
   $("playHome").hidden = false;
   mode = m;
+  playStats.begin(m,gear.current?.name);
   arcadeMusic.play(m);if(m!=="setsuna")mix.start("kamae");
   pathA.resetRun();
   first = false;
@@ -140,6 +141,7 @@ function start(m = "normal") {
   );
 }
 function toMenu() {
+  playStats.menu();
   clean();
   state = "menu";
   arcadeMusic.play("home");
@@ -377,7 +379,7 @@ function sound(o) {
   slash(Math.min(12, holdN), ["bulb","beads"].includes(o.t)?"glass":o.photo?.sound);
 }
 function tally(n) {
-  cnt += n;
+  cnt += n;playStats.cut(n);
   pathA.record(mode,n);
   holdN += n;
   combo += n;

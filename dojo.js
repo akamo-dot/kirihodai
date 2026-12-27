@@ -31,6 +31,7 @@ window.matGame = (() => {
     $("matSound").textContent = mute ? "音 なし" : "音 あり";
   }
   function close() {
+    playStats.finish();
     mix.enter("practice");
     feedback.emit("reset");
     epoch++;
@@ -106,6 +107,7 @@ window.matGame = (() => {
       scene.render();
       if(mix.old)arrivalSound(1.2);
       storage.set("target", t.id);
+      currentTarget=t.name;beginPractice();
     } catch (e) {
       if (id === epoch) {
         close();
@@ -115,8 +117,11 @@ window.matGame = (() => {
       console.error(e);
     }
   }
+  let currentTarget;
+  function beginPractice(){playStats.begin("practice",blade.name,currentTarget,ken)}
+  $("armory").addEventListener("close",()=>playStats.pause(false));
   $("suiteFinish").onclick=()=>scene?.finish?.();
-  $("suiteRetry").onclick=()=>scene.reset();
+  $("suiteRetry").onclick=()=>{beginPractice();scene.reset()};
   $("suiteList").onclick=select;
   $("suiteNext").onclick=()=>{
     const rooms=targets.filter(o=>o.type==="suite"&&gear.available(o));
@@ -136,6 +141,7 @@ window.matGame = (() => {
     $("snd").textContent = mute ? "音 なし" : "音 あり";
   };
   $("new").onclick = () => {
+    beginPractice();
     if(scene.finish){scene.reset();scene.render();return}
     scene.reset();
     arrivalSound(1.2);
@@ -144,7 +150,7 @@ window.matGame = (() => {
   $("ken").onclick = () => {
     if (scene.locked||!pathA.allowed(5)) return;
     ken = !ken;
-    scene.ken(ken);
+    scene.ken(ken);playStats.config(blade.name,ken);
     settings();
   };
   $("stageBlade").onclick = () =>
@@ -154,9 +160,10 @@ window.matGame = (() => {
     });
   $("blade").onclick = () => {
     if (scene.locked) return;
+    playStats.pause(true);
     gear.choose((b) => {
       blade = b;
-      scene.switchBlade(b.effect);
+      scene.switchBlade(b.effect);playStats.config(blade.name,ken);
       settings();
     });
   };
@@ -190,6 +197,7 @@ window.matGame = (() => {
     $("read").removeAttribute("data-result");
   }
   function noteSwing(a, b) {
+    playStats.cut();
     const delta = a && [b[0] - a[0], b[1] - a[1]];
     if (
       !delta ||

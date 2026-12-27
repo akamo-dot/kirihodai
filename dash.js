@@ -1097,7 +1097,7 @@
       combo++;
       comboT = rules.comboTime;
       best1 = Math.max(best1, combo);
-      cuts++;
+      cuts++;playStats.cut();
       strokeN++;
       hud();
     }
@@ -1345,7 +1345,7 @@
         say("間一髪！");
       }
     }
-    cuts++;
+    cuts++;playStats.cut();
     combo++;
     comboT = rules.comboTime;
     strokeN++;
@@ -1367,7 +1367,7 @@
       $("dashName").hidden =
       $("dashShare").hidden =
         true;
-    newRun();lastWarning=-1;
+    newRun();lastWarning=-1;playStats.begin("dash");
     $("revive").hidden=true;
     $("bar").value = 0;
 
@@ -1667,7 +1667,7 @@
   }
   function panel(state, title, tag, sub, button) {
     clearInput();
-    phase = state;
+    phase = state;playStats.pause(state!=="run");
     if(state==="pause"){mix.flush();arcadeMusic.pause()}
     $("menu").hidden = false;
     $("hud").hidden = true;
@@ -1735,6 +1735,7 @@
     }catch{cancel()}
   };
   function resume() {
+    playStats.pause(false);
     audio();mix.enter("dash");
     phase = "run";
     arcadeMusic.play("dash");
@@ -1764,8 +1765,10 @@
       if (e.name !== "AbortError") prompt("共有", text + " " + url);
     }
   };
+  document.querySelector('a[href="./?home=1"]').addEventListener("click",()=>playStats.finish(phase==="result"));
   $("pause").onclick = pause;
   $("quit").onclick = $("quit2").onclick = () => {
+    playStats.finish();
     mine = cuts;
     result();
   };
