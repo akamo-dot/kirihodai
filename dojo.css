@@ -317,3 +317,6 @@ body #practice #picker #cards.reel{grid-template-columns:repeat(4,minmax(0,1fr))
 body #practice #picker{padding-top:8px}
 #picker #choiceStatus{font-size:18px}
 }
+/* Stage cards share styles with the horizontal weapon reel, but scroll vertically. */
+body #practice #picker #stageRack #cards.reel .tile{touch-action:pan-y;scroll-snap-align:none}
+body #practice #picker #stageRack #cards.reel .tile img{pointer-events:none}
