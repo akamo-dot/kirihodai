@@ -95,6 +95,16 @@ function makeSuite(t,images,host){
      for(let i=0;i<75;i++)fx.push({x:rnd(310,771),y:rnd(580,958),vx:rnd(-600,600),vy:rnd(-1240,-320),r:rnd(0,6),w:rnd(12,44)});
      for(let j=0;j<6;j++)nz("bandpass",rnd(2200,4300),870,.87,.23,.23,j*.062)
    }
+   if(id==="moving"){
+     const choices=[[2,2,2],[3],[0],[2,3]],index=any([0,1,2,3].filter(i=>i!==makeSuite.lastBox));
+     makeSuite.lastBox=index;
+     const contents=choices[index];
+     contents.forEach((n,i)=>{
+       const j=i-(contents.length-1)/2;
+       prop(n,512+j*82,775,contents.length>1?170:293,j*310+rnd(-61,61),rnd(-1180,-952))
+     });
+     osc("triangle",316,85,.22,.34)
+   }
    // ROOM_EVENTS
    return pair
  }
@@ -187,7 +197,7 @@ function makeSuite(t,images,host){
      let bottom=0;
      for(const [x,y] of q.P)bottom=Math.max(bottom,q.y+(x-q.a)*Math.sin(q.r)+(y-q.b)*Math.cos(q.r));
      if(bottom>1410){
-       q.y-=bottom-1410;q.vy=-Math.abs(q.vy)*.24;q.vx*=.77;q.spin*=.7;
+       q.y-=bottom-1410;if(q.sprite!==undefined&&q.vy>665&&clock-stamp>.07){stamp=clock;targetImpact({photo:{sound:materials[q.mat]}})}q.vy=-Math.abs(q.vy)*.24;q.vx*=.77;q.spin*=.7;
        if(Math.abs(q.vy)<24){q.sleep=true;q.vy=0}
      }
    }
@@ -215,7 +225,16 @@ function makeSuite(t,images,host){
  }
  function render(){
    g.setTransform(k,0,0,k,0,0);g.drawImage(photo,0,0,1024,1536);
-   for(const i of done){
+   if(t.wall&&done.size){
+     const [x,y,w,h,f,z]=t.wall,top=id==="garage"?192:0;
+     g.drawImage(photo,x,y,w,h,0,top,1024,f-top);
+     g.drawImage(photo,0,z,1024,1536-z,0,f,1024,1536-f);
+     for(const q of [...original].reverse())if(!done.has(q.i)){
+       const b=boxOf(q.P);g.save();g.shadowColor="#230f0466";g.shadowBlur=18;g.shadowOffsetY=12;
+       g.fillStyle="#291605";g.beginPath();g.ellipse((b.l+b.r)/2,b.b,b.w*.43,6,0,0,TAU);g.fill();g.restore();draw(q)
+     }
+   }
+   for(const i of done){if(t.wall)break;
      const q=original[i],b=boxOf(q.P);g.save();path(q.P);g.clip();
      const sy=t.back?.[i]||Math.max(20,b.t-42);
      if(id==="staff"){
@@ -227,12 +246,8 @@ function makeSuite(t,images,host){
        const bot=i===0?836:i<3?426:1254;
        g.drawImage(photo,i===0?800:360,top,i===0?92:99,i===0?72:bot-top,b.l,top,b.w,bot-top);
        if(b.b>bot)g.drawImage(photo,360,bot,66,b.b-bot,b.l,bot,b.w,b.b-bot)
-     }else if(t.wall){
-       const [x,y,w,h,f,z]=t.wall;
-       g.drawImage(photo,x,y,w,h,0,188,1024,f-188);
-       g.drawImage(photo,0,z,1024,1536-z,0,f,1024,1536-f)
      }else g.drawImage(photo,b.l,sy,b.w,24,b.l,b.t,b.w,b.h);
-     g.fillStyle=t.wall||id==="tv"&&i===0?"transparent":"#180e0821";g.fillRect(b.l,b.t,b.w,b.h);g.restore()
+     g.fillStyle=id==="tv"&&i===0?"transparent":"#180e0821";g.fillRect(b.l,b.t,b.w,b.h);g.restore()
    }
    for(const q of pieces)if(q.gen)draw(q);
    for(const f of fx){
