@@ -89,6 +89,12 @@ function makeSuite(t,images,host){
      shatter(pair,30,1.25);
      for(let j=0;j<11;j++)osc("sine",rnd(900,3800),rnd(530,1120),.09,.085,rnd(.03,.39))
    }
+   if(id==="staff"){
+     shatter(pair,38,.83);
+     for(const p of pair){p.paper=true;p.vy=rnd(-920,-210);p.spin*=.42}
+     for(let i=0;i<75;i++)fx.push({x:rnd(310,771),y:rnd(580,958),vx:rnd(-600,600),vy:rnd(-1240,-320),r:rnd(0,6),w:rnd(12,44)});
+     for(let j=0;j<6;j++)nz("bandpass",rnd(2200,4300),870,.87,.23,.23,j*.062)
+   }
    // ROOM_EVENTS
    return pair
  }
@@ -159,6 +165,10 @@ function makeSuite(t,images,host){
    if(clock>=air&&!document.hidden&&!mute&&!special){
      air=clock+1.5;nz("bandpass",t.air,t.air*.88,1.8,2.1,.054,0,false,.51)
    }
+   for(const f of fx){
+     f.vx*=Math.exp(-1.65*dt);f.vy=Math.min(317,f.vy+dt*1150);f.r+=dt*7;
+     if(f.y<1420){f.x+=dt*(f.vx+Math.sin(f.r)*93);f.y+=dt*f.vy}
+   }
    // ROOM_STEP
    for(const q of pieces){
      if(!q.gen||q.sleep)continue;
@@ -170,7 +180,9 @@ function makeSuite(t,images,host){
      if(q.wait>0){q.wait-=dt;continue}
      q.age+=dt;
      if(q.screen&&q.age<.54){q.x+=q.vx*dt;q.y+=q.vy*dt;continue}
-     q.vy+=2030*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.spin*dt;
+     if(q.paper){
+       q.vy=Math.min(525,q.vy+dt*1020);q.vx*=Math.exp(-.73*dt);q.x+=dt*Math.sin(q.age*7+q.a)*75
+     }else q.vy+=2030*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.spin*dt;
      if(q.x<20&&q.vx<0||q.x>1004&&q.vx>0)q.vx*=-.51;
      let bottom=0;
      for(const [x,y] of q.P)bottom=Math.max(bottom,q.y+(x-q.a)*Math.sin(q.r)+(y-q.b)*Math.cos(q.r));
@@ -206,7 +218,11 @@ function makeSuite(t,images,host){
    for(const i of done){
      const q=original[i],b=boxOf(q.P);g.save();path(q.P);g.clip();
      const sy=t.back?.[i]||Math.max(20,b.t-42);
-     if(id==="treasure"&&i!==5){
+     if(id==="staff"){
+       g.drawImage(photo,324,15,108,438,0,0,1024,460);
+       g.drawImage(photo,12,658,270,55,0,460,1024,940);
+       if(i===0)g.drawImage(photo,800,1190,220,188,304,480,505,827)
+     }else if(id==="treasure"&&i!==5){
        const top=i===0?462:i<3?0:907;
        const bot=i===0?836:i<3?426:1254;
        g.drawImage(photo,i===0?800:360,top,i===0?92:99,i===0?72:bot-top,b.l,top,b.w,bot-top);
@@ -219,6 +235,10 @@ function makeSuite(t,images,host){
      g.fillStyle=t.wall||id==="tv"&&i===0?"transparent":"#180e0821";g.fillRect(b.l,b.t,b.w,b.h);g.restore()
    }
    for(const q of pieces)if(q.gen)draw(q);
+   for(const f of fx){
+     g.save();g.translate(f.x,f.y);g.rotate(f.r);
+     g.fillStyle="#fff4dc";g.fillRect(-f.w/2,0,f.w,f.w*.75*Math.cos(f.r));g.restore()
+   }
    // ROOM_DRAW
    g.lineCap="round";
    for(const [a,b,start] of [...marks,...trail]){
