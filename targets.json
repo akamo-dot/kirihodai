@@ -479,7 +479,7 @@
     "type": "suite",
     "access": "free",
     "level": 1,
-    "card": "interiors/layers/card-staff.webp",
+    "card": "interiors/layers/v83-staff.webp",
     "background": "interiors/layers/staff.webp",
     "parts": [],
     "extra": [
@@ -496,140 +496,60 @@
     "items": [
       [
         3,
-        505,
-        1220,
-        467,
-        565,
+        515,
+        1198,
+        465,
+        510,
         "interiors/layers/staff0.webp"
       ],
       [
         7,
-        175,
-        635,
-        280,
-        420,
+        171,
+        791,
+        271,
+        375,
         "interiors/layers/staff1.webp"
       ],
       [
         3,
-        148,
-        1186,
-        236,
-        269,
+        159,
+        1134,
+        228,
+        270,
         "interiors/layers/staff2.webp"
       ],
       [
         2,
-        493,
-        662,
-        270,
-        439,
+        778,
+        677,
+        187,
+        269,
         "interiors/layers/staff3.webp"
       ],
       [
         1,
-        841,
-        695,
-        250,
-        432,
+        870,
+        954,
+        221,
+        344,
         "interiors/layers/staff4.webp"
       ],
       [
         8,
-        872,
-        1110,
-        245,
-        295,
+        804,
+        1260,
+        187,
+        236,
         "interiors/layers/staff5.webp"
       ]
     ],
     "floors": [
-      1220,
-      635,
-      1186,
-      662,
-      695,
-      1110
-    ]
-  },
-  {
-    "id": "suite_moving",
-    "name": "引っ越しの日",
-    "type": "suite",
-    "access": "free",
-    "level": 1,
-    "card": "interiors/layers/card-moving.webp",
-    "background": "interiors/layers/moving.webp",
-    "parts": [],
-    "extra": [
-      "interiors/layers/cut-moving.webp",
-      "interiors/props.webp",
-      "interiors/layers/moving0.webp",
-      "interiors/layers/moving1.webp",
-      "interiors/layers/moving2.webp",
-      "interiors/layers/moving3.webp",
-      "interiors/layers/moving4.webp",
-      "interiors/layers/moving5.webp"
-    ],
-    "stars": 3,
-    "air": 235,
-    "items": [
-      [
-        5,
-        519,
-        1110,
-        466,
-        456,
-        "interiors/layers/moving0.webp"
-      ],
-      [
-        0,
-        143,
-        880,
-        275,
-        694,
-        "interiors/layers/moving1.webp"
-      ],
-      [
-        8,
-        921,
-        879,
-        165,
-        706,
-        "interiors/layers/moving2.webp"
-      ],
-      [
-        8,
-        634,
-        890,
-        380,
-        317,
-        "interiors/layers/moving3.webp"
-      ],
-      [
-        4,
-        172,
-        1250,
-        250,
-        268,
-        "interiors/layers/moving4.webp"
-      ],
-      [
-        3,
-        857,
-        1250,
-        270,
-        275,
-        "interiors/layers/moving5.webp"
-      ]
-    ],
-    "floors": [
-      1110,
-      880,
-      879,
-      890,
-      1250,
-      1250
+      1198,
+      791,
+      1134,
+      677,
+      954,
+      1260
     ]
   },
   {
@@ -638,7 +558,7 @@
     "type": "suite",
     "access": "free",
     "level": 1,
-    "card": "interiors/layers/card-museum.webp",
+    "card": "interiors/layers/v83-museum.webp",
     "background": "interiors/layers/museum.webp",
     "parts": [],
     "extra": [
@@ -647,7 +567,10 @@
       "interiors/layers/museum1.webp",
       "interiors/layers/museum2.webp",
       "interiors/layers/museum3.webp",
-      "interiors/layers/museum4.webp"
+      "interiors/layers/museum4.webp",
+      "interiors/layers/gallery0.webp",
+      "interiors/layers/gallery1.webp",
+      "interiors/layers/gallery2.webp"
     ],
     "stars": 5,
     "air": 77,
@@ -656,16 +579,16 @@
         4,
         512,
         960,
-        450,
-        605,
+        440,
+        555,
         "interiors/layers/museum0.webp"
       ],
       [
         7,
-        146,
-        699,
-        244,
-        401,
+        151,
+        628,
+        246,
+        338,
         "interiors/layers/museum1.webp"
       ],
       [
@@ -691,6 +614,30 @@
         443,
         210,
         "interiors/layers/museum4.webp"
+      ],
+      [
+        7,
+        513,
+        355,
+        412,
+        270,
+        "interiors/layers/gallery0.webp"
+      ],
+      [
+        7,
+        877,
+        570,
+        240,
+        173,
+        "interiors/layers/gallery1.webp"
+      ],
+      [
+        7,
+        151,
+        838,
+        232,
+        153,
+        "interiors/layers/gallery2.webp"
       ]
     ],
     "floors": [
@@ -698,7 +645,10 @@
       1066,
       1165,
       1089,
-      1392
+      1392,
+      1165,
+      1090,
+      1066
     ]
   },
   {
@@ -707,7 +657,7 @@
     "type": "suite",
     "access": "free",
     "level": 1,
-    "card": "interiors/layers/card-wedding.webp",
+    "card": "interiors/layers/v83-wedding.webp",
     "background": "interiors/layers/wedding.webp",
     "parts": [],
     "extra": [
@@ -717,7 +667,10 @@
       "interiors/layers/wedding2.webp",
       "interiors/layers/wedding3.webp",
       "interiors/layers/wedding4.webp",
-      "interiors/layers/wedding5.webp"
+      "interiors/layers/latex0.webp",
+      "interiors/layers/latex1.webp",
+      "interiors/layers/pedestal.webp",
+      "interiors/layers/banquet.webp"
     ],
     "stars": 5,
     "air": 680,
@@ -725,59 +678,216 @@
       [
         6,
         510,
-        991,
-        486,
-        708,
+        896,
+        444,
+        550,
         "interiors/layers/wedding0.webp"
       ],
       [
         2,
-        140,
-        1000,
-        235,
-        325,
+        145,
+        975,
+        238,
+        365,
         "interiors/layers/wedding1.webp"
       ],
       [
         4,
-        890,
-        990,
+        882,
+        973,
         236,
-        334,
+        370,
         "interiors/layers/wedding2.webp"
       ],
       [
         1,
-        173,
-        468,
-        252,
-        401,
+        158,
+        442,
+        215,
+        345,
         "interiors/layers/wedding3.webp"
       ],
       [
         3,
-        510,
-        1077,
-        177,
-        88,
+        694,
+        1010,
+        126,
+        74,
         "interiors/layers/wedding4.webp"
       ],
       [
         8,
-        842,
-        504,
-        237,
-        418,
-        "interiors/layers/wedding5.webp"
+        793,
+        393,
+        179,
+        240,
+        "interiors/layers/latex0.webp"
+      ],
+      [
+        8,
+        911,
+        472,
+        168,
+        220,
+        "interiors/layers/latex1.webp"
+      ],
+      [
+        4,
+        510,
+        978,
+        495,
+        115,
+        "interiors/layers/pedestal.webp"
+      ],
+      [
+        7,
+        512,
+        1254,
+        997,
+        320,
+        "interiors/layers/banquet.webp"
       ]
     ],
     "floors": [
-      991,
-      1000,
-      990,
-      971,
-      1077,
-      967
+      1310,
+      1310,
+      1310,
+      1310,
+      1310,
+      1310,
+      1310,
+      1310,
+      1310
+    ]
+  },
+  {
+    "id": "suite_balloon",
+    "name": "バルーン",
+    "type": "suite",
+    "access": "free",
+    "level": 1,
+    "card": "interiors/layers/v83-balloon.webp",
+    "background": "interiors/layers/sky.webp",
+    "parts": [],
+    "extra": [
+      "interiors/layers/latex0.webp",
+      "interiors/layers/latex1.webp",
+      "interiors/layers/latex2.webp",
+      "interiors/layers/latex3.webp"
+    ],
+    "stars": 5,
+    "air": 960,
+    "items": [
+      [
+        8,
+        512,
+        800,
+        141,
+        330,
+        "interiors/layers/latex0.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        141,
+        330,
+        "interiors/layers/latex1.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        141,
+        330,
+        "interiors/layers/latex2.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        141,
+        330,
+        "interiors/layers/latex3.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        193,
+        330,
+        "interiors/layers/latex0.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        193,
+        330,
+        "interiors/layers/latex1.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        193,
+        330,
+        "interiors/layers/latex2.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        193,
+        330,
+        "interiors/layers/latex3.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        245,
+        330,
+        "interiors/layers/latex0.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        245,
+        330,
+        "interiors/layers/latex1.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        245,
+        330,
+        "interiors/layers/latex2.webp"
+      ],
+      [
+        8,
+        512,
+        800,
+        245,
+        330,
+        "interiors/layers/latex3.webp"
+      ]
+    ],
+    "floors": [
+      1536,
+      1536,
+      1536,
+      1536,
+      1536,
+      1536,
+      1536,
+      1536,
+      1536,
+      1536,
+      1536,
+      1536
     ]
   }
 ]

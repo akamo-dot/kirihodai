@@ -85,7 +85,7 @@ window.matGame = (() => {
       $("arena").hidden = false;
       subject = t.id === "desk" ? "本日締切" : t.name;
       $("picker").hidden = true;
-      $("new").textContent = t.type==="suite"?"元に戻す":"新しい" + t.name;
+      $("new").textContent = t.id==="suite_balloon"?"もう一回":t.type==="suite"?"元に戻す":"新しい" + t.name;
       $("mat").setAttribute("aria-label", t.name + "をなぞって斬る");
       settings();
       const host = {
