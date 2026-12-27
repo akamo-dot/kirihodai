@@ -54,11 +54,22 @@ function makeSuite(t,images,host){
     sleep:false,gen:q.gen+1,age:0,wait:0,edges:[...q.edges.slice(-4),h.ends],
     vx:q.vx*.32+dir*(h.nx*162+62),vy:-140+dir*h.ny*143,spin:dir*rnd(.38,1.8),hot:sword==="beam"}
  }
+ function prop(n,x,y,size,vx,vy){
+   const P=Array.from({length:16},(_,i)=>[x+size*.46*Math.cos(TAU*i/16),y+size*.46*Math.sin(TAU*i/16)]);
+   pieces.push({...original[0],P,a:x,b:y,x,y,vx,vy,spin:vx/92,gen:1,mat:[8,8,4,0][n],sprite:n,size})
+ }
  function hero(pair){
    callTime=clock;call.innerHTML="切ったらあかん！<span>"+stars()+"</span>";call.hidden=false;
    if(id==="tv"){
      for(const [j,q] of pair.entries()){
        const sign=j?-1:1;q.vx=sign*149;q.vy=sign*92;q.spin=0;q.screen=true;
+     }
+   }
+   if(id==="garage"){
+     nz("lowpass",4700,184,1,.37,.85);
+     for(const j of [-1,1]){
+       prop(0,512+j*247,914,204,j*350,-316);
+       prop(1,512+j*98,615,244,j*121,-394)
      }
    }
    // ROOM_EVENTS
@@ -134,6 +145,11 @@ function makeSuite(t,images,host){
    // ROOM_STEP
    for(const q of pieces){
      if(!q.gen||q.sleep)continue;
+     if(q.sprite===0&&q.gen===1){
+       q.spin=q.vx/94;
+       if(q.x<94||q.x>930){q.x=clamp(q.x,94,930);q.vx*=-.78}
+       if(q.y>1300)q.vx*=Math.exp(-1.2*dt)
+     }
      if(q.wait>0){q.wait-=dt;continue}
      q.age+=dt;
      if(q.screen&&q.age<.54){q.x+=q.vx*dt;q.y+=q.vy*dt;continue}
@@ -149,9 +165,13 @@ function makeSuite(t,images,host){
  }
  function path(P){g.beginPath();for(const [x,y] of P)g.lineTo(x,y);g.closePath()}
  function draw(q){
-   g.save();g.translate(q.x,q.y);g.rotate(q.r);g.translate(-q.a,-q.b);
+   g.save();g.translate(q.x,q.y);g.rotate(q.r);if(q.sprite===1&&q.gen===1){const s=.13+.87*out(Math.min(1,q.age*6));g.scale(s,s)}
+   g.translate(-q.a,-q.b);
    path(q.P);g.clip();const b=boxOf(q.P);
-   g.drawImage(photo,b.l,b.t,b.w,b.h,b.l,b.t,b.w,b.h);
+   if(q.sprite!==undefined){
+     const im=images[t.extra[1]],d=im.width/2,s=q.size,n=q.sprite;
+     g.drawImage(im,(n%2)*d,(n>>1)*d,d,d,q.a-s/2,q.b-s/2,s,s)
+   }else g.drawImage(photo,b.l,b.t,b.w,b.h,b.l,b.t,b.w,b.h);
    if(q.screen){g.fillStyle="rgba(4,8,12,"+clamp((q.age-.23)*4,0,.98)+")";g.fillRect(b.l,b.t,b.w,b.h)}
    for(const [[x,y],[u,v]] of q.edges){
      const L=hyp(u-x,v-y),w=Math.min(32,L*.15,Math.sqrt(area(q.P))*.15);
@@ -169,8 +189,12 @@ function makeSuite(t,images,host){
    for(const i of done){
      const q=original[i],b=boxOf(q.P);g.save();path(q.P);g.clip();
      const sy=t.back?.[i]||Math.max(20,b.t-42);
-     g.drawImage(photo,b.l,sy,b.w,24,b.l,b.t,b.w,b.h);
-     g.fillStyle=id==="tv"&&i===0?"transparent":"#180e0821";g.fillRect(b.l,b.t,b.w,b.h);g.restore()
+     if(t.wall){
+       const [x,y,w,h,f,z]=t.wall;
+       for(let j=0;j<f;j+=h)for(let l=0;l<1024;l+=w)g.drawImage(photo,x,y,w,h,l,j,w,h);
+       g.drawImage(photo,0,z,1024,1536-z,0,f,1024,1536-f)
+     }else g.drawImage(photo,b.l,sy,b.w,24,b.l,b.t,b.w,b.h);
+     g.fillStyle=t.wall||id==="tv"&&i===0?"transparent":"#180e0821";g.fillRect(b.l,b.t,b.w,b.h);g.restore()
    }
    for(const q of pieces)if(q.gen)draw(q);
    // ROOM_DRAW
