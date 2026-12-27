@@ -7,7 +7,7 @@ const gear = (() => {
     unlocked = false,
     onUse = null;
   const dev = new URLSearchParams(location.search).has("dev");
-  const available = o=>unlocked || (pathA.p?.level||1)>=pathA.gate(o.id) && (o.id!=="wood" || pathA.p?.wood);
+  const available = o=>unlocked || o.access!=="paid" && (pathA.p?.level||1)>=pathA.gate(o.id) && (o.id!=="wood" || pathA.p?.wood);
   const icons = new Map();
   function icon(id) {
     if (icons.has(id)) return icons.get(id);
@@ -203,7 +203,7 @@ const gear = (() => {
       const locked = !available(o);
       b.className =
         "tile" + (locked ? " locked" : "") + (o === selected ? " chosen" : "");
-      if (locked) {
+      if(locked && o.access==="paid"){b.classList.add("paid");b.disabled=true;b.setAttribute("aria-label",o.name+" 有料・未購入");status.innerHTML=lock+" 有料"}else if (locked) {
         status.innerHTML=lock+" 腕前 "+o.level;
         b.setAttribute("aria-label", o.name + "　腕前 "+o.level+"で開く");
       } else

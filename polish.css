@@ -80,29 +80,9 @@ body #menu h1 small {
   color: #fff4df;
   letter-spacing: 0.15em;
 }
-#menu #styleToggle {
-  order: -2;
-  display: flex;
-  align-items: center;
-  background: #0a1220cc;
-  gap: 4px;
-  border: 1px solid #eaf4ff38;
-  border-radius: 30px;
-  box-shadow: none;
-  color: #c4d7e9;
-  font: 700 14px sans-serif;
-  padding: 4px 4px 4px 14px;
-  height: 39px;
-  width: auto;
-}
-#styleToggle span {
-  padding: 6px 13px;
-  border-radius: 20px;
-}
-#styleToggle .chosen {
-  background: #ecf7ff;
-  color: #101828;
-}
+
+
+
 #menu #modes {
   order: -1;
   width: min(91vw, 485px);
@@ -312,9 +292,7 @@ body #menu #homeMaster {
   body #menu nav {
     width: 100%;
   }
-  body #menu #styleToggle {
-    justify-self: center;
-  }
+
   body #menu #homeMaster {
     position: fixed;
   }
@@ -360,13 +338,7 @@ body #end #again {
   border-color: #f49b70;
   font: 800 clamp(13px, 3.5vw, 16px) sans-serif;
 }
-body #end #compare {
-  grid-row: 1;
-  grid-column: 1/-1;
-  background: linear-gradient(100deg, #15283c, #19344a);
-  color: #dff6ff;
-  font-size: 15px;
-}
+
 body #entry {
   bottom: calc(var(--b) + 122px);
   border-radius: 14px;
@@ -381,21 +353,7 @@ body #resultBrand {
 body #end:has(#send[hidden]) {
   grid-template-columns: 2fr 1fr 1fr;
 }
-#matCompare {
-  position: absolute;
-  top: 85px;
-  left: 50%;
-  transform: translateX(-50%);
-  font: 700 13px sans-serif;
-  color: white;
-  background: #122434cf;
-  border: 1px solid #90cdea66;
-  border-radius: 24px;
-  padding: 0 14px;
-  white-space: nowrap;
-  height: 36px;
-  z-index: 3;
-}
+
 #menu #modes #m0 {
   box-shadow: 0 4px 8px #0006;
 }
@@ -414,12 +372,7 @@ body #end:has(#send[hidden]) {
     transform: none;
     width: 47%;
   }
-  #matCompare {
-    top: 60px;
-    left: auto;
-    right: 10px;
-    transform: none;
-  }
+
 }
 body:has(#rank:not([hidden])) :is(#snd, #bg, #playHome) {
   display: none;
@@ -467,10 +420,7 @@ body #playHome,
 body #senActions {
   z-index: 7;
 }
-body #matCompare {
-  top: calc(100% - 196px);
-  font-size: 12px;
-}
+
 body:has(#end:not([hidden])) #msg {
   display: none;
 }
@@ -576,9 +526,7 @@ body:has(#senActions:not([hidden])) #bg,
 body:has(#end:not([hidden])) #snd {
   display: none;
 }
-body #end #compare {
-  font-size: clamp(13px, 3.6vw, 16px);
-}
+
 body #armory #weapons .tile img {
   height: 100%;
   min-height: 0;
@@ -624,10 +572,7 @@ body #armory #weapons .tile img {
   body #menu #modes {
     grid-row: 1/6;
   }
-  body #menu #styleToggle {
-    margin: 0;
-    height: 31px;
-  }
+
   body #menu #replay {
     width: 100%;
     max-height: 20svh;
@@ -650,10 +595,7 @@ body #armory #weapons .tile img {
     height: clamp(115px, 37svh, 175px);
     gap: 2px;
   }
-  body #matCompare {
-    top: 52px;
-    bottom: auto;
-  }
+
 }
 @media (max-width: 365px) {
   body #menu nav button {
@@ -713,3 +655,5 @@ body #intro[hidden] {
     font-size: 14px;
   }
 }
+
+#weapons .tile.paid{background:#050608;color:#aaa;opacity:1;border-color:#282b30}#weapons .tile.paid img{filter:grayscale(1) brightness(.22);opacity:.74}

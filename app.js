@@ -19,6 +19,8 @@ function size() {
   GY = H - Math.min(100, vh * 0.18) / S;
 
   paintBg();
+  // Resizing the backing store clears the previous frame before the next RAF.
+  if(state==="play"||state==="giant")render();
 }
 addEventListener("resize", () => {
   if (document.activeElement !== $("name")) size();

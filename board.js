@@ -1,6 +1,6 @@
 "use strict";
 function makeBoard(target,images,host){
- const cv=$("mat"),g=cv.getContext("2d"),root=target.id==="root",L=318,R=root?32:21;
+ const cv=$("mat"),g=cv.getContext("2d"),root=target.id==="root",L=318,R=root?L*images[target.extra[0]].height/images[target.extra[0]].width/2:21;
  const skin=mk(512,1536),b=skin.getContext("2d"),face=images[target.extra[1]];
  b.translate(512,0);b.rotate(Math.PI/2);b.drawImage(images[target.extra[0]],0,0,1536,512);
  const inside=mk(128,768),f=inside.getContext("2d");
@@ -8,11 +8,39 @@ function makeBoard(target,images,host){
  const art={skin,face,long:inside,veg:true};
  let pieces=[],ken=host.ken,sword=host.effect,W,H,k,t=0,ctx,pointer=null,last,phase,age,count,marks,trail=[],idle=0;
  const bind=(type,fn)=>cv.addEventListener(type,fn,{signal:host.signal});
- function bake(q){q.cache=ctx.bake({...q,tip:0});return q}
+ // Sample the actual silhouette along the length. The two ends have different radii.
+ const outline=[];
+ if(root){
+   const data=b.getImageData(0,0,512,1536).data;
+   for(let i=0;i<=80;i++){
+     const y=Math.min(1535,Math.round(i*1535/80));
+     let lo=512,hi=-1;
+     for(let x=0;x<512;x++)if(data[(y*512+x)*4+3]>28){lo=Math.min(x,lo);hi=x}
+     if(hi<lo){outline.push(outline.at(-1)||[-R/2,R/2]);continue}
+     outline.push([(lo/256-1)*R,(hi/256-1)*R]);
+   }
+ }
+ function rootBake(q){
+   const unit=ctx.unit,w=Math.ceil((R*2+8)*unit),h=Math.ceil((L+2)*unit);
+   const canvas=mk(w,h),c=canvas.getContext("2d");
+   c.scale(unit,unit);c.translate(R+4,0);
+   c.save();c.beginPath();for(const p of q.P)c.lineTo(...p);c.closePath();c.clip();
+   c.drawImage(skin,-R,0,2*R,L);c.restore();
+   for(let i=0;i<q.P.length;i++){
+     const a=q.P[i],z=q.P[(i+1)%q.P.length],dx=z[0]-a[0],dy=z[1]-a[1],len=hyp(dx,dy);
+     if(len<2||hullDist(rootHull,(a[0]+z[0])/2,(a[1]+z[1])/2)<.2)continue;
+     const thick=Math.min(len*.29,7);
+     c.save();c.translate((a[0]+z[0])/2,(a[1]+z[1])/2);c.rotate(Math.atan2(dy,dx));
+     c.drawImage(face,-len/2,-thick/2,len,thick);c.restore();
+   }
+   return {c:canvas,w,h,sx:0,sy:0,lo:0}
+ }
+ const rootHull=outline.map((a,i)=>[a[0],i*L/80]).concat(outline.map((a,i)=>[a[1],i*L/80]).reverse());
+ function bake(q){q.cache=root?rootBake(q):ctx.bake({...q,tip:0});return q}
  function clean(){for(const p of pieces)release(p.cache);pieces=[]}
  function reset(){
    clean();pointer=null;count=0;marks=[];phase="idle";age=0;idle=0;trail=[];host.startSwings();
-   pieces=[bake({P:[[-R,0],[R,0],[R,L],[-R,L]],T:[{y:0,a:0,b:0}],B:[{y:L,a:0,b:0}],x:0,y:0,dx:0,dy:0,angle:0,turn:0,at:0})];
+   pieces=[bake({P:root?rootHull:[[-R,0],[R,0],[R,L],[-R,L]],T:[{y:0,a:0,b:0}],B:[{y:L,a:0,b:0}],x:0,y:0,dx:0,dy:0,angle:0,turn:0,at:0})];
    $("read").textContent=target.name
  }
  function resize(){
@@ -140,7 +168,7 @@ function makeBoard(target,images,host){
      const u=clamp((t-q.at)/.26,0,1);
      if(q.disc&&u>.12){
        const open=.22+.78*Math.sin(u*1.57);
-       g.translate(0,q.disc-L/2);g.scale(1,open);g.rotate(q.turn);
+       g.translate(0,q.disc-L/2);if(root){const [a,z]=outline[Math.round(80*q.disc/L)];g.translate((a+z)/2,0);g.scale((z-a)/(2*R),(z-a)/(2*R))}g.scale(1,open);g.rotate(q.turn);
        g.drawImage(face,-R-2,-R,2*R,2*R);
        g.shadowColor="transparent";g.drawImage(face,-R,-R,2*R,2*R);
      }else{

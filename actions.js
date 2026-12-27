@@ -275,22 +275,18 @@ const actions = (() => {
     [...group].forEach((size, i) => {
       const id = choose(size, kinds);
       kinds.push(type(id));
-      const dim = { s: 114, m: 158, L: 238 }[size],
-        z = Math.min(dim, W * 0.66) / Math.max(...KIND[id].slice(0, 2));
-      const x =
-        group.length === 1
-          ? rnd(0.32, 0.68) * W
-          : ((i + 0.5) * W) / group.length;
-      let q = toss(
-        id,
-        x,
-        -dim * 0.52 - i * 17,
-        phase < 2 ? 0 : (W / 2 - x) * 0.28,
-        phase === 5 ? 157 : 65,
-        z,
-      );
-      q.path = phase < 2 || phase===3 ? 0 : 1 + ((i + order) % 3);
-      q.origin = x;
+      const dim=Math.min(W*.69,({s:96,m:165,L:255})[size]*rnd(.76,1.24));
+      const z=dim/Math.max(...KIND[id].slice(0,2));
+      const dir=(order+i)%2?1:-1;
+      const travel=Math.min(W,530);
+      const diagonal=group.length===1 && size!=="L" && (order%6!==1||order>2);
+      const x=diagonal?W/2-dir*(travel*.5+dim*.39):
+        group.length===1?rnd(.36,.64)*W:W/2+((i+.5)/group.length-.5)*travel;
+      let q=toss(id,x,diagonal?rnd(.05,.24)*GY:-dim*.53-i*27,
+        diagonal?dir*travel*rnd(.52,.66):(W/2-x)*rnd(.26,.56),
+        diagonal?rnd(-84,50):phase===5?157:65,z);
+      q.path=diagonal?4:phase<2||phase===3?0:1+((i+order)%3);
+      q.origin=x;
       q.wave = size;
       if (id === "pen") q.r = 0.08;
     });
@@ -440,7 +436,10 @@ const actions = (() => {
     if (j === 8 && (q.inner || 0) < 2) {
       const z =
         (Math.max(q.o.w, q.o.h) / Math.max(...KIND[id].slice(0, 2))) * 0.74;
-      let m = toss(id, q.x, q.y, dir * 45, -167, z);
+      // Keep the shell in front so the inner layer appears as the cut opens.
+      let m = toss(id, q.x, q.y, dir * 39, -254, z);
+      q0.splice(q0.indexOf(m),1);q0.unshift(m);m.hold=hold;
+      for(const [i,p] of kids.entries()){p.vx=(i?1:-1)*156;p.vy+=83}
       m.inner = (q.inner || 0) + 1;
       m.o.hit = true;
       m.r = q.r;
@@ -470,6 +469,7 @@ const actions = (() => {
       noise(2);
     }
     if (!q.gen && q.path) {
+      if(q.path===4 && Math.abs(q.x-W/2)<W*.3)q.vx*=Math.exp(-1.15*k);
       if (q.path === 1) q.vx = Math.sin(age * 4) * 74;
       if (q.path === 2) q.w = 2.6 * Math.cos(age * 3);
       if (q.path === 3) q.vy += k * 135;

@@ -38,7 +38,7 @@ function streetScene(canvas) {
    depth=rel.z; if((atlas.z>=44. && atlas.z!=54.) || (atlas.z<0.&&abs(brightness-.065)<.001)|| (atlas.z<0.&&brightness>.09&&brightness!=.117))rel.x-=position.x*pull*(1.-smoothstep(6.,20.,depth));
    uv=atlas;
    light=brightness;
-   if(atlas.z>79.5){gl_Position=vec4(position.xy,.99999,1.);return;}
+   if(atlas.z>99.5){gl_Position=vec4(position.xy,.99999,1.);return;}
  gl_Position=vec4(rel.xy*frame.xy+frame.zw*rel.z,1.002*rel.z-.16,rel.z);
  }`,
     ),
@@ -64,7 +64,7 @@ function streetScene(canvas) {
    // Texture array layers are discrete even under perspective interpolation.
    float id=floor(uv.z+.5);
    vec4 tex;
-   if(id>79.5){
+   if(id>99.5){
      vec2 sky=vec2(.5+(uv.x-.5)*.86,min(1.,uv.y/.45));
      vec3 c=vec3(0.);
      if(times.x>0.)c+=texture(photos,vec3(sky,40.)).rgb*times.x;
@@ -143,12 +143,25 @@ function streetScene(canvas) {
        float rune=min(abs(glyph.x-.5),abs(glyph.y-fract(glyph.x+floor(uv.y*6.)*.23)));
        rgb=mix(vec3(.09,.06,.13),vec3(.79,.5,1.),1.-smoothstep(.024,.085,rune));
      }
-     rgb=mix(rgb,rgb*vec3(1.,.77,1.07),.68);
+     if(pos.z<1016.)rgb=mix(rgb,rgb*vec3(1.,.77,1.07),.68);
    }
-   if(id>=59.)rgb*=1.22;
+   if(id>=59.&&id<69.)rgb*=1.22;
    if(pos.z>496. && id==36.) {
      float edge=pow(clamp(abs(pos.x)/2.5,0.,1.),3.);
      rgb+=edge*vec3(.33,.104,.02)*pow(max(0.,cos(pos.z*.785-2.7)),3.);
+   }
+   if(pos.z>=1016. && id==37.){
+     float x=abs(pos.x);
+     if(pos.y<.01){
+       vec2 grid=pos.xz*vec2(1.65,1.42);
+       bool wood=pos.z>=1696.;
+       if(wood){grid*=vec2(3.4,.54);grid.y+=fract(sin(floor(grid.x)*1.67)*46.);}
+       vec2 joint=abs(fract(grid)-.5);
+       float gap=smoothstep(.465,.5,max(joint.x,joint.y))*(1.-smoothstep(5.,17.,depth));
+       rgb=mix(rgb,wood?vec3(.55,.32,.185):vec3(.58,.54,.5),.69)*(1.-gap*.47);
+       rgb+=vec3(.14,.135,.12)*pow(max(0.,cos(pos.z*.785-2.3)),5.)*(1.-smoothstep(.4,1.4,abs(x-.7)));
+       rgb*=1.-.49*smoothstep(1.8,3.2,x);
+     }else if(pos.y>3.68)rgb=pos.y<3.74?vec3(1.):mix(rgb,vec3(.78),.82);
    }
    float mist=.85*smoothstep(9.,67.,depth)+.15*smoothstep(0.,42.,depth);
    color=vec4(mix(rgb*grade*light,fog,clamp(mist,0.,1.)),1.);
@@ -172,7 +185,7 @@ function streetScene(canvas) {
     T = gl.TEXTURE_2D_ARRAY;
   gl.bindTexture(T, tex);
   const size = 512;
-  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 69);
+  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 85);
   gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -490,10 +503,32 @@ function streetScene(canvas) {
     }
   }
   function build() {
-    quad([-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0], 80);
-    for (let j = -3; j < 139; j++) {
+    quad([-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0], 100);
+    for (let j = -3; j < 265; j++) {
       const z = j * 8;
       range(z);
+      if(z>=1016){
+        const school=z>=1696;
+        // Side bays, recessed light strips, skirting, ceiling and floor all share camera depth.
+        ground(-3.24,3.24,z,z+8,0,37,.96);
+        ground(-3.24,3.24,z,z+8,3.75,37,1.16);
+        for(const s of [-1,1]){
+          const tex=69+(school?6:0)+((j*5+(s>0?3:0))%6);
+          wall(s*3.2,z,z+8,0,3.75,tex,s>0?.94:.87);
+          wall(s*3.17,z,z+8,0,.12,32,.42);
+          wall(s*3.15,z,z+8,3.56,.19,37,.72);
+          front(s*3.16,z+.04,0,.14,3.74,37,.7);
+          ground(s*.55,s*.86,z+1,z+5.7,3.71,37,1.7);
+          const id=(school?83:81)+(j+(s>0?1:0))%2;
+          const H=id===84?1.24:.95;
+          if(id<83){
+            wall(s*2.73,z,z+8,.01,.83,32,.66);
+            ground(s*2.72,s*3.2,z,z+8,.84,37,1.1);
+          }
+          prop(s*2.8,z+(s>0?1.8:5.8),id===83?1.85:id===84?0:.86,H*pictures[id].width/pictures[id].height,H,id,1);
+        }
+        continue;
+      }
       // Match both ends of the wet and dry road textures across each join.
       ground(
         -2.57,
@@ -541,7 +576,7 @@ function streetScene(canvas) {
         block(z, j, s);
       }
     }
-    range(1112);
+    range(2120);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     vertices = new Float32Array(data);
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
@@ -605,6 +640,7 @@ function streetScene(canvas) {
       let night=Math.min(1,(D-473)/35);
       w[2]=night; w[3]=1-night;
     }
+    if(D>997){const x=Math.min(1,(D-997)/34);w[2]=1-x;w[0]=x}
     const tint = mix(grades, w),
       haze = mix(fogColors, w);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -644,7 +680,7 @@ function streetScene(canvas) {
       "r005_mid",
       "r002_mid",
       "r006_mid",
-      "drinks_side", ...Array.from({length:8},(_,i)=>"inn"+i), "paperLamp","cask",
+      "drinks_side", ...Array.from({length:8},(_,i)=>"inn"+i), "paperLamp","cask", ...Array.from({length:12},(_,i)=>"hall"+i),"kettle","ricepot","speaker","schooldesk",
     ];
     const c = document.createElement("canvas");
     c.width = c.height = size;

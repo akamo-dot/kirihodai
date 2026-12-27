@@ -62,7 +62,7 @@ try {
   const hard = JSON.parse(localStorage.getItem("kirihodai-v1-hard"));
   if (Number.isFinite(hard?.n)) recs.hard = hard;
 } catch {}
-function clean() {flair.reset(cv);
+function clean() {
   actions.reset();
   feedback.emit("reset");
   brand.reset();
@@ -346,7 +346,7 @@ const inside = (q, x, y) => {
   if (q.giant)
     return opaque(q.o, x - q.x, y - q.y) && inP(q.hull, x - q.x, y - q.y);
   if (hyp(x - q.x, y - q.y) > q.rad) return false;
-  const [u, v] = q.air ? loc(q,q.x+(x-q.x)/(1-.45*clamp((t-q.born)/q.fade,0,1)),q.y+(y-q.y)/(1-.69*clamp((t-q.born)/q.fade,0,1))) : q.bomb
+  const [u, v] = q.air ? loc(q,q.x+(x-q.x)/(1-.27*clamp((t-q.born)/q.fade,0,1)),q.y+(y-q.y)/(1-.37*clamp((t-q.born)/q.fade,0,1))) : q.bomb
     ? loc(q, q.x + (x - q.x) / 0.8, q.y + (y - q.y) / 0.8)
     : loc(q, x, y);
   return opaque(q.o, u, v) && inP(q.p, u, v);
@@ -417,7 +417,7 @@ function cutPiece(q, A, B) {
     l: Math.max(L * 0.5, q.rad) + 26,
     t: 0,
   });
-  tally(1);flair.hit(combo,q.x/W,q.y/H,q.o.tex[0],!q.gen&&q.wave==="L");
+  tally(1);
   sound(q.o);
 
   if (q.o.explosive) {
@@ -433,8 +433,8 @@ function cutPiece(q, A, B) {
   if(q.air){
     const u=clamp((t-q.born)/q.fade,0,1);
     for(const p of [a,b]){
-      p[0]=q.c[0]+(p[0]-q.c[0])/(1-.45*u);
-      p[1]=q.c[1]+(p[1]-q.c[1])/(1-.69*u);
+      p[0]=q.c[0]+(p[0]-q.c[0])/(1-.27*u);
+      p[1]=q.c[1]+(p[1]-q.c[1])/(1-.37*u);
     }
   }
   const nx = -(b[1] - a[1]) / L,

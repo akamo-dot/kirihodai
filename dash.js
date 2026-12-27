@@ -52,12 +52,15 @@
     return true;
   }
   function audio() {
-    if (ac) {
-      if (ac.state !== "running") ac.resume();
+    if (ac && ac.state!=="closed") {
+      if (ac.state !== "running" && !document.hidden) ac.resume().catch(()=>{});
       return;
     }
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)();
+      const context=ac;
+      context.onstatechange=()=>{if(context===ac && context.state==="interrupted" && !document.hidden && phase==="run")audio()};
+      if(context.state!=="running")context.resume().catch(()=>{});
       const c = ac.createDynamicsCompressor();
       c.threshold.value = -14;
       tone = ac.createBiquadFilter();
@@ -68,7 +71,7 @@
       master = ac.createGain();
       master.gain.value = mute ? 0 : 0.9;
       master.connect(c);
-      flair.audio(ac, master, c);
+
       tracks.forEach(async (track, i) => {
         try {
           const data = await track;
@@ -694,9 +697,26 @@
     return im;
   };
   async function art() {
+    function soundRing(){
+      const c=document.createElement("canvas");c.width=c.height=256;const b=c.getContext("2d");
+      b.shadowBlur=13;b.shadowColor="#13bfff";
+      for(let i=0;i<3;i++){b.beginPath();b.arc(128,128,70+20*i,0,TAU);b.strokeStyle=["#38bfff","#defaff","#fef6d4"][i];b.lineWidth=5+i;b.stroke()}
+      return c
+    }
     const list = await jsonAsset("./city/objects.json?run=4");
+    async function splash(){
+      const im=await image("stew"),c=document.createElement("canvas");
+      c.width=300;c.height=204;
+      const b=c.getContext("2d");
+      b.beginPath();
+      for(let j=0;j<80;j++){const a=TAU*j/80,k=.81+.075*Math.sin(7*a)+.085*Math.cos(13*a);b.lineTo(150+149*k*Math.cos(a),102+99*k*Math.sin(a))}
+      b.clip();b.drawImage(im,im.width*.22,im.height*.065,im.width*.53,im.height*.24,0,0,300,204);return c
+    }
     const tasks = [];
     const nightProps=[
+      ["ronin",3.46,"coil","metal"],["kettle",.84,"microIn","metal"],["curry",1.4,"stew","metal"],
+      ["ricepot",1.14,"cooked","metal"],["speaker",1.43,"coil","wood"],["schooldesk",1.39,"timber","wood"],
+      ["taxi",1.67,"microIn","metal"],["stew",.47,"stew","soft"],["echo",.88,"wisp","paper"],
       ["cask",1.28,"timber","wood"],["haycart",1.62,"timber","wood"],
       ["parasol",1.34,"hoops","paper"],["paperLamp",1.26,"hoops","paper"],
       ["micro",.94,"microIn","metal"],["oniLamp",1.74,"hoops","paper"],["wisp",.68,"wisp","paper"]
@@ -711,7 +731,7 @@
       tasks.push(async () => {
         const n = d.key,
           icon = n === "aid" ? "heart" : n === "lid" ? "guard" : null,
-          [tex, it, far] = d.night ? await Promise.all([image(n),image(d.inside)]).then(([a,b])=>[a,b,a]) : icon
+          [tex, it, far] = d.night ? await Promise.all([n==="echo"?Promise.resolve(soundRing()):n==="stew"?splash():image(n),image(d.inside)]).then(([a,b])=>[a,b,a]) : icon
             ? await (async () => {
                 const img = new Image();
                 img.src = "./city/" + icon + ".svg";
@@ -796,7 +816,7 @@
         key = "curb" + p.id + "_" + p.h;
       p.key = key;
       if (DEF[key]) continue;
-      const base = DEF[p.id===67?"paperLamp":p.id===68?"cask":templates[index]],
+      const base = DEF[p.id>=81?["kettle","ricepot","speaker","schooldesk"][p.id-81]:p.id===67?"paperLamp":p.id===68?"cask":templates[index]],
         w = p.w,
         h = p.h,
         c = document.createElement("canvas");
@@ -1061,16 +1081,7 @@
     }
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     burst(q, m, first, dir);
-    if (!over) {
-      let [x, y] = toG(q, q.c);
-      flair.hit(
-        combo + 1,
-        x / W,
-        y / H,
-        q.tex,
-        first && !q.side && !!DEF[q.n].big,
-      );
-    }
+
     if (q.grp && first)
       for (const o of items)
         if (o.grp === q.grp && !o.cut && o.n === "beam") {
@@ -1306,7 +1317,7 @@
     passT = 0,
     near = 0,
     best1 = 0;
-  const ZONE = ["住宅街", "商店街", "工事中", "駅前", "妖怪街・宵の辻","妖怪街・傘小路","妖怪街・百鬼通り","妖怪街・鬼火横丁"];
+  const ZONE = ["住宅街", "商店街", "工事中", "駅前", "妖怪街・宵の辻","妖怪街・傘小路","妖怪街・百鬼通り","妖怪街・鬼火横丁","台所","学校"];
   function onCut(q) {
     if (!over && !course.firing) {
       course.charge = Math.min(rules.frenzyCost, course.charge + 1);
@@ -1325,7 +1336,7 @@
       }
       best1 = Math.max(best1, combo + 1);
       /* ぶつかる寸前で斬ると、一気に加速する */ if (
-        q.z < 2 &&
+        q.z < contactDepth()+.82 &&
         Math.abs(q.X) < (DEF[q.n].cw || DEF[q.n].w) / 2 + 0.35 &&
         !q.hit &&
         !q.side
@@ -1352,9 +1363,8 @@
   };
   let cur = { w: 0 };
   function start() {
-    flair.reset(cv);
+
     $("dashShare").textContent = "共有";
-    $("dashCompare").hidden =
       $("dashName").hidden =
       $("dashShare").hidden =
         true;
@@ -1424,15 +1434,15 @@
       );
     $("hp").setAttribute("aria-label", "残り " + hp + " 回");
     $("num").textContent = Math.floor(dist) + " m";
-    $("place").textContent = ZONE[zone];
+    $("place").textContent = course.boss?"落ち武者":ZONE[zone];
   }
-  const zoneAt = (d) => Math.min(7, Math.floor(d / 125));
+  const zoneAt = (d) => d>=1700?9:d>=1000?8:Math.floor(d/125);
 
   // Course balance. Distances in metres, times in seconds. Each schedule
   // entry is [activation, encounter station, targets with x and depth offsets].
   const rules = {
-    end: 1000,
-    speeds: [7, 7, 10, 12, 14, 14, 14, 14.5, 15, 15],
+    end: 2000, duel:1000, bossLife:10, bossCycle:2.35, hitLine:.855,
+    speeds: [7, 7, 10, 12, 14, 14, 14, 14.5, 15, 15, 14,14.5,15,15,15.5,15.5,16,16,16.5,17],
     ramp: 24,
 
     airArc: 0.42,
@@ -1458,7 +1468,7 @@
       [249, "lid", -1.05],
       [309, "aid", 1.18],
       [405, "lid", -1.12],
-      [441, "aid", 1.18], [534,"lid",1.12],[633,"aid",-1.14],[716,"lid",-1.1],[802,"aid",1.12],[885,"lid",1.15],[946,"aid",-1.12],
+      [441, "aid", 1.18], [534,"lid",1.12],[633,"aid",-1.14],[716,"lid",-1.1],[802,"aid",1.12],[885,"lid",1.15],[946,"aid",-1.12], [1044,"aid",1.14],[1100,"lid",-1.2],[1225,"aid",1.2],[1310,"lid",1.12],[1444,"aid",-1.18],[1527,"lid",-1.1],[1622,"aid",1.1],[1744,"lid",1.18],[1820,"aid",-1.17],[1906,"lid",1.15],[1965,"aid",1.1],
     ],
     schedule: [
       [60, 77, "bike"],
@@ -1493,7 +1503,18 @@
       [783,822,"cask:-.85 paperLamp:.82:2"],[811,850,"haycart"],
       [840,879,"parasol:-.84 paperLamp:.83:2"],
       [886,922,"oniLamp"],[924,960,"oniLamp:-.94 oniLamp:.94:2"],
-      [965,998,"oniLamp"]
+      [962,986,"oniLamp"],
+      [1037,1076,"ricepot"],[1066,1105,"kettle"],[1094,1133,"pot:-.77 ricepot:.8:3"],
+      [1126,1165,"micro"],[1156,1195,"kettle:-.76 pot:.83:2"],
+      [1186,1225,"fridge"],[1215,1254,"ricepot:-.8 kettle:.8:2"],
+      [1242,1281,"pot"],[1270,1309,"kettle:-.96 micro:.8:3"],[1298,1337,"ricepot"],
+      [1327,1366,"kettle:-.9 ricepot:.84:2"],[1356,1395,"signal"],
+      [1385,1424,"pot:-.77 kettle:.7:2"],[1414,1453,"fridge"],[1448,1487,"ricepot:-.96 kettle:.8:3"],
+      [1477,1516,"curry"],[1516,1555,"pot:-.9 kettle:.85:3"],[1556,1595,"curry:-.81 curry:.81:2"],
+      [1596,1635,"schooldesk"],[1639,1678,"curry"],
+      [1728,1767,"schooldesk"],[1756,1795,"test"],[1782,1821,"flyer:-.84 test:.8:3"],
+      [1816,1855,"schooldesk:-1 test:.85:3"],[1856,1895,"taxi"],
+      [1896,1935,"speaker"],[1929,1968,"test:-.85 flyer:.8:3"],[1964,1997,"speaker"]
 
     ],
   };
@@ -1525,11 +1546,12 @@
       ];
     })
     .sort((a, b) => a[0] - b[0]);
-  const airborne = new Set(["pants", "test", "flyer", "pot", "vase", "bucket","parasol","paperLamp"]);
-  const enemies = new Set(["fallpole", "mailbeast", "dispenser","oniLamp"]);
+  const airborne = new Set(["pants", "test", "flyer", "pot", "vase", "bucket","parasol","paperLamp","kettle"]);
+  const enemies = new Set(["fallpole", "mailbeast", "dispenser","oniLamp","curry","speaker"]);
   const course = {};
   function newRun() {
     Object.assign(course, {
+      boss:null, clearedBoss:false, recovery:0,
       lid: false,
       lootIndex: 0,
       firing: false,
@@ -1556,9 +1578,11 @@
         enemy: enemies.has(n),
         air: airborne.has(n),
         age0: 0,
-        health: n === "dispenser" ? rules.vendingHealth : n==="oniLamp" ? (at===998?3:2) : 1,
+        health: n === "dispenser" ? rules.vendingHealth : ["oniLamp","curry","speaker"].includes(n)?(at===1997?3:2):1,
         lastStrike: -10,
       });
+
+      if(n==="dispenser")say("自販機を３回斬れ");
       if (q.air) q.direction = next % 2 ? 1 : -1;
       if (n === "fallpole") {
         const p = world.props.find((p) => p.id === 52 && p.z === at);
@@ -1621,11 +1645,11 @@
     $("quit2").hidden = state !== "pause";
   }
   function result() {
-    flair.finale();
-    $("dashCompare").hidden =
+
       $("dashName").hidden =
       $("dashShare").hidden =
         false;
+    const wasBoss=!!course.boss;
     newRun();
     if (tone) tone.frequency.setTargetAtTime(21000, ac.currentTime, 0.06);
     let best = 0;
@@ -1638,7 +1662,7 @@
     panel(
       "result",
       m + " m",
-      m === rules.end ? "妖怪街　走破" : ZONE[zone],
+      m === rules.end ? "2000 m　走破" : wasBoss?"落ち武者":ZONE[zone],
       mine + "個を斬った　最大" + best1 + "連斬　最高" + best + "m",
       "もう一回ズバる",
     );
@@ -1657,10 +1681,7 @@
     if (phase === "run" && !over)
       panel("pause", "一時停止", Math.floor(dist) + " m", ZONE[zone], "再開");
   }
-  $("dashCompare").onclick = () => {
-    flair.toggle();
-    start();
-  };
+
   $("dashShare").onclick = async () => {
     let title = "ズバババーン",
       text =
@@ -1691,10 +1712,25 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       pause();
-      ac?.suspend();
+      ac?.suspend().catch(()=>{});
+    }else if(ac&&!mute){audio();
     }
   });
   addEventListener("blur", pause);
+  let retryAudio=0;
+  function unlockSound(){
+    if(mute||document.hidden)return;
+    audio();
+    if(!ac)return;
+    if(ac.state!=="running"){
+      const warm=ac.createBufferSource();warm.buffer=ac.createBuffer(1,1,ac.sampleRate);
+      warm.connect(master);warm.start();
+      clearTimeout(retryAudio);
+      retryAudio=setTimeout(()=>{if(!document.hidden&&!mute&&phase==="run"&&ac?.state!=="running")audio()},260);
+    }
+  }
+  for(const evt of ["pointerdown","pointerup","touchend","keydown"])addEventListener(evt,unlockSound,{passive:true,capture:true});
+  addEventListener("pageshow",()=>{if(ac&&!mute)audio()});
 
   let mine = 0;
   function finish(ko) {
@@ -1759,6 +1795,16 @@
   }
   function tickObject(q, dt) {
     const d = DEF[q.n];
+    if(q.boss){
+      q.age0+=dt;q.z=bossDistance()+4*(1-easeIn(q.age0/.72));
+      q.X=.28*Math.sin(q.age0*1.87);q.y=-.07-.07*Math.sin(3*q.age0);
+      if(q.age0>=q.attack){
+        shot(q,"wisp",0);
+        const bolt=items.at(-1);bolt.z=bolt.range=q.z;bolt.flySpeed=(q.z-contactDepth())/1.18;
+        q.attack+=rules.bossCycle;
+      }
+      return;
+    }
     if (q.side) {
       if (q.side.id === 54) return;
       q.X = q.side.x;
@@ -1795,8 +1841,10 @@
           ? 0.26 * Math.sin(u * TAU)
           : rules.airTurn * TAU * (easeIn(u) - 0.5));
     }
-    if (q.n === "fridge") q.X = 1.43 * (1 - easeIn((dist - 270) / 15)) - 0.12;
-    if (q.n === "piano") q.y = -7.8 * (1 - clamp((dist - 365) / 10, 0, 1) ** 2);
+    if (q.n === "fridge") q.X = 1.43 * (1 - easeIn((dist - q.station+19) / 16)) - 0.12;
+    if(q.n==="fridge"||q.n==="bath"){const jump=clamp(1-(q.station-dist)/20,0,1);q.y=-.82*Math.sin(jump*Math.PI*2)**2;q.r=.11*Math.sin(jump*4*Math.PI)}
+    if(q.n==="piano"&&dist>=353&&!q.warned){q.warned=true;say("ピアノが落ちる！")}
+    if (q.n === "piano") q.y = -7.8 * (1 - clamp((dist - 352) / 13, 0, 1) ** 2);
     if (q.n === "piano" && !q.landed && q.y === 0) {
       q.landed = true;
       rubble(0.31, 0.36);
@@ -1815,6 +1863,9 @@
         nz("lowpass",780,110,1,.38,.56);
       }
     }
+    if(q.n==="speaker"||q.n==="curry"){
+      if(!q.fired&&q.age0>=rules.signal){q.fired=true;shot(q,q.n==="speaker"?"echo":"stew",q.origin*.16)}
+    }
     if (q.n === "mailbeast") {
       q.X = q.origin * (1 - 0.82 * easeIn(u));
       if (!q.fired && q.age0 >= 0.31) {
@@ -1823,6 +1874,7 @@
       }
     }
     if (q.n === "dispenser") {
+      if(q.age0>.83&&!q.warned){q.warned=true;say("あと"+q.health+"太刀")}
       q.r = 0;
       q.X = 0;
       q.y = 0;
@@ -1841,11 +1893,15 @@
       pickup(q);
       return true;
     }
+    if(q.boss){
+      if(q.age0<.45||t-q.lastStrike<.135||q.cut)return false;
+      if(q.health>1){onCut(q);shake=3;stopT=.025}
+    }
     if (q.health > 1) {
       if (t - q.lastStrike < rules.repeatHit) return false;
       q.lastStrike = t;
       q.health--;
-      flair.hit(combo + 1, 0.5, 0.5, q.tex);
+
       q.scars ??= [];
       q.scars.push([a, b]);
       cutSnd(q);
@@ -1868,7 +1924,13 @@
           s: 0.32,
         });
     }
-    return split(q, a, b);
+    const ok=split(q,a,b);
+    if(ok && q.boss){
+      course.clearedBoss=true;course.boss=null;course.recovery=1.3;
+      for(const other of items)if(other.owner===q.id)other.cut=true;
+      say("落ち武者　撃破");chin();hud();
+    }
+    return ok;
   }
   const recut = (q) =>
     q.life &&
@@ -1911,7 +1973,7 @@
             cross(l, r, a) * cross(l, r, b) < 0
           ) {
             world.snip(p);
-            flair.hit(combo + 1, b[0] / W, b[1] / H, world.pictures[52]);
+
             course.wires.add(p);
             onCut({ n: "sign", side: p, X: p.x, z });
             cutSnd({ n: "wire", side: p });
@@ -1989,10 +2051,17 @@
     course.firing = false;
     updateBurst();
   }
+  const contactDepth=()=>EYE*F/(rules.hitLine*H-HY);
+  const bossDistance=()=>Math.max(contactDepth()+1,F*3.46/(H*.56),F*2.45/(W*.83));
   function advance(dt) {
-    const adv = over ? 0 : Math.min(speed * dt, rules.end - dist);
+    course.recovery=Math.max(0,course.recovery-dt);
+    const cap=course.clearedBoss?rules.end:rules.duel;
+    const adv = over||course.recovery>0 ? 0 : Math.min(speed * dt,cap-dist);
     const prev = dist;
     dist += adv;
+    if(!over && dist===rules.duel&&!course.clearedBoss&&!course.boss){
+      const q=make("ronin",0,bossDistance()+4,{boss:true,enemy:true,age0:0,health:rules.bossLife,attack:1.8,lastStrike:-10});course.boss=q;items.push(q);clearInput();
+    }
     $("total").textContent = combo > 1 ? combo + " 連斬" : "";
     while (!over && course.lootIndex < rules.loot.length) {
       const [at, n, x] = rules.loot[course.lootIndex];
@@ -2016,7 +2085,7 @@
       nz("bandpass", 740, 166, 0.86, 0.26, 0.14, 0, false, 0.075);
     if (zoneAt(dist) !== zone) {
       zone = zoneAt(dist);
-      say(ZONE[zone]);
+      say(course.boss?"落ち武者　連続で斬れ！":ZONE[zone]);
       hud();
     }
     if (dist - stepN >= 2.72) {
@@ -2046,7 +2115,7 @@
     }
     const D = DEF[q.n],
       A = D.al;
-    if (q.bonus || !A || q.cabinet || q.side?.edges) return true;
+    if (q.n==="echo" || q.bonus || !A || q.cabinet || q.side?.edges) return true;
     /* 絵の透明な所は素通りする。支柱の横の空中を斬っても当たらない */ const u =
         Math.round((x - D.b[0]) * PM),
       v = Math.round((y - D.b[1]) * PM),
@@ -2198,6 +2267,7 @@
       from +
       (rules.speeds[section] - from) *
         easeIn((dist - section * rules.section) / rules.ramp);
+    if(!course.boss && ((dist>=357&&dist<380)||(dist>=472&&dist<498)))speed*=.69;
     const adv = advance(dt);
     for (const q of items) {
       if (q.life) {
@@ -2233,7 +2303,7 @@
         mode > 0 &&
         !over &&
         !q.cut &&
-        q.z < 1.15 &&
+        q.z <= contactDepth() &&
         !q.side &&
         !q.bonus
       ) {
@@ -2396,7 +2466,16 @@
     if (q.cut) return;
     const w = d.w,
       h = d.h;
-    if(q.n==="oniLamp" && q.health>0){
+    if(q.boss){
+      const warm=clamp(1-(q.attack-q.age0)/1.15,0,1);
+      if(warm>0){const r=.12+.39*warm;g.drawImage(TEX.wisp[0],-r,-h*.665-r,r*2,r*2)}
+      const hit=t-q.lastStrike;
+      if(hit<.18){g.save();g.globalAlpha=1-hit/.18;g.strokeStyle="#eafeff";g.lineWidth=.026;g.beginPath();g.moveTo(-.75,-h*.55);g.lineTo(.82,-h*.76);g.stroke();g.restore()}
+    }
+    if((q.n==="speaker"||q.n==="curry")&&!q.fired){
+      g.save();g.strokeStyle=q.n==="speaker"?"#92eaff":"#ffb245";g.lineWidth=3/k;g.beginPath();g.arc(0,-h*.5,w*.39,-Math.PI/2,-Math.PI/2+TAU*q.age0/rules.signal);g.stroke();g.restore();
+    }
+    if(["oniLamp","speaker","curry"].includes(q.n) && q.health>0){
       g.save();g.fillStyle="#131722";for(let i=0;i<q.health;i++){let x=(i-(q.health-1)/2)*.27;g.fillRect(x-.14,-h-.18,.28,.12);g.fillStyle="#ffbe4a";g.fillRect(x-.11,-h-.16,.22,.08);g.fillStyle="#131722"}g.restore()
     }
     if(q.n==="oniLamp"&&!q.fired){
@@ -2499,6 +2578,13 @@
       g.lineTo(...e.b);
       g.stroke();
     }
+    if(course.boss&&!over){
+      const w=Math.min(W*.70,354),x=(W-w)/2,y=H*.161;
+      g.save();g.font="bold 14px sans-serif";g.textAlign="center";g.fillStyle="#fff2d4";g.fillText("落ち武者　あと"+course.boss.health+"太刀",W/2,y-6);g.restore();
+      for(let i=0;i<rules.bossLife;i++){
+        g.fillStyle=i<course.boss.health?"#ffb654":"#2f2733";g.fillRect(x+i*w/10,y,w/10-2,7);
+      }
+    }
     if (hp === 1) {
       g.strokeStyle = "#ef3428";
       g.lineWidth = 2;
@@ -2507,7 +2593,7 @@
     g.restore();
   }
   function gate() {
-    const gateAt = dist < 500 ? 500 : rules.end;
+    const gateAt = dist < 500 ? 500 : dist<1700?1700:rules.end;
     if(dist<gateAt-11)return;
     const z = Math.max(0.46, gateAt - dist),
       k = sc(z),
@@ -2604,6 +2690,14 @@
     const m = mode < 0 ? lastM : mode;
     lastM = m;
     gate();
+    if(phase==="run"&&!over){
+      const y=H*rules.hitLine;
+      g.save();g.translate(-sx,0);
+      const haze=g.createLinearGradient(0,y-9,0,y+13);haze.addColorStop(0,"#ffd27600");haze.addColorStop(.45,"#ffb44969");haze.addColorStop(1,"#ff7e2300");
+      g.fillStyle=haze;g.fillRect(0,y-9,W,22);g.fillStyle="#fff4c69c";g.fillRect(0,y-1,W,2);
+      if(dist<40){g.font="bold 13px sans-serif";g.textAlign="center";g.fillStyle="#fff6d4";g.shadowBlur=5;g.shadowColor="#000";g.fillText("ここまでに斬る",W/2,y-10)}
+      g.restore()
+    }
     for (const q of items) {
       if (q.side && !q.cut) continue;
       if (!q.cut) {
@@ -2612,6 +2706,11 @@
           w = DEF[q.n].w;
         g.save();
 
+        if(!q.bonus&&!q.boss && q.z<18){
+          g.save();g.translate(x,y);g.lineWidth=2;
+          g.strokeStyle=q.z<contactDepth()+3?"#ff8353ed":"#ffffe6ad";
+          g.beginPath();g.ellipse(0,0,Math.max(8,Math.min(W*.43,k*w*.57)),Math.min(15,k*.09),0,0,Math.PI);g.stroke();g.restore()
+        }
         if (!q.fl) {
           const d = DEF[q.n];
           g.save();
@@ -2756,11 +2855,11 @@
       }
       g.globalAlpha = 1;
     }
-    if (big) {
+    if (big && !over) {
       const u = clamp((1.05 - Math.min(1.05, big.l % 1.5)) * 9, 0, 1),
-        z = Math.min(flair.extra?H*.045:38, (W * 0.78) / Math.max(4, big.s.length));
+        z = Math.min(38, (W * 0.78) / Math.max(4, big.s.length));
       g.save();
-      g.translate(CX, H * (flair.extra ? .145 : .24));
+      g.translate(CX, H * .24);
       g.rotate(-0.05);
       g.scale(1.5 - 0.5 * u, 1.5 - 0.5 * u);
       g.globalAlpha = clamp(big.l * 3, 0, 1);

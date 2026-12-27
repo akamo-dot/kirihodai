@@ -214,7 +214,7 @@ function draw(q, s = q.spr) {
   if(q.fade&&state==="play"){const u=clamp((t-q.born)/q.fade,0,1);g.globalAlpha=clamp((1-u)*1.2,0,1)*(1-.44*u);}
   g.translate(q.x, q.y);
   g.rotate(q.r);
-  if(q.air&&state==="play")g.scale(1-.45*clamp((t-q.born)/q.fade,0,1),1-.69*clamp((t-q.born)/q.fade,0,1));
+  if(q.air&&q.fade&&state==="play"){const u=clamp((t-q.born)/q.fade,0,1);g.scale(1-.27*u,1-.37*u)}
   if (q.z && q.z !== 1) g.scale(q.z, q.z);
   // 最後の一太刀で未準備の破片も、待たせず共通の絵を切り抜いて描く。
   if (!s) {

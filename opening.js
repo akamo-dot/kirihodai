@@ -53,31 +53,4 @@ function setupHome() {
       } catch {}
       location.href = "./dash.html";
     });
-  const style = $("styleToggle");
-  function label() {
-    const on = read("zubaban-style", "normal") === "extra";
-    style.innerHTML =
-      "演出 <span class='" +
-      (!on ? "chosen" : "") +
-      "'>ふつう</span><span class='" +
-      (on ? "chosen" : "") +
-      "'>過剰</span>";
-  }
-  style.onclick = () => {
-    flair.toggle();
-    label();
-  };
-  label();
-  flair.label();
-  $("compare").onclick = () => {
-    flair.toggle();
-    label();
-    launch(mode);
-  };
-  $("matCompare").onclick = () => {
-    flair.toggle();
-    label();
-    $("new").click();
-  };
-
 }

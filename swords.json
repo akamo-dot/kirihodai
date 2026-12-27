@@ -24,7 +24,7 @@
     "id": "claw",
     "name": "三本かぎ爪",
     "description": "ひとなぞりで三筋に斬り裂く",
-    "access": "free",
+    "access": "paid",
     "effect": "claw",
     "sound": "claw",
     "weight": 1,

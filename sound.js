@@ -28,7 +28,7 @@ function audio() {
     flair.ceil(ac,c);
     master = ac.createGain();
     master.gain.value = mute ? 0 : 0.9;
-    master.connect(c);flair.audio(ac,master,c);
+    master.connect(c);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

@@ -113,8 +113,6 @@ const brand = (() => {
   let item = "",
     n = 0;
   function hit(id, swing) {
-    if (["sen", "setsuna", "spot"].includes(mode))
-      flair.hit(0, 0.5, 0.52, photos.get(id)?.tex?.[0]);
     item = catalog.get(id)?.name || item;
     if (swing) {
       if (swing.scored) return;
@@ -136,7 +134,7 @@ const brand = (() => {
       : "もう、ズバるしかない。";
   }
   function show() {
-    flair.finale();
+
     const r = result();
     $("outcome").textContent = caption(r);
     $("resultBrand").hidden = false;
