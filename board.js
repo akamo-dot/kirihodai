@@ -69,7 +69,7 @@ function makeBoard(target,images,host){
    if(!len)return false;
    let hit=false;
    for(const q of [...pieces]){
-     if(pieces.length>=32)break;
+
      const A=local(q,a),B=local(q,z),u=B[0]-A[0],v=B[1]-A[1];
      const [p1,p2]=split(q.P,...A,-v/len,u/len);
      if([p1,p2].some(p=>p.length<3||area(p)<22))continue;
@@ -102,6 +102,10 @@ function makeBoard(target,images,host){
      if(next.some(p=>!p.cache)){next.forEach(p=>release(p.cache));continue}
      release(q.cache);pieces.splice(pieces.indexOf(q),1,...next);hit=true;
    }
+   while(pieces.length>40){
+     const chip=pieces.reduce((a,b)=>area(a.P)<area(b.P)?a:b);
+     release(chip.cache);pieces.splice(pieces.indexOf(chip),1)
+   }
    if(hit){
      count++;idle=0;host.noteSwing([a.x,a.y],[z.x,z.y]);$("read").textContent=count+" 太刀";
      sound();feedback.emit("cut",sword,dx,dy);
@@ -129,12 +133,12 @@ function makeBoard(target,images,host){
    if(sword==="claw"){
      for(const [[x,y],[u,v]] of clawLines([a.x,a.y],[z.x,z.y],12)){
        if(!ken)cut({x,y},{x:u,y:v});
-       else if(marks.length<40)marks.push([{x,y},{x:u,y:v}])
+       else marks.push([{x,y},{x:u,y:v}])
      }
      if(ken)edgeSound(sword);
      return
    }
-   if(ken){if(marks.length<40)marks.push([a,z]);edgeSound(sword)}
+   if(ken){marks.push([a,z]);edgeSound(sword)}
    else cut(a,z)
  }
  function end(e){
@@ -149,7 +153,7 @@ function makeBoard(target,images,host){
  }
  bind("pointerdown",e=>{
    if(pointer!==null||phase!=="idle"||pathA.freeze)return;
-   if(pieces.length>=23)reset();
+
    audio();host.beginSwing();pointer=e.pointerId;cv.setPointerCapture(pointer);last=null;over=false;phase="cut";age=0;
    velocity=0;stamp=performance.now();
    if(sword==="beam"){blades.loadSnd();blades.beamOn();blades.move(true,0)}else if(ken)blades.ready();move(e)

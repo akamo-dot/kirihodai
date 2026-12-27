@@ -1023,17 +1023,8 @@
     const first = !q.cut,
       i = items.indexOf(q),
       dir = dx >= 0 ? 1 : -1;
-    // All pieces of one obstacle share a cut budget and debounce.
-    const follow = q.follow ?? {
-      left:
-        q.n === "dispenser" || q.bullet
-          ? 0
-          : DEF[q.n].big
-            ? 2
-            : 1,
-    };
-    if (!first) follow.left--;
-    follow.at = t + 0.075;
+    // Debounce only the fresh seam. Siblings can be struck independently.
+    const nextHit = t + .055;
     if (first && q.side?.edges) q.cabinet = q.P;
     const mk = (P, isUp) => {
       const c = cen(P),
@@ -1059,7 +1050,7 @@
         force = (heavy ? 0.82 : 1.44) * rnd(0.82, 1.16);
       Object.assign(k, {
         free: true,
-        follow,
+        nextHit,
         grounded: false,
         life: first ? (heavy ? 1.02 : 0.79) : 0.56,
         age: 0,
@@ -1999,8 +1990,7 @@
   }
   const recut = (q) =>
     q.life &&
-    q.follow?.left > 0 &&
-    t >= q.follow.at &&
+    t >= q.nextHit &&
     q.age < q.life * 0.76 &&
     items.length < 100;
   function sweep(q, a, b) {

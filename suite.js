@@ -98,7 +98,7 @@ function makeSuite(t,images,host){
  }
  const physics=suitePhysics(id,t);
 
- let drops=[],pools=[],blast=-1,burst=[],paper=[],lastPour=-1;
+ let drops=[],pools=[],blast=-1,ignition=-1,crackle=0,burst=[],paper=[],lastPour=-1;
  const worldPoint=(q,[x,y])=>{
    const c=Math.cos(q.r),s=Math.sin(q.r),u=x-q.a,v=y-q.b;
    return [q.x+c*u-s*v,q.y+s*u+c*v]
@@ -261,12 +261,17 @@ function makeSuite(t,images,host){
    }
  }
  function burstStep(dt){
+   if(ignition>=0&&clock>crackle&&!mute&&!document.hidden){
+     crackle=clock+rnd(.135,.29);
+     nz("lowpass",365,124,.71,.36,.15);
+     nz("bandpass",rnd(2100,4600),600,1,.04,rnd(.043,.11))
+   }
    for(const p of burst){p.age+=dt;p.x+=dt*p.vx;p.y+=dt*p.vy;if(!p.smoke)p.vy+=dt*(p.crumb?3030:1110);
      if(p.crumb&&p.y>=p.floor){p.y=p.floor;p.vx*=.49;p.vy=0}
    }
    burst=burst.filter(p=>p.age<p.life);
    if(blast>=0&&clock>=blast){
-     blast=-1;recording("car",.97,.91);feedback.emit("explosion");
+     ignition=clock;blast=-1;recording("car",.97,.91);feedback.emit("explosion");
      for(let j=0;j<32;j++)burst.push({x:rnd(421,584),y:rnd(820,906),vx:rnd(-690,690),vy:rnd(-845,-120),age:0,life:rnd(.15,.48),ember:true});
      burst.push({x:510,y:923,vx:22,vy:-136,age:0,life:.84,smoke:true})
    }
@@ -290,7 +295,7 @@ function makeSuite(t,images,host){
    }
  }
  let pieces,clock,phase,age,count,done,ken=host.ken,sword=host.effect,
-   pid=null,last,trail,marks,stroke,seen,k,air,finishAt,special,stamp,scored;
+   pid=null,last,trail,marks,stroke,seen,k,air,special,stamp,scored;
  const bind=(type,fn)=>cv.addEventListener(type,fn,{signal:host.signal});
  function resize(){
    const w=arena.clientWidth,h=arena.clientHeight;if(!w||!h)return;
@@ -300,8 +305,8 @@ function makeSuite(t,images,host){
    cv.style.cssText="width:"+width+"px;height:"+width*1.5+"px;top:"+(-Math.min(52,h*.06))+"px;left:0";
  }
  function reset(){
-   blades.beamOff();pid=null;physics.reset();drops=[];pools=[];paper=[];burst=[];lastPour=blast=-1;pieces=original.slice();clock=age=count=air=0;
-   stamp=-1;done=new Set();marks=[];trail=[];phase="idle";finishAt=Infinity;special=null;
+   blades.beamOff();pid=null;physics.reset();drops=[];pools=[];paper=[];burst=[];lastPour=blast=ignition=-1;crackle=0;pieces=original.slice();clock=age=count=air=0;
+   stamp=-1;done=new Set();marks=[];trail=[];phase="idle";special=null;
    end.hidden=true;host.startSwings();$("read").textContent="0 太刀";
  }
  const stars=()=>""+"★".repeat(t.stars)+"☆".repeat(5-t.stars);
@@ -369,18 +374,71 @@ function makeSuite(t,images,host){
    const item={...original[0],P,a:x,b:y,x,y,vx,vy,spin:vx/92,gen:1,mat:[8,8,4,0][n],stock:suiteStockFor(n===2?[.24,13,.36,.06,"porcelain"]:[.82,23,.42,.07,"camera"],P,n+4),sprite:n,size,sx:x,sy:y};
    pieces.push(item);seen.add(item)
  }
- function shatter(pair,n,power){
-   for(let i=0;i<n;i++){
-     pair.sort((a,b)=>area(b.P)-area(a.P));
-     const q=pair.shift(),a=rnd(0,TAU),nx=Math.sin(a),ny=Math.cos(a);
-     const h=section(q,[q.x-2000*nx,q.y-2000*ny],[q.x+2000*nx,q.y+2000*ny]);
-     if(!h){pair.push(q);break}
-     h.ps.forEach((P,j)=>{
-       const p=child(q,P,j,h);p.gen=1;p.edges=[...q.edges,h.ends];
-       p.vx=(p.x-512)*power*.45+rnd(-78,78);p.vy=rnd(-94,39);p.spin*=2;pair.push(p)
-     })
+ // Intersect the scored shell with irregular cells. Preserve every player cut.
+ function breakVase(){
+   const vase=original[0],{l,top,w,h}=vase.art;
+   const seeds=[];
+   for(const [row,n] of [2,3,4,3,3].entries()){
+     for(let j=0;j<n;j++)seeds.push([l+w*(.5+((j+.5+rnd(-.25,.25))/n-.5)*(row===0?.42:.92)),top+h*(row+rnd(.18,.82))/5])
    }
-   return pair
+   const cells=seeds.map(([x,y])=>seeds.filter(p=>p[0]!==x||p[1]!==y).map(([a,b])=>[(x+a)/2,(y+b)/2,x-a,y-b]));
+   const fragments=[];
+   for(const q of pieces.filter(p=>p.i===0)){
+     physics.remove(q);
+     for(const planes of cells){
+       let P=q.P;
+       for(const line of planes){P=split(P,...line)[0];if(P.length<3)break}
+       if(P.length<3||area(P)<95)continue;
+       const [a,b]=cen(P);
+       if(!vase.art.solid(a,b)&&!P.some(([x,y])=>vase.art.solid((a+x)/2,(b+y)/2)))continue;
+       const edges=q.edges.slice();
+       P.forEach((p,i)=>{
+         const z=P[(i+1)%P.length];
+         if(planes.some(([x,y,u,v])=>Math.abs((p[0]-x)*u+(p[1]-y)*v)+Math.abs((z[0]-x)*u+(z[1]-y)*v)<.01))edges.push([p,z])
+       });
+       const side=(a-vase.a)/(w*.5),lower=b>top+.74*h;
+       fragments.push({...q,P,a,b,x:a,y:b,edges,rims:null,wait:0,age:0,slide:false,
+         front:!lower&&Math.abs(side)<.64,vx:side*(lower?92:258)+rnd(-42,42),
+         vy:rnd(5,67),spin:side*2.4+rnd(-1.3,1.3),shard:true});
+     }
+   }
+   pieces=pieces.filter(q=>q.i!==0).concat(fragments);tidy()
+ }
+ function tidy(){
+   if(pieces.length<=100)return;
+   const small=pieces.filter(p=>p.gen).sort((a,b)=>area(a.P)-area(b.P));
+   for(const q of small){
+     if(pieces.length<=100)break;
+     physics.remove(q);pieces.splice(pieces.indexOf(q),1)
+   }
+ }
+ function fire(){
+   if(ignition<0)return;
+   const age=clock-ignition,flame=images["art/flame.webp"],smoke=images["interiors/layers/plume.webp"];
+   const parts=pieces.filter(q=>!q.i);
+   if(!parts.length){ignition=-1;return}
+   // Track a point on the hood as it falls or gets sliced again.
+   const hood=parts.find(p=>Matter.Vertices.contains(p.P.map(([x,y])=>({x,y})),{x:503,y:880}));
+   const q=hood||
+     parts.reduce((a,b)=>area(a.P)>area(b.P)?a:b);
+   const [x,y]=worldPoint(q,hood?[503,880]:[q.a,q.b]);
+   const scale=clamp(Math.sqrt(area(q.P))/283,.31,1)*Math.min(1,age*9);
+   g.save();g.translate(x,y);g.scale(scale,scale);
+   for(let i=0;i<3;i++){
+     const t=(age*.54+i/3)%1,w=190+352*t;
+     g.globalAlpha=.43*Math.sin(Math.PI*t)*Math.min(1,age*2);
+     g.drawImage(smoke,-w*.5+Math.sin(clock*2+i)*38,-w*.66-t*312,w,w*.667)
+   }
+   g.globalAlpha=1;g.globalCompositeOperation="screen";
+   const glow=g.createRadialGradient(0,-18,0,0,-18,227);
+   glow.addColorStop(0,"#ff690089");glow.addColorStop(1,"#ff320000");g.fillStyle=glow;g.fillRect(-227,-245,454,454);
+   for(let i=0;i<8;i++){
+     const t=(age*1.46+i*.377)%1,d=96+89*Math.sin(Math.PI*t);
+     const h=d*(.87+.22*Math.sin(i*71+age*6));
+     g.globalAlpha=Math.sin(Math.PI*t)*.88;
+     g.drawImage(flame,(i%4-1.5)*56-d/2+Math.sin(age*4+i)*11,-h-79*t,d,h)
+   }
+   g.restore()
  }
  function hero(pair){
 
@@ -411,16 +469,14 @@ function makeSuite(t,images,host){
      osc("triangle",316,85,.22,.34)
    }
    if(id==="museum"){
-     special=clock+.46;
-     shatter(pair,23,.94);
-     for(const p of pair){p.wait=.46;p.front=p.y<770;p.vy*=.27}
+     special=clock+.4;
    }
    return pair
  }
  function strike(A,Z){
    let hit=false;
    for(const q of pieces.slice()){
-     if(seen.has(q)||!pieces.includes(q)||q.wait>0||q.gen>=7||pieces.length>=100&&q.gen)continue;
+     if(seen.has(q)||!pieces.includes(q)||q.wait>0)continue;
      const h=section(q,A,Z);if(!h)continue;
      const first=!done.has(q.i);done.add(q.i);
      if(first&&id==="moving"&&q.i===0)stroke.blocked=true;
@@ -481,7 +537,7 @@ function makeSuite(t,images,host){
    if(hit){
      if(!scored){host.noteSwing(A,Z);$("read").textContent=++count+" 太刀";scored=true}
      feedback.emit("cut",sword,Z[0]-A[0],Z[1]-A[1]);
-     if(done.size===original.length)finishAt=clock+2.25;
+     tidy();
    }
  }
  function sweep(A,Z){
@@ -489,7 +545,7 @@ function makeSuite(t,images,host){
    for(const [a,b] of lines){
      if(sword==="claw")seen.clear();
      if(ken){
-       if(marks.length<60&&pieces.some(q=>section(q,a,b))){marks.push([a,b,stroke]);edgeSound(sword)}
+       if(pieces.some(q=>section(q,a,b))){marks.push([a,b,stroke]);edgeSound(sword)}
      }else strike(a,b);
      trail.push([a,b,clock])
    }
@@ -500,7 +556,8 @@ function makeSuite(t,images,host){
    const z=point(e),dx=z[0]-last[0],dy=z[1]-last[1],len=hyp(dx,dy);
    if(len<5)return;
    if(sword==="beam")blades.move(false,len*22);
-   if(stroke.dx*dx+stroke.dy*dy<0){seen.clear();scored=false;stroke={}}
+   if(stroke.dx*dx+stroke.dy*dy<0||stroke.ax*dx+stroke.ay*dy<.45*len){seen.clear();scored=false;stroke={}}
+   if(stroke.ax===undefined){stroke.ax=dx/len;stroke.ay=dy/len}
    stroke.dx=dx;stroke.dy=dy;sweep(last,z);last=z
  }
  function lift(e){
@@ -525,7 +582,7 @@ function makeSuite(t,images,host){
      for(const [a,b,key] of marks){if(sword==="claw")seen.clear();if(prior!==key){seen.clear();scored=false;prior=stroke=key}strike(a,b)}
      phase="idle";marks=[]
    }
-   if(clock>=finishAt&&phase==="idle")finish();
+
 
    trail=trail.filter(l=>clock-l[2]<.135);
    if(clock>=air&&!document.hidden&&!mute&&!special){
@@ -533,11 +590,11 @@ function makeSuite(t,images,host){
    }
    paperStep(dt);burstStep(dt);
    if(id==="museum"&&special&&clock>=special){
-      special=null;targetImpact({photo:{sound:"ceramic"}});
+      special=null;breakVase();targetImpact({photo:{sound:"ceramic"}});
       for(let i=0;i<8;i++){const hz=rnd(900,3800);osc("sine",hz,hz*.98,.31,.092,rnd(.025,.32),true)}
    }
 
-   physics.advance(dt,pieces);pour(dt)
+   physics.advance(dt,special?pieces.filter(p=>p.i!==0):pieces);pour(dt)
  }
  function rims(q){
    // Only actual polygon sides on a cut line can expose a section.
@@ -547,7 +604,7 @@ function makeSuite(t,images,host){
      if(L<3)continue;
      const on=([a,b])=>Math.abs((a-x)*(v-y)-(b-y)*(u-x))<.035*L;
      if(!q.edges.some(e=>on(e[0])&&on(e[e.length-1])))continue;
-     const w=Math.min(q.stock.depth,L*.16,Math.sqrt(area(q.P))*.178);
+     const w=Math.min(q.shard?6:id==="museum"&&!q.i?10:q.stock.depth,L*.16,Math.sqrt(area(q.P))*.178);
      const theta=Math.atan2(v-y,u-x),dir=(q.b-y)*(u-x)<(q.a-x)*(v-y)?-1:1;
      const dx=(u-x)/L,dy=(v-y)/L;
      let start=null;
@@ -566,7 +623,7 @@ function makeSuite(t,images,host){
  function surface(q){
    const {cell,voice}=q.stock;
    const cw=cores.width/2,ch=cores.height/4;
-   const cx=(cell%2+.5)*cw,cy=((cell>>1)+.5)*ch;
+   const cx=(cell%2+.5)*cw,cy=((cell>>1)+(q.shard?.29:.5))*ch;
    for(const {x,y,L,w,theta,dir} of q.rims??=rims(q)){
      const facing=dir*Math.cos(theta+q.r);
      // Foreshortening hides most of the underside. Show the cut inside the silhouette.
@@ -578,7 +635,7 @@ function makeSuite(t,images,host){
      g.quadraticCurveTo(L-lip*.61,depth,L-lip,depth);
      g.lineTo(lip,depth);g.quadraticCurveTo(lip*.61,depth,0,0);g.clip();
      // A single macro crop rather than a repeating tile. Bound stretching on thin cuts.
-     const srcW=cw*.91,srcH=clamp(srcW*depth*2.55/L,ch*.22,ch*.88);
+     const srcW=cw*.91,srcH=clamp(srcW*depth*2.55/L,ch*.22,ch*(q.shard?.36:.88));
      if(Math.cos(theta)<0){g.translate(L,0);g.scale(-1,1)}
      if(voice==="bottle"&&q.art.drained)g.globalAlpha=clamp(1-q.age*.42,.32,1);
      g.drawImage(cores,cx-srcW/2,cy-srcH/2,srcW,srcH,0,0,L,depth);
@@ -645,7 +702,7 @@ function makeSuite(t,images,host){
    puddle();
    const order=q=>q.gen||q.falling?physics.ground(q):q.art.top+q.art.h;
    const active=pieces.filter(q=>!(q.wait>0&&id==="museum"));
-   if(id==="museum"&&special)active.push(original[0]);
+
    active.sort((a,b)=>order(a)-order(b));
    if(id==="tv"||id==="museum"){
      const support=id==="tv"?6:2;
@@ -654,7 +711,7 @@ function makeSuite(t,images,host){
    }
    for(const p of active){contact(p);draw(p)}
    splash();
-   drawSheets();drawBurst();
+   drawSheets();fire();drawBurst();
    g.lineCap="round";
    for(const [a,b,start] of [...marks,...trail]){
      g.save();g.globalAlpha=typeof start==="number"?1-(clock-start)/.135:.82;

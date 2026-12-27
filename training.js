@@ -88,7 +88,7 @@ function trainScene(base,host,id){
    for(let i=1;i<=n;i++){
      const X=a[0]+i*dx/n,Y=a[1]+i*dy/n,o=layerAt(s,X,Y);
      if(!o){s.inside=false;continue}
-     if(!s.inside&&s.t-s.last>.06&&s.hits.length<60){
+     if(!s.inside&&s.t-s.last>.06){
        s.inside=true;hit({x:X,y:Y,dx:dx/l,dy:dy/l,o});if(s.ph!=="cut")break
      }
    }

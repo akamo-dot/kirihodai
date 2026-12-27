@@ -730,7 +730,7 @@ function makeDesk(target, images, host) {
     queueSingle(q,A,Z);
   }
   function queueSingle(q,A,Z){
-    if (K.over || K.cuts.length >= 70) return;
+    if (K.over) return;
     const l = lineOf(q, A, Z);
     if (!l || !halves(q, l, 28, 0)) return;
     /* 光る線は、物の端から端まで */ const on = [];
@@ -773,12 +773,13 @@ function makeDesk(target, images, host) {
         tag = tagNow(BEAT - K.t);
       for (const q of parts.slice()) {
         if (q !== c.q && q.src !== c.q) continue;
-        if (parts.length >= 130) break;
+
         const h = halves(q, c.l, 28, tag);
         if (!h) continue;
         drop(q);
         parts.splice(parts.indexOf(q), 1, ...h);
         h[0].fresh = h[1].fresh = true;
+        trim();
       }
     }
   }
@@ -816,7 +817,7 @@ function makeDesk(target, images, host) {
         $("read").textContent = K.cuts.length + "つ斬った　指を離す";
       }
     } else if (K.ph === "beat") {
-      kSplit(5);
+      kSplit(Math.max(5,Math.ceil(K.todo.length/Math.max(1,(BEAT-K.t)*45))));
       K.glow = Math.max(0.25, K.glow - dt * 1.6);
       if (K.t >= BEAT && !K.todo.length) kFall();
     } else {

@@ -50,7 +50,7 @@ function giant() {
 }
 function giantCut(a, b) {
   const L = hyp(b[0] - a[0], b[1] - a[1]);
-  if (L < 20 || R.cuts.length >= F.lines) return;
+  if (L < 20) return;
   const dx = (b[0] - a[0]) / L,
     dy = (b[1] - a[1]) / L,
     x = a[0] - R.x,

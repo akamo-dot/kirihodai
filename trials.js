@@ -498,7 +498,7 @@ function senCut(a,b){if(gear.id==="claw")for(const [x,y] of clawLines(a,b,8))sin
 function singleSenCut(a, b) {
   const q = X,
     L = hyp(b[0] - a[0], b[1] - a[1]);
-  if (L < 20 || q.lines.length >= 140) return;
+  if (L < 20) return;
   let dx = (b[0] - a[0]) / L,
     dy = (b[1] - a[1]) / L;
   if (dy < 0) {
@@ -811,7 +811,7 @@ function serveCabbage(q) {
     bottom = H - (vh < 510 ? 163 : 230) / S;
   const radius = Math.min(W * 0.46, 204, Math.max(97, (bottom - top) / 1.59));
   const portion = n
-    ? 0.14 + (0.86 * Math.log1p(n / 4)) / Math.log1p(140 / 4)
+    ? Math.min(1,0.14 + (0.86 * Math.log1p(n / 4)) / Math.log1p(140 / 4))
     : 0;
   const width = radius * 2,
     pile = width * 0.89 * portion * Math.sqrt(progress);

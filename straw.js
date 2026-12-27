@@ -361,7 +361,6 @@ function makeStraw(target, images, host) {
     dim = 0;
   const LIM = 3,
     BEAT = 0.45,
-    MAXCUT = 44,
     MAXPART = 84;
   function kBegin() {
     if (scrapeAt > 0) scrapeAt = 0;
@@ -381,7 +380,7 @@ function makeStraw(target, images, host) {
     queueSingle(q,A,Z);
   }
   function queueSingle(q,A,Z){
-    if (K.over || K.cuts.length >= MAXCUT) return;
+    if (K.over) return;
     const p = planeOf(q, A, Z);
     if (!p || !halves(q, p, 60)) return;
     /* 光る線は、筒の手前の丸みに沿わせる */ const L = [];
@@ -437,7 +436,7 @@ function makeStraw(target, images, host) {
       }
       for (const q of parts.slice()) {
         if (q !== c.q && q.src !== c.q) continue;
-        if (parts.length >= MAXPART) break;
+
         const h = halves(q, c.p, 55);
         if (!h) continue;
         drop(q);
@@ -447,6 +446,10 @@ function makeStraw(target, images, host) {
           ...(c.p.b - q.tip >= 0 ? [h[1], h[0]] : h),
         );
         h[0].fresh = h[1].fresh = true;
+        if(parts.length>MAXPART){
+          const chip=parts.filter(p=>!p.fixed).reduce((a,b)=>area(a.P)<area(b.P)?a:b);
+          drop(chip);parts.splice(parts.indexOf(chip),1)
+        }
       }
     }
   }
@@ -507,7 +510,7 @@ function makeStraw(target, images, host) {
         if (!inp.on) kEnd();
       }
     } else if (K.ph === "beat") {
-      kSplit(3);
+      kSplit(Math.max(3,Math.ceil(K.todo.length/Math.max(1,(BEAT-K.t)*45))));
       K.glow = Math.max(0.25, K.glow - dt * 1.6);
       if (K.t >= BEAT && !K.todo.length) kFall();
     } else {
