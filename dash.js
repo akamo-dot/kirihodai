@@ -1693,7 +1693,7 @@
     try{
       window.adBreak({type:"reward",name:"dash-continue",
         beforeReward:show=>{if(valid())show()},
-        adViewed:()=>{watched=true},adBreakDone:()=>watched?restore():cancel});
+        adViewed:()=>{watched=true},adBreakDone:()=>watched?restore():cancel()});
     }catch{cancel()}
   };
   function resume() {
