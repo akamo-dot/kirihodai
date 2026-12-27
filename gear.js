@@ -4,10 +4,10 @@ const gear = (() => {
     stages = [],
     equipped,
     practiceItem,
-    unlocked = false,
+    unlocked = false, trueMaster = false, changeMaster,
     onUse = null;
   const dev = new URLSearchParams(location.search).has("dev");
-  const available = o=>stages.includes(o)||unlocked || o.access!=="paid" && (pathA.p?.level||1)>=pathA.gate(o.id);
+  const available = o=>o.type==="suite" ? trueMaster : stages.includes(o)||unlocked || o.access!=="paid" && (pathA.p?.level||1)>=pathA.gate(o.id);
   const icons = new Map();
   function icon(id) {
     if (icons.has(id)) return icons.get(id);
@@ -197,7 +197,11 @@ const gear = (() => {
       const locked = !available(o);
       b.className =
         "tile" + (locked ? " locked" : "") + (o === selected ? " chosen" : "");
-      if(locked && o.access==="paid"){b.classList.add("paid");b.disabled=true;b.setAttribute("aria-label",o.name+" 有料・未購入");status.innerHTML=lock+" 有料"}else if (locked) {
+      if(locked && o.type==="suite"){
+        b.disabled=true;
+        b.setAttribute("aria-label",o.name+"　真のマスターで開く");
+        status.innerHTML=lock+" 真のマスター限定";
+      }else if(locked && o.access==="paid"){b.classList.add("paid");b.disabled=true;b.setAttribute("aria-label",o.name+" 有料・未購入");status.innerHTML=lock+" 有料"}else if (locked) {
         status.innerHTML=lock+" 腕前 "+o.level;
         b.setAttribute("aria-label", o.name + "　腕前 "+o.level+"で開く");
       } else
@@ -265,7 +269,7 @@ const gear = (() => {
       cb&&!standard ? practiceItem || equipped : equipped,
     );
     $("gearLabel").textContent = unlocked
-      ? "マスター・全解除"
+      ? trueMaster?"真のマスター":"マスター・全武器"
       : "左右にスワイプして選択";
     if (!$("armory").open) $("armory").showModal();
     const rail = $("weapons"),
@@ -294,16 +298,14 @@ const gear = (() => {
       ? [$("homeMaster"), $("masterSwitch")]
       : [$("homeMaster")];
     switches.push($("stageMaster"), $("gearMaster"));
-    const setMaster = (enabled) => {
-      unlocked = enabled;
+    const setMaster = (level) => {
+      unlocked = level>0;
+      trueMaster = level===2;
       for (const button of switches) {
         button.setAttribute("aria-pressed", String(unlocked));
-        button.textContent =
-          button.id === "homeMaster"
-            ? unlocked
-              ? "マスター 入・全解除"
-              : "マスターモード　切"
-            : "マスター " + (unlocked ? "入" : "切");
+        button.dataset.level=String(level);
+        button.textContent=trueMaster?"真のマスター":unlocked?"マスター 入":button.id==="homeMaster"?"マスターモード　切":"マスター 切";
+        button.title=trueMaster?"押すと通常に戻る":unlocked?"もう一度押すと真のマスター":"押すとマスター";
         button.disabled = false;
       }
       if (!available(equipped)) use(list[0]);
@@ -311,30 +313,36 @@ const gear = (() => {
       pathA.update();
       $("tune").open = false;
       $("tune").querySelector("summary").textContent = unlocked
-        ? "調整・全解除"
+        ? trueMaster?"調整・全解除":"調整・マスター"
         : "調整";
     };
     let initial=false;
     try {
       initial=(localStorage.getItem("kirihodai.master") ?? sessionStorage.getItem("kirihodai.master"))==="on";
     } catch {}
-    setMaster(initial);
-    for (const button of switches)
-      button.onclick = () => {
-        setMaster(!unlocked);
-        try {
-          localStorage.setItem("kirihodai.master",unlocked?"on":"off");
-        } catch {}
-        if ($("armory").open) {
-          if (!$("picker").hidden && matGame.active) matGame.refresh();
-          choose(onUse);
-        } else matGame.refresh();
-      };
+    setMaster(initial?1:0);
+    changeMaster = level => {
+      setMaster(level);
+      // Only the original on/off preference survives a reload.
+      try {localStorage.setItem("kirihodai.master",unlocked?"on":"off")} catch {}
+      const room=matGame.scene?.state?.id?.startsWith("suite_");
+      if(room&&!trueMaster){
+        if($("armory").open)$("armory").close();
+        matGame.refresh();
+        return;
+      }
+      if($("armory").open){
+        if(!$("picker").hidden && matGame.active)matGame.refresh();
+        choose(onUse);
+      }else matGame.refresh();
+    };
+    for(const button of switches)
+      button.onclick=()=>changeMaster(trueMaster?0:unlocked?2:1);
   }
   return {
     init,
     get all(){return unlocked},
-    master(on){if(unlocked!==on)$("homeMaster").click()},
+    master(on){if(unlocked!==on)changeMaster(on?1:0)},
     equip(id){const b=list.find(o=>o.id===id);if(!b||!available(b))return;practiceItem=b.practice?b:null;if(!b.practice)use(b)},
     repaint(){icons.clear();use(equipped)},
     icon,

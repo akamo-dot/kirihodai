@@ -42,6 +42,7 @@ window.matGame = (() => {
   }
   function select() {
     close();
+    ken=ken&&pathA.allowed(5);
     $("tune").open = false;
     $("picker").append($("tune"));
     $("picker").hidden = false;
@@ -79,7 +80,7 @@ window.matGame = (() => {
             .filter(Boolean)
             .map(async (f) => (images[f] = await readPhoto(f))),
         );
-      if (id !== epoch) return;
+      if (id !== epoch || !gear.available(t)) return;
       controller = new AbortController();
       $("arena").hidden = false;
       subject = t.id === "desk" ? "本日締切" : t.name;
@@ -116,7 +117,8 @@ window.matGame = (() => {
   $("suiteRetry").onclick=()=>scene.reset();
   $("suiteList").onclick=select;
   $("suiteNext").onclick=()=>{
-    const rooms=targets.filter(o=>o.type==="suite");
+    const rooms=targets.filter(o=>o.type==="suite"&&gear.available(o));
+    if(!rooms.length)return select();
     const next=rooms[(rooms.findIndex(o=>o.id===scene.state.id)+1)%rooms.length];
     close();open(next);
   };
@@ -204,9 +206,11 @@ window.matGame = (() => {
       return subject;
     },
     async direct(id,weapon,useKen=false){
+      const item=gear.targets.find(o=>o.id===id);
+      if(!item||!gear.available(item))return;
       if(!this.active)await this.enter();else close();
       gear.equip(weapon);ken=useKen&&pathA.allowed(5);
-      await open(gear.targets.find(o=>o.id===id))
+      await open(item)
     },
     async enter() {
       ken=ken&&pathA.allowed(5);

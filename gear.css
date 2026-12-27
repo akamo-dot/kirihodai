@@ -445,3 +445,7 @@
 @media(max-height:540px){#armory .allItems #weapons{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 #picker:has(#tune:not([hidden])) #stageMaster{top:auto;bottom:8px}
+
+body #menu #homeMaster[data-level="2"],body #armory #gearMaster[data-level="2"],body #picker #stageMaster[data-level="2"]{
+ background:linear-gradient(125deg,#571719,#9c2918);color:#fff4cb;border-color:#ffd371
+}

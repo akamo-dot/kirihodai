@@ -295,7 +295,7 @@ function makeSuite(t,images,host){
    }
  }
  let pieces,clock,phase,age,count,done,ken=host.ken,sword=host.effect,
-   pid=null,last,trail,marks,stroke,seen,k,air,special,stamp,scored;
+   pid=null,last,trail,marks,stroke,seen,k,air,stamp,scored;
  const bind=(type,fn)=>cv.addEventListener(type,fn,{signal:host.signal});
  function resize(){
    const w=arena.clientWidth,h=arena.clientHeight;if(!w||!h)return;
@@ -306,7 +306,7 @@ function makeSuite(t,images,host){
  }
  function reset(){
    blades.beamOff();pid=null;physics.reset();drops=[];pools=[];paper=[];burst=[];lastPour=blast=ignition=-1;crackle=0;pieces=original.slice();clock=age=count=air=0;
-   stamp=-1;done=new Set();marks=[];trail=[];phase="idle";special=null;
+   stamp=-1;done=new Set();marks=[];trail=[];phase="idle";
    end.hidden=true;host.startSwings();$("read").textContent="0 太刀";
  }
  const stars=()=>""+"★".repeat(t.stars)+"☆".repeat(5-t.stars);
@@ -374,36 +374,6 @@ function makeSuite(t,images,host){
    const item={...original[0],P,a:x,b:y,x,y,vx,vy,spin:vx/92,gen:1,mat:[8,8,4,0][n],stock:suiteStockFor(n===2?[.24,13,.36,.06,"porcelain"]:[.82,23,.42,.07,"camera"],P,n+4),sprite:n,size,sx:x,sy:y};
    pieces.push(item);seen.add(item)
  }
- // Intersect the scored shell with irregular cells. Preserve every player cut.
- function breakVase(){
-   const vase=original[0],{l,top,w,h}=vase.art;
-   const seeds=[];
-   for(const [row,n] of [2,3,4,3,3].entries()){
-     for(let j=0;j<n;j++)seeds.push([l+w*(.5+((j+.5+rnd(-.25,.25))/n-.5)*(row===0?.42:.92)),top+h*(row+rnd(.18,.82))/5])
-   }
-   const cells=seeds.map(([x,y])=>seeds.filter(p=>p[0]!==x||p[1]!==y).map(([a,b])=>[(x+a)/2,(y+b)/2,x-a,y-b]));
-   const fragments=[];
-   for(const q of pieces.filter(p=>p.i===0)){
-     physics.remove(q);
-     for(const planes of cells){
-       let P=q.P;
-       for(const line of planes){P=split(P,...line)[0];if(P.length<3)break}
-       if(P.length<3||area(P)<95)continue;
-       const [a,b]=cen(P);
-       if(!vase.art.solid(a,b)&&!P.some(([x,y])=>vase.art.solid((a+x)/2,(b+y)/2)))continue;
-       const edges=q.edges.slice();
-       P.forEach((p,i)=>{
-         const z=P[(i+1)%P.length];
-         if(planes.some(([x,y,u,v])=>Math.abs((p[0]-x)*u+(p[1]-y)*v)+Math.abs((z[0]-x)*u+(z[1]-y)*v)<.01))edges.push([p,z])
-       });
-       const side=(a-vase.a)/(w*.5),lower=b>top+.74*h;
-       fragments.push({...q,P,a,b,x:a,y:b,edges,rims:null,wait:0,age:0,slide:false,
-         front:!lower&&Math.abs(side)<.64,vx:side*(lower?92:258)+rnd(-42,42),
-         vy:rnd(5,67),spin:side*2.4+rnd(-1.3,1.3),shard:true});
-     }
-   }
-   pieces=pieces.filter(q=>q.i!==0).concat(fragments);tidy()
- }
  function tidy(){
    if(pieces.length<=100)return;
    const small=pieces.filter(p=>p.gen).sort((a,b)=>area(a.P)-area(b.P));
@@ -468,9 +438,6 @@ function makeSuite(t,images,host){
      });
      osc("triangle",316,85,.22,.34)
    }
-   if(id==="museum"){
-     special=clock+.4;
-   }
    return pair
  }
  function strike(A,Z){
@@ -505,7 +472,9 @@ function makeSuite(t,images,host){
          p.spin+=kick*(onBase?.0009:.0034)*across;
          if(!q.gen){
            p.slide=upper&&!seated;
-           if(v==="cake"){
+           if(id==="museum"&&!q.i){
+             p.vx=seated?side*35:drive*157;p.vy=0;p.spin=seated?side*.065:drive*.18
+           }else if(v==="cake"){
              p.vy=0;p.spin=seated?side*.024:drive*.1;
              p.vx=seated?side*14:drive*138
            }else if((v==="steel"&&p.stock.kg>60)||v==="stone"){
@@ -523,7 +492,7 @@ function makeSuite(t,images,host){
        })
      }
      pieces.splice(pieces.indexOf(q),1,...pair);pair.forEach(p=>seen.add(p));
-     if(clock-stamp>.056&&!(id==="museum"&&special)&&!q.balloon){
+     if(clock-stamp>.056&&!q.balloon){
        stamp=clock;
        if(id==="garage"&&!q.i&&q.sprite===undefined){
          edgeSound(sword);nz("bandpass",1960,188,.96,.22,.58);
@@ -585,16 +554,11 @@ function makeSuite(t,images,host){
 
 
    trail=trail.filter(l=>clock-l[2]<.135);
-   if(clock>=air&&!document.hidden&&!mute&&!special){
+   if(clock>=air&&!document.hidden&&!mute){
      air=clock+1.5;nz("bandpass",t.air,t.air*.88,1.8,2.1,.054,0,false,.51)
    }
    paperStep(dt);burstStep(dt);
-   if(id==="museum"&&special&&clock>=special){
-      special=null;breakVase();targetImpact({photo:{sound:"ceramic"}});
-      for(let i=0;i<8;i++){const hz=rnd(900,3800);osc("sine",hz,hz*.98,.31,.092,rnd(.025,.32),true)}
-   }
-
-   physics.advance(dt,special?pieces.filter(p=>p.i!==0):pieces);pour(dt)
+   physics.advance(dt,pieces);pour(dt)
  }
  function rims(q){
    // Only actual polygon sides on a cut line can expose a section.
@@ -604,7 +568,7 @@ function makeSuite(t,images,host){
      if(L<3)continue;
      const on=([a,b])=>Math.abs((a-x)*(v-y)-(b-y)*(u-x))<.035*L;
      if(!q.edges.some(e=>on(e[0])&&on(e[e.length-1])))continue;
-     const w=Math.min(q.shard?6:id==="museum"&&!q.i?10:q.stock.depth,L*.16,Math.sqrt(area(q.P))*.178);
+     const w=Math.min(id==="museum"&&!q.i?10:q.stock.depth,L*.16,Math.sqrt(area(q.P))*.178);
      const theta=Math.atan2(v-y,u-x),dir=(q.b-y)*(u-x)<(q.a-x)*(v-y)?-1:1;
      const dx=(u-x)/L,dy=(v-y)/L;
      let start=null;
@@ -623,7 +587,7 @@ function makeSuite(t,images,host){
  function surface(q){
    const {cell,voice}=q.stock;
    const cw=cores.width/2,ch=cores.height/4;
-   const cx=(cell%2+.5)*cw,cy=((cell>>1)+(q.shard?.29:.5))*ch;
+   const cx=(cell%2+.5)*cw,cy=((cell>>1)+.5)*ch;
    for(const {x,y,L,w,theta,dir} of q.rims??=rims(q)){
      const facing=dir*Math.cos(theta+q.r);
      // Foreshortening hides most of the underside. Show the cut inside the silhouette.
@@ -635,7 +599,7 @@ function makeSuite(t,images,host){
      g.quadraticCurveTo(L-lip*.61,depth,L-lip,depth);
      g.lineTo(lip,depth);g.quadraticCurveTo(lip*.61,depth,0,0);g.clip();
      // A single macro crop rather than a repeating tile. Bound stretching on thin cuts.
-     const srcW=cw*.91,srcH=clamp(srcW*depth*2.55/L,ch*.22,ch*(q.shard?.36:.88));
+     const srcW=cw*.91,srcH=clamp(srcW*depth*2.55/L,ch*.22,ch*.88);
      if(Math.cos(theta)<0){g.translate(L,0);g.scale(-1,1)}
      if(voice==="bottle"&&q.art.drained)g.globalAlpha=clamp(1-q.age*.42,.32,1);
      g.drawImage(cores,cx-srcW/2,cy-srcH/2,srcW,srcH,0,0,L,depth);
@@ -701,7 +665,7 @@ function makeSuite(t,images,host){
    }
    puddle();
    const order=q=>q.gen||q.falling?physics.ground(q):q.art.top+q.art.h;
-   const active=pieces.filter(q=>!(q.wait>0&&id==="museum"));
+   const active=pieces.slice();
 
    active.sort((a,b)=>order(a)-order(b));
    if(id==="tv"||id==="museum"){
