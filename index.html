@@ -70,6 +70,7 @@
     <div id="msg" role="status"></div>
     <dialog id="feelDialog" aria-labelledby="feelHeading">
       <h2 id="feelHeading">手応えの設定</h2>
+      <label style="display:flex;align-items:center;justify-content:space-between;padding:8px">効果音<select id="audioSet" style="font:inherit;background:#241d19;color:#ffe4b2;border:1px solid #a88a57;border-radius:6px;padding:9px"><option value="new">新しい音</option><option value="old">前の音</option></select></label>
       <button id="vibration" role="switch" hidden>振動</button>
       <button id="motion" role="switch">画面の揺れ</button>
       <select id="lightChoice" aria-label="刀の光の色" hidden><option value="#b2faff">氷青</option><option value="#ff6940">朱</option><option value="#ffca36">金</option><option value="#98ffab">若葉</option></select>
@@ -188,7 +189,7 @@
     <script src="./core.js"></script>
     <script src="./art.js"></script>
     <script src="./sprites.js"></script>
-    <script src="music.js"></script><script src="flair.js"></script><script src="./sound.js"></script>
+    <script src="mix.js"></script><script src="music.js"></script><script src="flair.js"></script><script src="./sound.js"></script>
     <script src="./feedback.js"></script>
     <script src="./gallery.js"></script>
     <script src="./matter.js"></script>

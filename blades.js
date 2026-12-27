@@ -14,6 +14,7 @@ const blades = (() => {
     nz("lowpass", 420, 90, 1, 0.09, 0.9, 0.055, false, 0.001, true);
   }
   function ready() {
+    if(recording("kamae"))return;
     nz("bandpass", 2300, 1900, 2, 0.03, 0.55, 0, false, 0.001);
     nz("lowpass", 700, 160, 1, 0.05, 0.6, 0, false, 0.001, true);
     for (const [q, v, d] of [
@@ -35,10 +36,11 @@ const blades = (() => {
   }
   // Leave a gap after the last swipe. The guard seats before the 450ms release.
   function sheathe(){
-    beamOff();
-    if(!recording("saya",1,1.16))click();
+    beamOff();mix.setPhase("beat");
+    if(!recording("saya"))click();
   }
   function scatter(count,material){
+    mix.setPhase("");
     const n=Math.min(12,Math.max(4,count*2));
     for(let i=0;i<n;i++){
       const at=.028*i+.00091*i*i;
@@ -108,9 +110,9 @@ const blades = (() => {
       q = ac.createGain();
     s.buffer = L[i];
     s.playbackRate.value = rnd(0.94, 1.07);
-    q.gain.value = k === "beam" ? 1.2 : 0.94;
+    q.gain.value = (k === "beam" ? 1.2 : 0.94)*(mix.phase==="cut"?.5:1);
     s.connect(q).connect(master);
-    s.start();
+    mix.track(s,1,"beam",true);s.start();
     prev = q;
   }
   function start() {
@@ -163,7 +165,7 @@ const blades = (() => {
       },
       end() {
         const n = ac.currentTime;
-        gate.gain.setTargetAtTime(0, n, 0.052);
+        gate.gain.setTargetAtTime(0, n, mix.phase==="cut"?.009:.052);
         os.forEach((o) => {
           o.frequency.setTargetAtTime(f * 0.55, n, 0.06);
           o.stop(n + 0.4);

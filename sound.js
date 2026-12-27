@@ -11,7 +11,7 @@ function audio() {
     return;
   }
   try {
-    ac = new (window.AudioContext || window.webkitAudioContext)();
+    ac = new (window.AudioContext || window.webkitAudioContext)({latencyHint:.005});
     const context = ac;
     lastCutAccent = lastArrival = lastHit = -1;
     edgeWhen = -1;
@@ -21,15 +21,13 @@ function audio() {
         ac.resume().catch(() => {});
     };
     if (ac.state !== "running") ac.resume().catch(() => {});
-    loadRecordings();
-    blades.loadSnd();
-    const c = ac.createDynamicsCompressor();
-    c.threshold.value = -14;
+
+    const c = ac.createGain(); // zero-lookahead, followed by the shared soft ceiling
     flair.ceil(ac,c);
     master = ac.createGain();
     master.gain.value = mute ? 0 : 0.9;
     master.connect(c);
-    arcadeMusic.attach(ac,master);
+    arcadeMusic.attach(ac,master);mix.attach(ac,master);
     noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -43,7 +41,7 @@ function audio() {
     verb.buffer = ir;
     const v = ac.createGain();
     v.gain.value = 0.5;
-    verb.connect(v).connect(master);
+    verb.connect(v).connect(master);mix.reverb(v);
     const w = ac.createWaveShaper(),
       cv2 = new Float32Array(1025);
     for (let i = 0; i < 1025; i++) cv2[i] = Math.tanh((i / 512 - 1) * 5);
@@ -57,6 +55,7 @@ function audio() {
   }
 }
 function osc(type, f0, f1, d, v, at = 0, wet = false) {
+    if(!mix.old&&(mix.phase==="beat"||mix.phase==="wait"))return;v*=mix.synth;
   if (!ac) return;
   const n = ac.currentTime + at,
     o = ac.createOscillator(),
@@ -70,7 +69,7 @@ function osc(type, f0, f1, d, v, at = 0, wet = false) {
   o.connect(q);
   q.connect(master);
   if (wet) q.connect(verb);
-  o.start(n);
+  mix.track(o,v);o.start(n);
   o.stop(n + d + 0.02);
 }
 function nz(
@@ -85,6 +84,7 @@ function nz(
   a = 0.004,
   hard = false,
 ) {
+    if(!mix.old&&(mix.phase==="beat"||mix.phase==="wait"))return;v*=mix.synth;
   if (!ac) return;
   const n = ac.currentTime + at,
     s = ac.createBufferSource(),
@@ -102,7 +102,7 @@ function nz(
   s.connect(f).connect(q);
   q.connect(hard ? drive : master);
   if (wet) q.connect(verb);
-  s.start(n, Math.random());
+  mix.track(s,v);s.start(n, Math.random());
   s.stop(n + d + 0.02);
 }
 /* 音程のある音は使わない。ノイズの粒と、こすれと、重い胴鳴りで作る */
@@ -135,6 +135,7 @@ function targetImpact(o){
   const pitch=rate*rnd(.97,1.03);
   const burst=(freq,end,d,gain,delay=0,q=1.3)=>nz("bandpass",freq*pitch,end*pitch,q,d,gain,delay,false,.001);
   const thump=(f,level)=>osc("sine",f*pitch,57,.14,level,.007);
+  if(!mix.old)return materialCut(mat,Math.max(o.w,o.h));
   slash(6);
   switch(mat){
     case "glass":case "ceramic":
@@ -169,7 +170,33 @@ function targetImpact(o){
       thump(143,.33);
   }
 }
+let lastTexture=-1;
+function materialCut(mat,size=145,chain=0){
+  const large=size>=260, rate=(large?.9:size<105?1.1:1)*(1+Math.min(chain||0,90)*.0016);
+  if(!recording(large?"heavy":"edge",rate,large?1:.67))nz("highpass",4200,750,.74,.09,.39);
+  if(ac.currentTime-lastTexture<.035)return;
+  lastTexture=ac.currentTime;
+  const at=.016,v=large?1.1:.84,d=(large?.22:size<105?.084:.14);
+  const grit=(f,h,q=1,g=1,dt=0)=>nz("bandpass",f*rate,h*rate,q,d,g*v,at+dt,false,.001);
+  switch(mat){
+    case "ceramic":case "glass":case "porcelain":
+      recording("crack",rate,.8,at);recording("shatter",rate*(mat==="glass"?1:.76),1,.044);
+      if(mat!=="glass")grit(570,193,2,.86);break;
+    case "paper":case "book":grit(8200,1900,.7,.85);grit(4700,2500,1.2,.52,.026);break;
+    case "cloth":case "soft":case "fabric":grit(1900,230,.54,.86);grit(760,136,.8,.67,.039);break;
+    case "wood":case "hollow":grit(1080,170,1.8);osc("triangle",335*rate,107,d,.39,at);break;
+    case "metal":case "steel":case "clock":case "camera":
+      grit(3700,790,1.35);for(const f of [1320,2497])osc("sine",f*rate,f*rate*.95,d*1.8,.13,at);break;
+    case "stone":case "rock":case "hard":grit(720,96,.75,1.1);grit(2220,360,1,.52,.046);break;
+    case "wet":case "scale":case "crisp":
+      grit(1550,245,.68);grit(4950,760,.9,.7,.021);
+      for(let i=0;i<3;i++)osc("sine",rnd(210,400),rnd(530,900),.047,.15,at+i*.018);break;
+    default:grit(1220,192,.8);grit(3700,720,.8,.7,.026);grit(810,389,2,.52,.065)
+  }
+  if(large)osc("sine",233,115,.17,.32,.005)
+}
 function slash(chain, material) {
+  if(!mix.old&&gear.id!=="beam")return materialCut(material,140,chain);
   if(mode==="normal" && gear.id!=="beam"){
     const brittle=["glass","ceramic"].includes(material);
     const soft=["soft","wet","rubber"].includes(material);
@@ -246,7 +273,7 @@ function rubble(d, v) {
   nz("lowpass", 300, 130, 0.8, d, 0.5 * v, 0, false, d * 0.4, true);
 }
 function boomSnd(p) {
-  if (recording("boom")) return;
+  if (recording("boom")) {osc("sine",225,112,.23,.39);return}
   /* ガーン */ nz(
     "lowpass",
     260,
@@ -278,7 +305,7 @@ function boomSnd(p) {
     );
 }
 function hit(m) {
-  if (recording("hit")) return;
+  if (recording("hit",1.12-Math.min(.34,m*.28),Math.min(1,.26+m))) return;
   if (!ac) return;
   const n = ac.currentTime;
   if (n - lastHit < 0.03) return;
@@ -300,48 +327,7 @@ function hit(m) {
 
 
 // 粒の中心周波数、低域、長さ、フィルターの鋭さ
-const samples = new Map();
-async function loadRecordings() {
-  try {
-    const manifest = await (await fetch("./public/audio/index.json")).json();
-    await Promise.all(Object.entries(manifest).map(async ([key,files])=>{
-      const bank = { clips: [], last: -1 };
-      samples.set(key, bank);
-      const decoded = [];
-      await Promise.all(
-        files.slice(0, 5).map(async (name, index) => {
-          if (!/^[a-zA-Z0-9_-]+[.](wav|mp3|m4a)$/i.test(name)) return;
-          try {
-            const res = await fetch("./public/audio/" + name);
-            if (res.ok)
-              decoded[index] = await ac.decodeAudioData(
-                await res.arrayBuffer(),
-              );
-          } catch {}
-        }),
-      );
-      bank.clips = decoded.filter(Boolean);
-    }));
-  } catch {}
-}
-function recording(key,rate=1,level=1) {
-  if(key==="glass"||key==="shatter")level*=GLASS_GAIN;
-  const bank = samples.get(key);
-  if (!ac || !bank?.clips.length) return false;
-  const n = bank.clips.length;
-  const i =
-    bank.last < 0
-      ? Math.floor(Math.random() * n)
-      : (bank.last + 1 + Math.floor(Math.random() * (n - 1))) % n;
-  const src = ac.createBufferSource();
-  src.buffer = bank.clips[i];
-  bank.last = i;
-  src.playbackRate.value=rate;
-  const gain=ac.createGain();gain.gain.value=level;src.connect(gain);gain.connect(master);
-  src.start();
-  return true;
-}
-// iOS ではタッチ終了時にだけ再開が許可される場合がある。
+function recording(key,rate=1,level=1,delay=0){return mix.play(key,rate,level,delay)}
 function wakeAudio() {
   if (!document.hidden && ac && !mute && ac.state !== "running") audio();
 }

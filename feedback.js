@@ -80,7 +80,7 @@ const feedback = (() => {
       tone.connect(gain).connect(master);
       tones.add(tone);
       tone.onended = () => { tones.delete(tone); gain.disconnect(); };
-      tone.start(t);
+      mix.track(tone,1);tone.start(t);
       tone.stop(t + .16);
     }
   }
@@ -92,6 +92,8 @@ const feedback = (() => {
     quiet = false;
   }
   function emit(kind, weapon, x = 0, y = 0, progress = 0) {
+    if(kind==="touch"){mix.setPhase("cut");if(weapon==="beam")mix.start("kamae")}
+    if(kind==="release"||kind==="reset")mix.setPhase("");
     if (kind === "reset") { interrupted = false; return stop(); }
     if (!active || document.hidden) return;
     if (kind === "touch" || kind === "cut") interrupted = false;

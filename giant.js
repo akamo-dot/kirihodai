@@ -103,7 +103,7 @@ function giantCut(a, b) {
   R.cuts.push({ x, y, dx, dy, lo, hi, t: 0 });
   brand.hit(R.o.t, stroke);
   tally(Math.max(1,c));
-  sound(R.o);
+  if(mix.old)sound(R.o);else materialCut(R.o.photo?.sound,380);
 
   feedback.emit("cut", gear.id, dx, dy);
   for (let i = 0; i < 8; i++) {

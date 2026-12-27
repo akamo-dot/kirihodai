@@ -1,5 +1,5 @@
 const prefix = "kirihodai-assets-",
-  version = prefix + "84";
+  version = prefix + "85";
 const files =
   "./ music.js combo.js swipe-guard.js forge.js glass.js flair.js opening.js polish.css night.webp street-home.webp city/r019_mid.webp actions.js weak.js carve-physics.js carving.js public/art/room_paper.webp public/art/room_grain.webp public/art/room_in3.webp room-sections.js public/art/room_in0.webp public/art/room_in1.webp public/art/room_in2.webp rooms.json musou.css musou.js public/art/room_kitchen.webp public/art/room_fridge.webp public/art/room_oven.webp public/art/room_cooker.webp public/art/room_cupboard.webp public/art/room_sink.webp public/art/room_table.webp public/art/room_bag.webp public/art/room_cabbage.webp public/art/room_egg.webp public/art/room_milk.webp public/art/room_pudding.webp public/art/room_plate.webp public/art/room_tomato.webp public/art/room_rice.webp public/art/room_kettle.webp path.css path.js training.js board.js levels.json public/art/kyuri.webp public/art/root.webp public/art/kyuri-face.webp public/art/root-face.webp public/art/board.webp feedback.js index.html brand.js brand.css gear.js gear.css impact.js public/art/plume.webp core.js suite.js dojo.css matter.js cylinder.js practice.js modes.css trials.js rank.js art.js game.js giant.js input.js render.js sprites.js sound.js app.js base.css ui.css brush.ttf feel.json app.webmanifest gallery.js objects.json 180.png 192.png 512.png mask.png launch.png".split(
     " ",
@@ -164,14 +164,9 @@ files.push(
     "public/art/maki_face_burnt.webp",
     "public/art/maki_long_burnt.webp",
     "public/art/office.webp",
-    "public/audio/beam/1.wav",
-    "public/audio/beam/2.wav",
-    "public/audio/beam/3.wav",
-    "public/audio/beam/4.wav",
-    "public/audio/beam/5.wav",
   ],
   ...gallery,
-  "public/audio/index.json",
+  "public/audio/index.json","mix.js",
 );
 self.addEventListener("install", (e) =>
   e.waitUntil(
@@ -187,7 +182,7 @@ self.addEventListener("install", (e) =>
         }))
       }
       const audio = await (await c.match("public/audio/index.json")).json();
-      for (const f of Object.values(audio).flat())
+      for (const f of [...audio.edge,...audio.saya])
         if (/^[a-zA-Z0-9_-]+[.](wav|mp3|m4a)$/i.test(f))
           await c.add("public/audio/" + f).catch(() => {});
       await self.skipWaiting();
@@ -215,7 +210,7 @@ self.addEventListener("fetch", (e) => {
           async (c) =>
             (await c.match(e.request, { ignoreSearch: true })) ||
             fetch(e.request).then(response=>{
-              if(response.ok && /\/public\/audio\/arc-[a-z]+\.mp3$/.test(e.request.url))c.put(e.request,response.clone()).catch(()=>{});
+              if(response.ok && /\/public\/audio\/(?:arc-[a-z]+\.mp3|[\w/-]+\.wav)$/.test(e.request.url))c.put(e.request,response.clone()).catch(()=>{});
               return response
             }),
         ),

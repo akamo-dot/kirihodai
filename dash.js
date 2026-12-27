@@ -48,7 +48,7 @@
     node.playbackRate.value = rate;
     g.gain.value = volume;
     node.connect(g).connect(master);
-    node.start(ac.currentTime + delay);
+    mix.track(node,volume);node.start(ac.currentTime + delay);
     return true;
   }
   function audio() {
@@ -57,12 +57,11 @@
       return;
     }
     try {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
+      ac = new (window.AudioContext || window.webkitAudioContext)({latencyHint:.005});
       const context=ac;
       context.onstatechange=()=>{if(context===ac && context.state==="interrupted" && !document.hidden && phase==="run")audio()};
       if(context.state!=="running")context.resume().catch(()=>{});
-      const c = ac.createDynamicsCompressor();
-      c.threshold.value = -14;
+      const c = ac.createGain(); // zero-lookahead, followed by the shared soft ceiling
       tone = ac.createBiquadFilter();
       tone.type = "lowpass";
       tone.frequency.value = 21000;
@@ -71,7 +70,7 @@
       master = ac.createGain();
       master.gain.value = mute ? 0 : 0.9;
       master.connect(c);
-      arcadeMusic.attach(ac,master);
+      arcadeMusic.attach(ac,master);mix.attach(ac,master);mix.enter("dash");
 
       tracks.forEach(async (track, i) => {
         try {
@@ -94,7 +93,7 @@
       verb.buffer = ir;
       const v = ac.createGain();
       v.gain.value = 0.5;
-      verb.connect(v).connect(master);
+      verb.connect(v).connect(master);mix.reverb(v);
       const w = ac.createWaveShaper(),
         cv2 = new Float32Array(1025);
       for (let i = 0; i < 1025; i++) cv2[i] = Math.tanh((i / 512 - 1) * 5);
@@ -108,6 +107,7 @@
     }
   }
   function osc(type, f0, f1, d, v, at = 0, wet = false) {
+    if(!mix.old&&(mix.phase==="beat"||mix.phase==="wait"))return;v*=mix.synth;
     if (!ac) return;
     const n = ac.currentTime + at,
       o = ac.createOscillator(),
@@ -121,7 +121,7 @@
     o.connect(q);
     q.connect(master);
     if (wet) q.connect(verb);
-    o.start(n);
+    mix.track(o,v);o.start(n);
     o.stop(n + d + 0.02);
   }
   function nz(
@@ -136,6 +136,7 @@
     a = 0.004,
     hard = false,
   ) {
+    if(!mix.old&&(mix.phase==="beat"||mix.phase==="wait"))return;v*=mix.synth;
     if (!ac) return;
     const n = ac.currentTime + at,
       s = ac.createBufferSource(),
@@ -153,11 +154,12 @@
     s.connect(f).connect(q);
     q.connect(hard ? drive : master);
     if (wet) q.connect(verb);
-    s.start(n, Math.random());
+    mix.track(s,v);s.start(n, Math.random());
     s.stop(n + d + 0.02);
   }
   /* 音程のある音は使わない。ノイズの粒と、こすれと、重い胴鳴りで作る */
   function drawSnd() {
+    if(mix.play("draw"))return;
     nz("bandpass", 1800, 5200, 1.1, 0.2, 0.3, 0, false, 0.05);
     nz("highpass", 4200, 7600, 0.8, 0.13, 0.14, 0.05, false, 0.03);
   }
@@ -212,6 +214,7 @@
     nz("lowpass", 300, 130, 0.8, d, 0.5 * v, 0, false, d * 0.4, true);
   }
   function boomSnd(p) {
+    if(mix.play("boom")){osc("sine",220,117,.19,.4);return}
     /* ガーン */
     nz("highpass", 2600, 900, 0.6, 0.09, 0.8 * p, 0, false, 0.001, true);
     nz("lowpass", 4200, 70, 0.7, 1.1, 1.5 * p, 0, true, 0.002, true);
@@ -291,7 +294,8 @@
       m = DEF[id]?.mat,
       j = rnd(0.965, 1.035);
 
-    if(DEF[id]?.out==="glass"||id==="car"||id==="micro")impactLayer(4,j,q.cut ? .19 : .44)||thickGlass(osc,nz,q.cut ? .32 : .79);
+    if(!mix.old){mix.play("edge",side?1.08:1,.46);if(DEF[id]?.out==="glass"||id==="car"||id==="micro"){mix.play("crack",1,.65);mix.play("shatter",1,.66,.033)}}
+    if(mix.old&&(DEF[id]?.out==="glass"||id==="car"||id==="micro"))impactLayer(4,j,q.cut ? .19 : .44)||thickGlass(osc,nz,q.cut ? .32 : .79);
     const v = side
       ? 0.61
       : m === "ceramic"
@@ -1363,12 +1367,12 @@
       $("dashName").hidden =
       $("dashShare").hidden =
         true;
-    newRun();
+    newRun();lastWarning=-1;
     $("revive").hidden=true;
     $("bar").value = 0;
 
     strokeN = 0;
-    unlockSound();
+    unlockSound();mix.enter("dash");mix.start("kamae");
     phase = "run";
     arcadeMusic.play("dash");
     mode = 1;
@@ -1422,7 +1426,7 @@
         )
         .join("") +
       (course.lid ? '<img alt="防御1回" src="./city/guard.svg">' : "");
-    $("hud").classList.toggle("danger", hp === 1);
+    $("hud").classList.toggle("danger", hp === 1);arcadeMusic.danger(hp===1);
     if (tone)
       tone.frequency.setTargetAtTime(
         hp === 1 ? 8700 : 21000,
@@ -1664,7 +1668,7 @@
   function panel(state, title, tag, sub, button) {
     clearInput();
     phase = state;
-    if(state==="pause")arcadeMusic.pause();
+    if(state==="pause"){mix.flush();arcadeMusic.pause()}
     $("menu").hidden = false;
     $("hud").hidden = true;
     $("ttl").textContent = title;
@@ -1691,7 +1695,7 @@
     const m = Math.floor(dist);
     try {
       const key = "zubaban-dash-city-best";
-      best = Math.max(m, Number(localStorage.getItem(key)) || 0);
+      const prev=Number(localStorage.getItem(key))||0;best=Math.max(m,prev);mix.end(m>prev);
       localStorage.setItem(key, best);
     } catch {}
     panel(
@@ -1731,7 +1735,7 @@
     }catch{cancel()}
   };
   function resume() {
-    audio();
+    audio();mix.enter("dash");
     phase = "run";
     arcadeMusic.play("dash");
     $("menu").hidden = true;
@@ -1835,7 +1839,7 @@
       say("盾で防いだ！");
       chin();
     } else {
-      hp--;
+      hp--;mix.play("hit");
       combo = 0;
       hitT = 0;
       shake = calm ? 0 : 8;
@@ -1863,8 +1867,13 @@
     items.push(round);
     nz("bandpass", can ? 1030 : 590, 132, 0.9, 0.23, 0.56);
   }
+  let lastWarning=-1;
   function tickObject(q, dt) {
     const d = DEF[q.n];
+    if(!mix.old&&!q.side&&!q.cut&&!q.cued&&q.z>1.3&&q.z<5&&!q.life&&!q.boss){
+      q.cued=true;
+      if(t-lastWarning>.48){lastWarning=t;nz("bandpass",1600,920,4,.085,.47,0,false,.001)}
+    }
     if(q.boss){
       q.age0+=dt;
       const delta=q.attack-q.age0, open=q.open>q.age0;
@@ -2274,7 +2283,7 @@
     } catch {}
     move(e);
   });
-  cv.addEventListener("pointermove", (e) => {
+  bladeListener(cv,"pointermove", (e) => {
     if (!inp.on || e.pointerId !== inp.id || over) return;
     const l = e.getCoalescedEvents?.() || [];
     for (const q of l.length ? l : [e]) move(q);

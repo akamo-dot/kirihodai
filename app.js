@@ -73,7 +73,7 @@ async function launch(k,target="") {
   if (starting) return;
   audio();
   blades.loadSnd();
-  drawSnd();
+  mix.enter(k);if(k!=="setsuna")mix.start("draw");
   if(k==="sen")preparePlate();
   if(k==="spot"){
     registerTrials();

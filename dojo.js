@@ -31,6 +31,7 @@ window.matGame = (() => {
     $("matSound").textContent = mute ? "音 なし" : "音 あり";
   }
   function close() {
+    mix.enter("practice");
     feedback.emit("reset");
     epoch++;
     controller?.abort();
@@ -98,11 +99,12 @@ window.matGame = (() => {
         },
         ken,
       };
+      mix.enter("practice",t.id);mix.start("kamae");
       const base=factories[t.type](t,images,host);
       scene=t.type==="board"||t.type==="suite"?base:trainScene(base,host,t.id);
       pathA.update();
       scene.render();
-      arrivalSound(1.2);
+      if(mix.old)arrivalSound(1.2);
       storage.set("target", t.id);
     } catch (e) {
       if (id === epoch) {
@@ -231,6 +233,7 @@ window.matGame = (() => {
     frame(dt) {
       if (scene && !this.stop) {
         scene.step(dt);
+        if(!scene.locked&&mix.phase)mix.setPhase("");
         scene.render();
       }
     },

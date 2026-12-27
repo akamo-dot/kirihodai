@@ -60,6 +60,7 @@ function offerPlayers() {
   row.scrollLeft = 0;
 }
 function ending(v) {
+  const prev=ranks[mode]?.[0]?.v;mix.end(v>0&&(["normal","hard"].includes(mode)?isNew.n:mode==="sen"?X.newBest:!prev||(mode==="setsuna"?v<prev:v>prev)));
   $("progress").hidden=true;
   say("","");brand.show();
   resultValue = v;

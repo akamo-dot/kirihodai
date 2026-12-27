@@ -11,7 +11,7 @@ function reduced(){return matchMedia("(prefers-reduced-motion: reduce)").matches
     const limiter = a.createWaveShaper(),
       samples = new Float32Array(2049);
     for (let i = 0; i < samples.length; i++)
-      samples[i] = 0.94 * Math.tanh((i - 1024) / 960);
+      samples[i] = 0.95 * Math.tanh((i - 1024) / 1050);
     limiter.curve = samples;
     out.connect(limiter);
     limiter.connect(a.destination);

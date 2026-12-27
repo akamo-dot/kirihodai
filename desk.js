@@ -2,12 +2,13 @@
 function makeDesk(target, images, host) {
   const cv = $("mat"),
     pick = any,
-    bind = (type, fn) => cv.addEventListener(type, fn, { signal: host.signal });
+    bind = (type, fn) => bladeListener(cv,type, fn, { signal: host.signal });
   let sword = host.effect,
     spd = 0,
     rect;
   const { ready, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd(q) {
+    if(!mix.old&&sword!=="beam")return materialCut(q.o.mat,145);
     if(q.o.mat==="glass")thickGlass(osc,nz,.84);
     if(target.id==="pillow" || target.id==="pudding")return;
     if (sword === "beam") blades.hit(sword);
@@ -717,7 +718,7 @@ function makeDesk(target, images, host) {
     kengo = host.ken,
     dim = 0;
   const LIM = 3,
-    BEAT = 0.45;
+    BEAT = mix.beat;
   function kBegin() {
     K = { ph: "cut", t: 0, cuts: [], glow: 0, over: false };
     sword === "beam" ? beamOn() : ready();

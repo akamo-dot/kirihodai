@@ -371,6 +371,7 @@ const gear = (() => {
 // 短い音を刃物別に合成。連続入力では同時に重なる余韻を抑える。
 let edgeWhen = -1;
 function edgeSound(id) {
+  if(!mute&&!mix.old&&id!=="beam"&&recording("edge",id==="kitchen"?1.08:1,.73))return;
   if (!ac || mute) return;
   if (id === "beam") {
     blades.hit(id);

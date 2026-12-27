@@ -146,10 +146,10 @@ cv.addEventListener("pointerdown", (e) => {
     gear.id !== "knife" &&
     gear.id !== "beam"
   )
-    drawSnd();
+    if(mix.old||!(state==="trial"||state==="setsuna"))drawSnd();
   move(e);
 });
-cv.addEventListener("pointermove", (e) => {
+bladeListener(cv,"pointermove", (e) => {
   if (!inp.on || e.pointerId !== inp.id) return;
   const l = e.getCoalescedEvents?.() || [];
   for (const q of l.length ? l : [e]) move(q);
@@ -198,7 +198,7 @@ function sheathe(h, n) {
       () => {
         spark = 1;
         blade = 0;
-        click();
+        if(mix.old||!recording("saya"))click();
 
       },
     ],

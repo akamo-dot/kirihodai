@@ -119,7 +119,7 @@ function start(m = "normal") {
   clean();
   $("playHome").hidden = false;
   mode = m;
-  arcadeMusic.play(m);
+  arcadeMusic.play(m);if(m!=="setsuna")mix.start("kamae");
   pathA.resetRun();
   first = false;
   if (m === "setsuna") {
@@ -226,6 +226,7 @@ function wave() {
   const interval = waveOf();
   sent++;
   if (mode === "hard" && sent > 2 && Math.random() < 0.5) {
+    if(!mix.old){nz("bandpass",1840,930,6,.086,.3);nz("bandpass",1300,620,5,.074,.26,.102)}
     for (let i = 0; i < (lv > 2 && Math.random() < 0.35 ? 2 : 1); i++) {
       const q = toss(
         "bomb",
@@ -357,6 +358,12 @@ const inside = (q, x, y) => {
   return opaque(q.o, u, v) && inP(q.p, u, v);
 };
 function sound(o) {
+  if(!mix.old&&gear.id!=="beam"){
+    const size=Math.max(o.w,o.h);
+    const mat=({bulb:"glass",beads:"glass",pillow:"cloth",wool:"cloth",cassette:"paper",tape:"metal",fizz:"metal",planter:"ceramic",plate:"ceramic",neko:"ceramic",cards:"paper",tissue:"paper",rock:"stone",ketchup:"wet",apple:"wet",can:"metal",log:"wood"})[o.t]||o.photo?.sound;
+    if(o.t==="balloon"&&recording("pop"))return;
+    return materialCut(mat,size,combo)
+  }
   const n = performance.now();
   if (n - lastCut < 34) return;
   lastCut = n;
@@ -562,7 +569,8 @@ function crack(x, y0) {
     y = n < 3 && y0 ? y0 : GY * [0.84, 0.52, 0.42][n - 1],
     R0 = [H * 0.42, H * 0.8, H * 1.2][n - 1];
   impact.fracture(x, y, n, R0);
-  if(mode==="normal"&&recording("shatter",.79,.89))nz("lowpass",950,100,1,.25,.86*GLASS_GAIN,0,false,.003,true);
+  if(!mix.old){recording("crack",.95);recording("shatter",.85,.86,.035)}
+  else if(mode==="normal"&&recording("shatter",.79,.89))nz("lowpass",950,100,1,.25,.86*GLASS_GAIN,0,false,.003,true);
   else {recording("glass",.77,.64);thickGlass(osc,nz,1)}
 }
 function drawCracks() {if(flair.reduce)return;
@@ -572,7 +580,7 @@ function miss(q) {
   if (q.o.hit) return;
   q.o.hit = true;
   life--;
-  thud(1.2);
+  if(!mix.old)osc("sine",208,78,.15,.55);else thud(1.2);
 
   crack(clamp(q.x, W * 0.2, W * 0.8));
   combo = 0;
@@ -843,7 +851,7 @@ function step(dt) {
       if (big && state === "play" && !first) miss(q);
       if (state === "over") break;
       pop(q, big ? 14 : 3);
-      if (!big) hit(0.12);
+      if (!big&&q.rad>25) hit(Math.min(.55,q.rad/160));
     }
   }
   for (const f of fx) {

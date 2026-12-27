@@ -21,13 +21,15 @@ function suiteFoley(q,land,speed=1){
  const noise=(a,b,d,g,t=0)=>nz("bandpass",a*rate,b*rate,.91,d,g*gain,t);
  const knock=(f,g,d=.13)=>osc("sine",f*rate,f*rate*.39,d,g*gain);
  const ring=(f,d=.25)=>[1,1.72,2.64].forEach((r,i)=>osc("sine",f*r*rate,f*r*rate*.97,d/(1+i*.3),gain*.13/(1+i),i*.009,true));
+ if(land&&m>5&&!mix.old)recording("hit",rate,.56);
  if(land)knock(172,.49,.09+.019*Math.min(6,weight));
  switch(v){
  case "panel":case "speaker":case "device":case "mic":
    if(!land&&recording(v==="panel"?"tv":"speaker",rate*(v==="device"?1.4:1),gain))break;
    noise(v==="panel"?1750:770,147,.18,.64);knock(124,.49);break;
  case "glass":case "bottle":case "porcelain":case "pot":
-   if(!recording("shatter",rate*(v==="glass"?1.13:v==="bottle"?.9:.72),gain*(land?.42:.9)))noise(4520,1630,.17,.29);
+   if(!land)recording("crack",rate);
+   if(!recording("shatter",rate*(v==="glass"?1.13:v==="bottle"?.9:.72),gain*(land?.42:.9),land?0:.033))noise(4520,1630,.17,.29);
    if(v!=="glass")knock(286,.32);break;
  case "cake":case "cloth":case "rug":case "rope":
    noise(v==="cake"?570:1390,106,.2,.64);knock(149,.29);
@@ -281,6 +283,7 @@ function makeSuite(t,images,host){
        w:q.art.w*(n===2?.85:.59),h:q.art.h*(n===2?.46:.26),
        c:base,age:0,life:rnd(.48,.74),tie:j===0})
    }
+   if(!mix.old&&recording("pop",clamp(184/q.art.w,.82,1.18)))return;
    const delay=Math.min(.16,Math.max(0,lastPop+.026-clock));
    lastPop=clock+delay;
    const pitch=clamp(184/q.art.w,.73,1.4)*rnd(.95,1.06);
@@ -311,7 +314,7 @@ function makeSuite(t,images,host){
    }
    burst=burst.filter(p=>p.age<p.life);
    if(blast>=0&&clock>=blast){
-     ignition=clock;blast=-1;recording("car",.83,.86);feedback.emit("explosion");
+     ignition=clock;blast=-1;if(!recording("boom"))recording("car",.83,.86);else osc("sine",232,118,.24,.41);feedback.emit("explosion");
      for(let j=0;j<32;j++)burst.push({x:rnd(421,584),y:rnd(820,906),vx:rnd(-690,690),vy:rnd(-845,-120),age:0,life:rnd(.15,.48),ember:true});
      burst.push({x:510,y:923,vx:22,vy:-136,age:0,life:.84,smoke:true})
    }
@@ -357,7 +360,7 @@ function makeSuite(t,images,host){
  let pieces,clock,phase,age,count,done,ken=host.ken,sword=host.effect,
    pid=null,last,trail,marks,stroke,seen,k,air,stamp,scored;
  const fx=practiceLight(g,2.55,arena);let fallTime=2,pending=0,realTime=0,velocity=0,lastMove=0;
- const bind=(type,fn)=>cv.addEventListener(type,fn,{signal:host.signal});
+ const bind=(type,fn)=>bladeListener(cv,type,fn,{signal:host.signal});
  function resize(){
    const w=arena.clientWidth,h=arena.clientHeight;if(!w||!h)return;
    const width=Math.min(w,(h-Math.min(105,h*.18))/1.5);
@@ -377,7 +380,7 @@ function makeSuite(t,images,host){
  const stars=()=>""+"★".repeat(t.stars)+"☆".repeat(5-t.stars);
  function finish(){
    if(phase==="end")return;
-   pid=null;blades.beamOff();phase="end";
+   pid=null;blades.beamOff();mix.flush();mix.setPhase("");phase="end";
    end.querySelector("small").textContent=t.name+"　"+(sky?popped+" 個":count+" 太刀");
    end.querySelector("h2").textContent="試し斬り";
    end.querySelector("p").textContent=!sky&&done.has(0)?stars():"";
@@ -657,7 +660,7 @@ function makeSuite(t,images,host){
      velocity*=Math.exp(-dt*6);blades.move(true,velocity)
    }
    trail=trail.filter(l=>realTime-l[2]<.135);
-   const frozen=ken&&(phase==="cut"||phase==="beat"&&age<.45);
+   const frozen=ken&&(phase==="cut"||phase==="beat"&&age<mix.beat);
    fx.step(dt,frozen);
    if(frozen){
      if(sword==="beam"&&phase==="cut"&&age>=3&&age-dt<3)blades.beamOff();
@@ -666,7 +669,7 @@ function makeSuite(t,images,host){
    if(phase==="beat")fallTime=0;
    fallTime+=dt;dt*=practiceFall(fallTime);clock+=dt;
    if(phase==="release"&&age>=.32)phase="idle";
-   if(phase==="beat"&&age>=.45){
+   if(phase==="beat"&&age>=mix.beat){
      const before=new Set(pieces);
      blades.scatter(new Set(marks.map(m=>m[2])).size,"desk");
      feedback.emit("release",sword);let prior;
@@ -678,8 +681,8 @@ function makeSuite(t,images,host){
 
 
 
-   if(id!=="garage"&&clock>=air&&!document.hidden&&!mute){
-     air=clock+1.5;nz("bandpass",t.air,t.air*.88,1.8,2.1,.054,0,false,.51)
+   if(mix.phase!=="beat"&&clock>=air&&!document.hidden&&!mute){
+     air=clock+1.5;nz("bandpass",t.air,t.air*.88,1.8,2.1,mix.gain(mix.db.air)*.65,0,false,.51)
    }
    paperStep(dt);burstStep(dt);
    if(sky)floatStep(dt);else{physics.advance(dt,pieces);pour(dt)}

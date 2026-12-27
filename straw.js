@@ -2,7 +2,7 @@
 function makeStraw(target, images, host) {
   const cv = $("mat"),
     screen2 = cv.getContext("2d"),
-    bind = (type, fn) => cv.addEventListener(type, fn, { signal: host.signal });
+    bind = (type, fn) => bladeListener(cv,type, fn, { signal: host.signal });
   let sword = host.effect,
     spd = 0,
     rect;
@@ -360,7 +360,7 @@ function makeStraw(target, images, host) {
     K = null,
     dim = 0;
   const LIM = 3,
-    BEAT = 0.45,
+    BEAT = mix.beat,
     MAXPART = 84;
   function kBegin() {
     if (scrapeAt > 0) scrapeAt = 0;

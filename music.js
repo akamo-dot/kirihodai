@@ -2,7 +2,7 @@
 // The music bus shares the game's context, limiter and mute control.
 const arcadeMusic=(()=>{
  const levels={home:.31,normal:.205,hard:.2,sen:.195,spot:.18,setsuna:.092,practice:.16,dash:.195};
- let ctx,out,bus,live,wanted="",pending="",visible=!document.hidden,paused=false;
+ let balance,low,duckBus,ctx,out,bus,live,wanted="",pending="",visible=!document.hidden,paused=false;
  const data=new Map(),buffers=new Map();
  function fetchTrack(key){
    if(!data.has(key))data.set(key,fetch("./public/audio/arc-"+key+".mp3").then(r=>{
@@ -38,19 +38,34 @@ const arcadeMusic=(()=>{
      const source=ctx.createBufferSource(),gain=ctx.createGain();
      source.buffer=buf;source.loop=true;gain.gain.value=0;
      source.connect(gain).connect(bus);source.start();
-     fade(gain,levels[key],.26);live={key,source,gain}
+     source.playbackRate.value=key==="hard"?.94:1;fade(gain,1,.2);live={key,source,gain}
    })
  }
  function attach(context,master){
    if(ctx===context)return;
    ctx=context;out=master;live=null;pending="";buffers.clear();
-   bus=ctx.createGain();bus.gain.value=visible&&!paused?1:0;bus.connect(out);sync()
+   bus=ctx.createGain();bus.gain.value=visible&&!paused?1:0;balance=ctx.createGain();duckBus=ctx.createGain();low=ctx.createBiquadFilter();low.type="lowpass";low.frequency.value=20000;
+   bus.connect(balance).connect(duckBus).connect(low).connect(out);balance.gain.value=mix.music;sync()
  }
+ function shape(){
+   if(!ctx)return;
+   if(!mix.music){balance.gain.cancelScheduledValues(ctx.currentTime);balance.gain.value=0}
+   else fade(balance,mix.music,.05)
+ }
+ function duck(){
+   if(!ctx)return;
+   const p=duckBus.gain,t=ctx.currentTime;
+   p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(.32,t+.008);p.setValueAtTime(.32,t+.27);p.linearRampToValueAtTime(1,t+.4)
+ }
+ function danger(on){if(low)low.frequency.setTargetAtTime(on?1700:20000,ctx.currentTime,.055)}
  function play(key){
+   if(mix.finished||key!==mix.mode||mix.stage||mix.phase)mix.enter(key);
+   if(live&&key!==live.key){live.source.stop();live=null}
+   danger(false);shape();
    if(!levels[key])return;
    wanted=key;paused=false;
    if(bus)fade(bus,visible?1:0,.12);
-   fetchTrack(key);sync()
+   if(ctx||key!=="home")fetchTrack(key);sync()
  }
  function pause(){
    paused=true;if(bus)fade(bus,0,.08)
@@ -67,19 +82,19 @@ const arcadeMusic=(()=>{
    if(!ctx)return;
    const context=ctx,when=performance.now();
    decode("slash").then(buf=>{
-     if(ctx!==context||!visible||performance.now()-when>160)return;
+     if(ctx!==context||wanted!=="home"||!visible||performance.now()-when>160)return;
      if(!buf){edgeSound("katana");return}
      const src=ctx.createBufferSource(),g=ctx.createGain();
-     src.buffer=buf;g.gain.value=.84;src.connect(g).connect(out);src.start()
+     src.buffer=buf;g.gain.value=mix.gain(mix.db.button);mix.track(src,.2,"button");src.connect(g).connect(out);src.start(0,0,.18)
    })
  }
  function home(){
    const menu=document.getElementById("menu");
-   fetchTrack("slash");play("home");
+   wanted="home";
    function unlock(){
      if(menu.hidden||document.hidden)return;
      audio();
-     if(ctx){decode("slash");sync()}
+     if(ctx){mix.title();decode("slash");sync()}
    }
    for(const event of ["pointerdown","touchend","keydown"])
      document.addEventListener(event,unlock,{capture:true,passive:true});
@@ -101,6 +116,6 @@ const arcadeMusic=(()=>{
    }
    for(const event of ["pointerdown","click"])document.addEventListener(event,effect,true)
  }
- return {attach,play,home,pause,prepare(key){if(levels[key])fetchTrack(key)},get current(){return live?.key}}
+ return {attach,shape,duck,danger,play,home,pause,prepare(key){if(levels[key])fetchTrack(key)},get current(){return live?.key}}
 })();
 

@@ -9,7 +9,7 @@ function makeBoard(target,images,host){
  let pieces=[],ken=host.ken,sword=host.effect,W,H,k,t=0,ctx,pointer=null,last,phase,age,count,marks,trail=[],idle=0;
  const fx=practiceLight(g);let realTime=0;
  let velocity=0,stamp=0;
- const bind=(type,fn)=>cv.addEventListener(type,fn,{signal:host.signal});
+ const bind=(type,fn)=>bladeListener(cv,type,fn,{signal:host.signal});
  // Sample the actual silhouette along the length. The two ends have different radii.
  const outline=[];
  if(root){
@@ -54,6 +54,7 @@ function makeBoard(target,images,host){
    ctx=cylinder({R,TOP:0,GY:L,H:500,S:s,dpr:d,images:art});reset()
  }
  function sound(){
+   if(!mix.old&&sword!=="beam"&&phase!=="release")return materialCut("wet",88);
    if(sword==="beam"){blades.hit("beam");blades.sizzle(.26,.28);return}
    if(sword==="claw")return edgeSound(sword);
    nz("bandpass",root?1580:4100,root?415:1290,1.25,.093,.81,0,false,.001);
@@ -183,12 +184,12 @@ function makeBoard(target,images,host){
    realTime+=dt;age+=dt;trail=trail.filter(a=>realTime-a.t<.105);
    if(sword==="beam"&&pointer!==null){velocity*=Math.exp(-dt*6);blades.move(!over,velocity)}
    if(ken&&phase==="cut"&&age>=3&&!over){over=true;if(sword==="beam")blades.beamOff()}
-   const frozen=ken&&(phase==="cut"||phase==="beat"&&age<.45);
+   const frozen=ken&&(phase==="cut"||phase==="beat"&&age<mix.beat);
    fx.step(dt,frozen);
    if(frozen)return;
    if(phase==="beat")fallTime=0;
    fallTime+=dt;t+=dt*practiceFall(fallTime);idle+=dt;
-   if(phase==="beat"&&age>=.45){phase="release";age=0;landed=count;blades.scatter(marks.length,"board");feedback.emit("release",sword)}
+   if(phase==="beat"&&age>=mix.beat){phase="release";age=0;landed=count;blades.scatter(marks.length,"board");feedback.emit("release",sword)}
    if(phase==="release"&&age>=0){
      if(marks.length){cut(...marks.shift());age=-Math.min(.084,.95/(marks.length+1))}
      else if(age>.42){$("read").textContent=count+" 太刀";phase="idle";if(count>landed)pathA.complete(target.id,count-landed,true)}

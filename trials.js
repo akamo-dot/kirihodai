@@ -65,6 +65,7 @@ function drawGuide(q) {
   g.restore();
 }
 function ready() {
+  mix.setPhase("wait");
   const [w, h] = KIND.maki,
     o = {
       photo: photos.get("maki"),
@@ -92,6 +93,7 @@ function ready() {
   say("構え", "「斬れ！」が出たら斬る", 1.1);
 }
 function foul() {
+  mix.end(false);
   Z.phase = "foul";
   Z.t = 0;
   nz("lowpass", 500, 80, 1, 0.3, 0.9, 0, false, 0.003, true);
@@ -162,18 +164,18 @@ function duelStep(dt) {
   q.t += dt;
   if (q.phase === "wait") {
     q.beat -= dt;
-    if (q.beat <= 0) {
+    if (mix.old&&q.beat <= 0) {
       q.beat = 0.92;
       osc("sine", 62, 40, 0.16, 0.5);
       osc("sine", 56, 38, 0.15, 0.35, 0.2);
     }
     if (q.t >= q.wait) {
-      q.phase = "go";
+      q.phase = "go";mix.setPhase("");
       q.t = 0;
       say("", "");
     }
   } else if (q.phase === "go" && q.t > 4) {
-    q.phase = "foul";
+    q.phase = "foul";mix.end(false);
     say("遅い！", "もう一度");
     brand.show();
     $("end").hidden = false;
@@ -488,10 +490,10 @@ function hitTrial(best) {
     ring = 0.001;
     rx = W / 2;
     ry = H * 0.5;
-    boomSnd(0.35);
+    if(mix.old)boomSnd(.35);else osc("sine",216,79,.18,.52);
   }
   spark = 1;
-  click();
+  if(mix.old)click();
 }
 /* 千切り：一度でも交わる、または重なる線は「二度切り」 */
 function senCut(a,b){if(gear.id==="claw")for(const [x,y] of clawLines(a,b,8))singleSenCut(x,y);else singleSenCut(a,b)}
@@ -528,9 +530,15 @@ function singleSenCut(a, b) {
   }
   brand.hit(q.o.t);
   q.lines.push(n);pathA.record("practice");
-  edgeSound(gear.id);
+  if(mix.old)edgeSound(gear.id);
+  else{
+    const even=mix.chop();
+    recording("edge",1.19,.31);
+    osc("triangle",even?491:397,162,.069,even?.48:.36,.002);
+    nz("bandpass",1150,410,2.4,.056,.94,.006,false,.001)
+  }
   kind = 0;
-  if (!recording("chop")) {
+  if (mix.old&&!recording("chop")) {
     nz(
       "bandpass",
       rnd(2600, 4200),
@@ -702,6 +710,7 @@ function trialPt(x, y) {
       kind = soft(q.o) ? 0 : 1;
       if (w <= 1) {
         targetImpact(q.o);
+        if(!mix.old)nz("bandpass",3900-2990*w,2370-1940*w,2+8*(1-w),.19,.76,.023);
         const c = { x: ax, y: ay, dx, dy };
         q.bits = chop(q.o, q.x, q.y, [c], false);
         for (const b of q.bits) {

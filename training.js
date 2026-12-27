@@ -69,7 +69,7 @@ function trainScene(base,host,id){
    $("read").textContent="包丁"
  };
  function hit(h){
-     s.mark=h;s.last=s.t;
+     s.mark=h;s.last=s.t;if(!mix.old)nz("bandpass",4440,3170,18,.105,1.1,0,false,.001);
      if(s.desk){
        nz("bandpass",5600,3500,19,.27,.91);s.scars.push(h);
        if(s.scars.length>18)s.scars.shift();$("read").textContent="はじかれた"
@@ -98,7 +98,7 @@ function trainScene(base,host,id){
    s.ph="idle";
  }
  for(const type of ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"]){
-   cv.addEventListener(type,e=>{
+   bladeListener(cv,type,e=>{
      if(!s)return;
      e.preventDefault();e.stopImmediatePropagation();
      if(type==="pointerdown"){
