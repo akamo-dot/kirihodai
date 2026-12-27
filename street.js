@@ -38,7 +38,7 @@ function streetScene(canvas) {
    depth=rel.z; if((atlas.z>=44. && atlas.z!=54.) || (atlas.z<0.&&abs(brightness-.065)<.001)|| (atlas.z<0.&&brightness>.09&&brightness!=.117))rel.x-=position.x*pull*(1.-smoothstep(6.,20.,depth));
    uv=atlas;
    light=brightness;
-   if(atlas.z>99.5){gl_Position=vec4(position.xy,.99999,1.);return;}
+   if(atlas.z>199.5){gl_Position=vec4(position.xy,.99999,1.);return;}
  gl_Position=vec4(rel.xy*frame.xy+frame.zw*rel.z,1.002*rel.z-.16,rel.z);
  }`,
     ),
@@ -64,7 +64,7 @@ function streetScene(canvas) {
    // Texture array layers are discrete even under perspective interpolation.
    float id=floor(uv.z+.5);
    vec4 tex;
-   if(id>99.5){
+   if(id>199.5){
      vec2 sky=vec2(.5+(uv.x-.5)*.86,min(1.,uv.y/.45));
      vec3 c=vec3(0.);
      if(times.x>0.)c+=texture(photos,vec3(sky,40.)).rgb*times.x;
@@ -163,6 +163,21 @@ function streetScene(canvas) {
        rgb*=1.-.49*smoothstep(1.8,3.2,x);
      }else if(pos.y>3.68)rgb=pos.y<3.74?vec3(1.):mix(rgb,vec3(.78),.82);
    }
+   if(curse.x < -2.5 && id==37.){
+     float x=abs(pos.x);
+     float strip=1.-smoothstep(.025,.073,abs(x-2.54));
+     float lamp=pow(max(0.,cos(pos.z*.785)),6.);
+     if(curse.x < -4.5){
+       vec3 neon=mix(vec3(.16,.68,1.),vec3(1.,.09,.46),smoothstep(-2.,2.,pos.x));
+       rgb=rgb*.22+neon*(strip*.83+lamp*.18+.17*smoothstep(1.1,3.1,x));
+       if(pos.y>3.65 && pos.y<3.74)rgb=neon;
+     }else if(curse.x < -3.5){
+       vec3 opal=.5+.5*cos(pos.x*1.86+sin(pos.z*.37)*.71+vec3(0.,2.1,4.2));
+       rgb=mix(rgb,vec3(.66,.59,.79)+opal*.28,.64)+strip*.21;
+     }else{
+       rgb=mix(rgb,vec3(.94,.85,.66),.28)+lamp*.105;
+     }
+   }
    float mist=.85*smoothstep(9.,67.,depth)+.15*smoothstep(0.,42.,depth);
    color=vec4(mix(rgb*grade*light,fog,clamp(mist,0.,1.)),1.);
  }`,
@@ -185,7 +200,7 @@ function streetScene(canvas) {
     T = gl.TEXTURE_2D_ARRAY;
   gl.bindTexture(T, tex);
   const size = 512;
-  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 95);
+  gl.texStorage3D(T, 10, gl.RGBA8, size, size, 110);
   gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -504,28 +519,29 @@ function streetScene(canvas) {
   }
   const extensions=[];
   function build() {
-    quad([-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0], 100);
+    quad([-1, 1, 0], [1, 1, 0], [1, -1, 0], [-1, -1, 0], 200);
     function bay(j,tail=0){
       const z = j * 8;
       if(z>=1000 && tail!==1){
+        const region=tail?tail-5:z>=4696?2:z>=4096?1:z>=3496?0:-1;
         const school=z>=1696&&tail!==2, office=z>=2296&&tail!==3,space=z>=2896&&tail!==4;
         // Side bays, recessed light strips, skirting, ceiling and floor all share camera depth.
         ground(-3.24,3.24,z,z+8,0,37,.96);
         ground(-3.24,3.24,z,z+8,3.75,37,1.16);
         for(const s of [-1,1]){
-          const tex=office?85+(space?3:0)+(j+(s>0?1:0))%3:69+(school?6:0)+((j*5+(s>0?3:0))%6);
+          const tex=region>=0?95+region*3+(j+(s>0?1:0))%3:office?85+(space?3:0)+(j+(s>0?1:0))%3:69+(school?6:0)+((j*5+(s>0?3:0))%6);
           wall(s*3.2,z,z+8,0,3.75,tex,s>0?.94:.87);
           wall(s*3.17,z,z+8,0,.12,32,.42);
           wall(s*3.15,z,z+8,3.56,.19,37,.72);
           front(s*3.16,z+.04,0,.14,3.74,37,.7);
           ground(s*.55,s*.86,z+1,z+5.7,3.71,37,1.7);
-          const id=(space?93:office?91:school?83:81)+(j+(s>0?1:0))%2;
-          const H=id===84?1.24:.95;
+          const id=(region>=0?104+region*2:space?93:office?91:school?83:81)+(j+(s>0?1:0))%2;
+          const H=id===108?1.84:id===84?1.24:id===104?.72:.95;
           if(id<83){
             wall(s*2.73,z,z+8,.01,.83,32,.66);
             ground(s*2.72,s*3.2,z,z+8,.84,37,1.1);
           }
-          prop(s*2.8,z+(s>0?1.8:5.8),id===83?1.85:id===94?1.3:id>=84?0:.86,H*pictures[id].width/pictures[id].height,H,id,1);
+          prop(s*2.8,z+(s>0?1.8:5.8),id===83?1.85:id===94?1.3:id===106||id===107||id===109?1.1:id>=84?0:.86,H*pictures[id].width/pictures[id].height,H,id,1);
         }
         return;
       }
@@ -576,10 +592,10 @@ function streetScene(canvas) {
         block(z, j, s);
       }
     }
-    for(let j=-3;j<390;j++){range(j*8);bay(j)}
-    range(3120);
+    for(let j=-3;j<640;j++){range(j*8);bay(j)}
+    range(5120);
     // The old street continues beyond the gate, but contains no live targets.
-    for(const [first,kind] of [[125,1],[212,2],[287,3],[362,4]]){
+    for(const [first,kind] of [[125,1],[212,2],[287,3],[362,4],[437,5],[512,6],[587,7]]){
       const save=props.length,from=data.length/7;
       for(let j=first;j<first+13;j++)bay(j,kind);
       extensions.push({at:first*8,cut:ranges[first+3][1],from,count:data.length/7-from});
@@ -631,7 +647,7 @@ function streetScene(canvas) {
     era = 0,
   ) {
     gl.uniform1f(pull, magnet);
-    gl.uniform2f(curse, haunted ? 1 : era===1 ? -1 : era>=3?-2:0, time);
+    gl.uniform2f(curse, haunted ? 1 : era===1 ? -1 : era>=5?2-era:era>=3?-2:0, time);
     const a = Math.max(0, Math.min(3, (D + 21) / 125)),
       i = Math.floor(a);
     let u = Math.min(1, ((a - i) * 125) / 42);
@@ -652,6 +668,8 @@ function streetScene(canvas) {
     if(era>=1){w[2]=0;w[0]=1}
     const tint = mix(grades, w),
       haze = mix(fogColors, w);
+    if(era===7)haze.splice(0,3,.12,.045,.19);
+    if(era===6)haze.splice(0,3,.91,.76,.97);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(...haze, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -689,6 +707,7 @@ function streetScene(canvas) {
       "r002_mid",
       "r006_mid",
       "drinks_side", ...Array.from({length:8},(_,i)=>"inn"+i), "paperLamp","cask", ...Array.from({length:12},(_,i)=>"hall"+i),"kettle","ricepot","speaker","schooldesk",...Array.from({length:6},(_,i)=>"hall"+(12+i)),"swivel","brief","meteor","solar",
+      ...Array.from({length:9},(_,i)=>"hall"+(18+i)),"basket","milkBox","sugarStar","cocoa","cabinet","prize",
     ];
     const c = document.createElement("canvas");
     c.width = c.height = size;

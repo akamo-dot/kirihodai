@@ -685,7 +685,7 @@
     });
   const image = async (name) => {
     const im = await retryAsset(
-      "./city/" + name + ".webp?run=2",
+      (name==="root-face"?"./public/art/":"./city/") + name + ".webp?run=2",
       async (url) => {
         const img = new Image();
         img.src = url;
@@ -695,7 +695,7 @@
     );
     if (phase === "load")
       $("go").textContent =
-        "準備中　" + Math.min(99,Math.floor((++loaded / 265) * 100)) + "%";
+        "準備中　" + Math.min(99,Math.floor((++loaded / 307) * 100)) + "%";
     return im;
   };
   async function art() {
@@ -730,6 +730,12 @@
       ["copier",1.84,"rollers","metal"],["laptop",1.06,"circuit","metal"],["binders",1.04,"pagesIn","paper"],
       ["swivel",1.63,"coil","metal"],["landline",.94,"circuit","metal"],["brief",1.04,"pagesIn","cloth"],["files",.74,"pagesIn","paper"],
       ["saucer",1.04,"engine","metal"],["solar",1.36,"circuit","metal"],["meteor",1.26,"geode","stone"],["spacehat",1.17,"engine","metal"],
+      ["scope",1.09,"engine","metal"],["comet",1.02,"geode","stone"],["capsule",1.44,"deckIn","metal"],
+      ["fruitCart",1.41,"fruitIn","metal"],["basket",.87,"fruitIn","soft"],["tagRock",1.58,"geode","stone"],
+      ["watermelon",.83,"redIn","soft"],["banana",.78,"bananaIn","soft"],["milkBox",1.15,"milkIn","paper"],
+      ["berryRing",1.22,"crumbIn","soft"],["sugarStar",1.08,"starIn","ceramic"],["floss",.84,"flossIn","cloth"],
+      ["cocoa",.92,"crumbIn","soft"],["grayDesk",1.16,"timber","wood"],["sugarShot",.48,"starIn","ceramic"],
+      ["grabber",1.62,"engine","metal"],["cabinet",1.84,"deckIn","metal"],["prize",.95,"prizeIn","soft"],["radish",1.39,"root-face","soft"],
       ["ronin",3.46,"coil","metal"],["kettle",.84,"microIn","metal"],["curry",1.4,"stew","metal"],
       ["ricepot",1.14,"cooked","metal"],["speaker",1.43,"coil","wood"],["schooldesk",1.39,"timber","wood"],
       ["stew",.47,"stew","soft"],["echo",.88,"wisp","paper"],
@@ -752,7 +758,7 @@
       tasks.push(async () => {
         const n = d.key,
           icon = n === "aid" ? "heart" : n === "lid" ? "guard" : null,
-          [tex, it, far] = d.night ? await Promise.all([n==="echo"?Promise.resolve(soundRing()):n==="stew"?splash():texture(n),texture(d.inside)]).then(([a,b])=>[a,b,a]) : icon
+          [tex, it, far] = d.night ? await Promise.all([n==="echo"?Promise.resolve(soundRing()):n==="stew"?splash():texture(n==="sugarShot"?"sugarStar":n),texture(d.inside)]).then(([a,b])=>[a,b,a]) : icon
             ? await (async () => {
                 const img = new Image();
                 img.src = "./city/" + icon + ".svg";
@@ -837,7 +843,7 @@
         key = "curb" + p.id + "_" + p.h;
       p.key = key;
       if (DEF[key]) continue;
-      const base = DEF[p.id>=91?["swivel","brief","meteor","solar"][p.id-91]:p.id>=81?["kettle","ricepot","speaker","schooldesk"][p.id-81]:p.id===67?"paperLamp":p.id===68?"cask":templates[index]],
+      const base = DEF[p.id>=104?["basket","milkBox","sugarStar","cocoa","cabinet","prize"][p.id-104]:p.id>=91?["swivel","brief","meteor","solar"][p.id-91]:p.id>=81?["kettle","ricepot","speaker","schooldesk"][p.id-81]:p.id===67?"paperLamp":p.id===68?"cask":templates[index]],
         w = p.w,
         h = p.h,
         c = document.createElement("canvas");
@@ -1309,7 +1315,7 @@
     passT = 0,
     near = 0,
     best1 = 0;
-  const ZONE = ["住宅街", "商店街", "工事中", "駅前", "妖怪街・宵の辻","妖怪街・傘小路","妖怪街・百鬼通り","妖怪街・鬼火横丁","台所","学校","オフィス","宇宙"];
+  const ZONE = ["住宅街", "商店街", "工事中", "駅前", "妖怪街・宵の辻","妖怪街・傘小路","妖怪街・百鬼通り","妖怪街・鬼火横丁","台所","学校","オフィス","宇宙","スーパー","虹の国","ゲームセンター"];
   function onCut(q) {
     num++;
     if (mode === 1 && !over) {
@@ -1427,13 +1433,13 @@
     $("num").textContent = Math.floor(dist) + " m";
     $("place").textContent = course.boss?"落ち武者":ZONE[zone];
   }
-  const zoneAt = (d) => d>=2900?11:d>=2300?10:d>=1700?9:d>=1000?8:Math.floor(d/125);
+  const zoneAt = (d) => d>=4700?14:d>=4100?13:d>=3500?12:d>=2900?11:d>=2300?10:d>=1700?9:d>=1000?8:Math.floor(d/125);
 
   // Course balance. Distances in metres, times in seconds. Each schedule
   // entry is [activation, encounter station, targets with x and depth offsets].
   const rules = {
-    gates:[1000,1700,2300,2900,3000], end: 3000, duel:1000, bossLife:9, bossCycle:3.28, counterWindow:1.45, hitsPerOpening:3, hitLine:.855,
-    speeds: [7, 7, 10, 12, 14, 14, 14, 14.5, 15, 15, 14,14.5,15,15,15.5,15.5,16,16,16.5,17,17,17,17,17.5,17.5,17.5,18,18,18,18].map(v=>v*.91),
+    gates:[1000,1700,2300,2900,3500,4100,4700,5000], end: 5000, duel:1000, bossLife:9, bossCycle:3.28, counterWindow:1.45, hitsPerOpening:3, hitLine:.855,
+    speeds: [7, 7, 10, 12, 14, 14, 14, 14.5, 15, 15, 14,14.5,15,15,15.5,15.5,16,16,16.5,17,17,17,17,17.5,17.5,17.5,18,18,18,18,18,18,18,18,18,18.2,18.4,18.6,18.8,19,19,19.2,19.3,19.4,19.5,19.6,19.7,19.8,19.9,20].map(v=>v*.91),
     ramp: 24,
 
     airArc: 0.42,
@@ -1453,7 +1459,9 @@
     poleTime: 0.86,
     loot: [
       [249,"lid",-1.12],[441,"aid",1.18],[716,"lid",1.12],[946,"aid",-1.12],
-      [1257,"lid",-1.14],[1512,"aid",1.17],[1788,"lid",1.1],[1912,"aid",-1.17],[2178,"lid",1.14],[2498,"aid",-1.16],[2785,"lid",1.15]
+      [1257,"lid",-1.14],[1512,"aid",1.17],[1788,"lid",1.1],[1912,"aid",-1.17],[2178,"lid",1.14],[2498,"aid",-1.16],[2785,"lid",1.15],
+      [3175,"aid",-1.1],[3388,"lid",1.08],[3784,"aid",1.1],[3969,"lid",-1.1],
+      [4358,"aid",-1.12],[4558,"lid",1.14],[4897,"aid",1.12]
     ],
     schedule: [
       [60, 91, "bike"],
@@ -1522,7 +1530,36 @@
         [2733,"ballpen"],[2749,"wallclock"],[2766,"copier:-.81 brief:.78:3"],[2787,"binders"],
         [2803,"swivel:.7 laptop:-.73:2"],[2819,"landline"],[2836,"files:-.82 ballpen:.75:2"],
         [2854,"copier"],[2875,"laptop:-.76 brief:.77:2"],
-        [2940,"meteor"],[2956,"solar:-.84 spacehat:.84:2"],[2976,"saucer"],[2993,"meteor:.65"]
+        [2940,"meteor"],[2956,"solar:-.84 spacehat:.84:2"],[2976,"saucer"],[2993,"meteor:.65"],
+        [3015,"scope"],[3034,"comet:-.67 solar:.78:3"],[3053,"capsule"],[3074,"spacehat:.58 meteor:-.78:3"],
+        [3095,"saucer"],[3121,"comet"],[3139,"scope:-.74 capsule:.78:3"],[3161,"solar"],
+        [3181,"meteor:-.94 spacehat:0:3 comet:.93:5"],[3203,"capsule"],[3226,"saucer:.45"],
+        [3252,"solar:-.78 comet:.78:3"],[3271,"scope"],[3291,"meteor:.62 capsule:-.7:3"],
+        [3314,"kotatsu"],[3338,"comet:.8 spacehat:-.82:2"],[3360,"scope:-.72 meteor:.8:4"],
+        [3380,"solar"],[3402,"saucer:-.7 comet:.82:5"],[3432,"capsule:.67 solar:-.77:3"],
+        [3454,"basket"],[3476,"saucer"],
+        [3552,"basket"],[3574,"milkBox"],[3594,"banana"],[3613,"watermelon"],
+        [3631,"milkBox:-.8 banana:.78:3"],[3650,"basket"],[3672,"watermelon:.65 milkBox:-.68:3"],
+        [3691,"banana"],[3710,"milkBox:-.96 basket:0:3 watermelon:.98:6"],[3733,"fruitCart"],
+        [3761,"basket:-.65 milkBox:.71:2"],[3780,"banana:.55 watermelon:-.71:3"],
+        [3804,"tagRock"],[3829,"fruitCart:.42"],[3855,"milkBox:-.91 watermelon:0:2 banana:.94:4"],
+        [3878,"basket"],[3897,"tagRock:.71 banana:-.88:4"],[3916,"watermelon"],
+        [3936,"fruitCart:-.72 milkBox:.82:3"],[3962,"banana:.74 basket:-.75:3"],
+        [3983,"milkBox"],[4003,"fruitCart:-.94 fruitCart:.94:6"],[4032,"berryRing"],
+        [4051,"basket:-.66 watermelon:.76:4"],[4075,"fruitCart:.52 banana:-.89:3"],
+        [4152,"sugarStar"],[4172,"floss"],[4192,"cocoa"],[4211,"sugarStar:.75 floss:-.84:3"],
+        [4230,"berryRing"],[4258,"cocoa:.62 sugarStar:-.82:3"],[4278,"floss"],
+        [4299,"sugarStar:-.98 cocoa:0:3 floss:.98:6"],[4323,"berryRing:.48"],
+        [4351,"floss:.73 cocoa:-.79:2"],[4371,"sugarStar"],[4391,"grayDesk"],
+        [4416,"cocoa:-.76 sugarStar:.76:3"],[4438,"berryRing:-.66 floss:.88:4"],
+        [4466,"floss:.91 sugarStar:0:2 cocoa:-.92:5"],[4487,"grayDesk"],[4507,"cocoa:.61 sugarStar:-.78:3"],
+        [4527,"berryRing"],[4554,"floss:-.8 cocoa:.81:4"],[4576,"sugarStar"],
+        [4598,"berryRing:-.99 berryRing:.99:6"],[4627,"prize"],[4646,"cocoa:-.81 sugarStar:.8:3"],
+        [4673,"berryRing:.76 prize:-.78:4"],
+        [4752,"cabinet"],[4771,"prize"],[4791,"radish:-.81 prize:.83:3"],[4814,"grabber"],
+        [4840,"cabinet:.76 radish:-.73:3"],[4861,"prize:-.95 radish:0:2 prize:.94:5"],
+        [4884,"grabber:.52"],[4909,"radish:-.94 radish:0:2 radish:.94:5"],
+        [4930,"cabinet:-.8 prize:.81:4"],[4951,"grabber:-.68 radish:.77:4"],[4979,"prize:.79 radish:-.76:3"]
       ].map(([at,n])=>[at-39,at,n])
     ],
   };
@@ -1540,8 +1577,8 @@
       ];
     })
     .sort((a, b) => a[0] - b[0]);
-  const airborne = new Set(["pants", "test", "flyer", "pot", "vase", "bucket","parasol","paperLamp","kettle","saya","kimono","geta","fork","spoon","butterknife","dishes","bowls","eraser","protractor","ballpen","pencil","notebook","chalk","wallclock","bell","files","landline","solar","meteor","spacehat","saucer"]);
-  const enemies = new Set(["fallpole", "mailbeast", "dispenser","oniLamp","kasa","soulmirror","tubspirit","curry","speaker","copier","saucer"]);
+  const airborne = new Set(["scope","comet","capsule","banana","watermelon","milkBox","sugarStar","cocoa","floss","berryRing","prize","radish","pants", "test", "flyer", "pot", "vase", "bucket","parasol","paperLamp","kettle","saya","kimono","geta","fork","spoon","butterknife","dishes","bowls","eraser","protractor","ballpen","pencil","notebook","chalk","wallclock","bell","files","landline","solar","meteor","spacehat","saucer"]);
+  const enemies = new Set(["fruitCart","berryRing","grabber","fallpole", "mailbeast", "dispenser","oniLamp","kasa","soulmirror","tubspirit","curry","speaker","copier","saucer"]);
   const course = {};
   function newRun() {
     Object.assign(course, {
@@ -1568,10 +1605,13 @@
         enemy: enemies.has(n),
         air: airborne.has(n),
         age0: 0,
-        health: n === "dispenser" ? rules.vendingHealth : ["oniLamp","kasa","soulmirror","tubspirit","curry","speaker","copier","saucer"].includes(n)?(at===1995?3:2):1,
+        health: ["fruitCart","berryRing","grabber"].includes(n)?(at>=4900?3:2):n === "dispenser" ? rules.vendingHealth : ["oniLamp","kasa","soulmirror","tubspirit","curry","speaker","copier","saucer"].includes(n)?(at===1995?3:2):1,
         lastStrike: -10,
       });
 
+      if(at===3733&&n==="fruitCart")say("カートを２回斬れ");
+      if(at===4230&&n==="berryRing")say("砂糖の弾を斬れ");
+      if(at===4814&&n==="grabber")say("降りてくる爪を斬れ");
       if(n==="dispenser")say("自販機を３回斬れ");
       if (q.air) q.direction = next % 2 ? 1 : -1;
       if (n === "fallpole") {
@@ -1657,7 +1697,7 @@
     panel(
       "result",
       m + " m",
-      m === rules.end ? "3000 m　走破" : wasBoss?"落ち武者":ZONE[zone],
+      m === rules.end ? rules.end+" m　走破" : wasBoss?"落ち武者":ZONE[zone],
       mine + "個を斬った　最大" + best1 + "連斬　最高" + best + "m",
       "もう一回ズバる",
     );
@@ -1887,6 +1927,24 @@
           ? 0.26 * Math.sin(u * TAU)
           : rules.airTurn * TAU * (easeIn(u) - 0.5));
     }
+    if(q.n==="kotatsu"&&q.station>=2900){q.y=-.6-.29*Math.sin(5*u);q.r=.21*Math.cos(4*u)}
+    if(q.n==="fruitCart"){
+      const rush=easeIn((u-.36)/.54);
+      // Approach along the runner's axis, keeping the encounter station fixed.
+      q.z+=1.85*Math.sin(Math.PI*u)*easeIn(u/.4);
+      q.X=q.origin+(q.origin>0?-1:1)*.72*(1-rush);
+      q.r=(q.origin>0?1:-1)*.08*Math.sin(rush*Math.PI*2);
+      if(!q.fired&&q.age0>=rules.signal){q.fired=true;nz("bandpass",840,131,.83,.46,.36)}
+    }
+    if(q.n==="berryRing"){
+      q.r=.22*Math.sin(7*u);
+      if(!q.fired&&q.age0>=rules.signal){q.fired=true;shot(q,"sugarShot",q.origin>0?-.68:.68)}
+    }
+    if(q.n==="grabber"){
+      const drop=easeIn((u-.39)/.32);
+      q.y=-1.94+drop*1.68;q.r=.15*Math.sin(9*u)*(1-drop);
+      if(!q.fired&&q.age0>=rules.signal){q.fired=true;nz("bandpass",1605,212,.86,.25,.48)}
+    }
     if (q.n === "fridge") q.X = 1.43 * (1 - easeIn((dist - q.station+19) / 16)) - 0.12;
     if(q.n==="fridge"||q.n==="bath"){const jump=clamp(1-(q.station-dist)/20,0,1);q.y=-.82*Math.sin(jump*Math.PI*2)**2;q.r=.11*Math.sin(jump*4*Math.PI)}
     if(q.n==="piano"&&dist>=353&&!q.warned){q.warned=true;say("ピアノが落ちる！")}
@@ -2067,7 +2125,7 @@
   const bossDistance=()=>Math.max(contactDepth()+1,F*3.46/(H*.56),F*2.45/(W*.83));
   function advance(dt) {
     course.recovery=Math.max(0,course.recovery-dt);
-    if(!over && !course.warp && ((course.era===0&&course.clearedBoss&&!course.recovery)||(course.era>0&&course.era<4&&dist>=rules.gates[course.era]))){
+    if(!over && !course.warp && ((course.era===0&&course.clearedBoss&&!course.recovery)||(course.era>0&&course.era<rules.gates.length-1&&dist>=rules.gates[course.era]))){
       course.warp={next:course.era+1,age:0};clearInput();
       nz("lowpass",2600,95,.8,.64,.64);
     }
@@ -2397,6 +2455,7 @@
     fx = fx.filter((f) => f.l > 0 && f.z > 0.5);
     if (fx.length > limit) fx.splice(0, fx.length - limit);
     if (!over && dist >= rules.end) {
+      hud();$("bar").value=rules.end;
       mine = cuts;
       result();
     }
@@ -2527,15 +2586,19 @@
       const hit=t-q.lastStrike;
       if(hit<.18){g.save();g.globalAlpha=1-hit/.18;g.strokeStyle="#eafeff";g.lineWidth=.026;g.beginPath();g.moveTo(-.75,-h*.55);g.lineTo(.82,-h*.76);g.stroke();g.restore()}
     }
-    if((q.n==="speaker"||q.n==="curry"||q.n==="copier"||q.n==="saucer")&&!q.fired){
+    if((q.n==="speaker"||q.n==="curry"||q.n==="copier"||q.n==="saucer"||q.n==="berryRing"||q.n==="grabber"||q.n==="fruitCart")&&!q.fired){
       g.save();g.strokeStyle=q.n==="speaker"?"#92eaff":"#ffb245";g.lineWidth=3/k;g.beginPath();g.arc(0,-h*.5,w*.39,-Math.PI/2,-Math.PI/2+TAU*q.age0/rules.signal);g.stroke();g.restore();
     }
-    if(["oniLamp","kasa","tubspirit","soulmirror","speaker","curry"].includes(q.n) && q.health>0){
+    if(["oniLamp","kasa","tubspirit","soulmirror","speaker","curry","berryRing","fruitCart","grabber","saucer"].includes(q.n) && q.health>0){
       g.save();g.fillStyle="#131722";for(let i=0;i<q.health;i++){let x=(i-(q.health-1)/2)*.27;g.fillRect(x-.14,-h-.18,.28,.12);g.fillStyle="#ffbe4a";g.fillRect(x-.11,-h-.16,.22,.08);g.fillStyle="#131722"}g.restore()
     }
     if((q.n==="oniLamp"||q.n==="soulmirror")&&!q.fired){
       const r=.1+.44*clamp(q.age0/rules.signal,0,1);
       g.drawImage(TEX.wisp[0],-r,-h*.32-r,2*r,2*r);
+    }
+    if(q.bullet&&q.n==="sugarShot"){
+      g.save();g.lineWidth=2/k;g.strokeStyle="#fff5b9";g.shadowColor="#c93197";g.shadowBlur=6;
+      g.beginPath();g.arc(0,-h*.5,w*.59,0,TAU);g.stroke();g.restore()
     }
     if(q.bullet&&q.n==="letters"){g.save();g.translate(0,-h*.5);g.shadowColor="#ff9b30";g.shadowBlur=10;g.strokeStyle="#fff3af";g.lineWidth=.024;g.beginPath();g.ellipse(0,0,w*.6,h*.68,0,0,TAU);g.stroke();g.restore()}
 
@@ -2753,6 +2816,11 @@
       g.scale(1, rise);
     }
     g.translate(-q.c[0], -q.c[1]);
+    if(q.n==="grabber"&&!q.cut){
+      g.save();g.strokeStyle="#161323";g.lineWidth=.047;
+      g.beginPath();g.moveTo(0,-d.h+.08);g.lineTo(-.09,-4.14-q.y);g.stroke();
+      g.strokeStyle="#9293ab";g.lineWidth=.012;g.stroke();g.restore()
+    }
     if (q.sp) g.drawImage(q.sp.c, q.sp.x, q.sp.y, q.sp.w, q.sp.h);
     else {
       if (q.n === "mailbeast" && q.age0 < 0.27) {
