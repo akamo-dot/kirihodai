@@ -11,6 +11,7 @@ function setupHome() {
   const menu = $("menu"),
     m = $("modes"),
     box = $("readyMode");
+  arcadeMusic.home();
   const prime = $("runCity");
   m.prepend(prime);
   m.insertBefore($("maki"), $("m1"));
@@ -30,7 +31,6 @@ function setupHome() {
     if (!el.hidden) return;
     audio();
     el.hidden = false;
-    drawSnd();
     setTimeout(fn, 240);
     setTimeout(() => (el.hidden = true), 510);
   }
@@ -42,6 +42,7 @@ function setupHome() {
       go(() => launch(id));
     };
     box.showModal();
+    arcadeMusic.prepare(id);
     if (id === "normal") actions.prepare(id).catch(() => {});
   };
   let enter = $("maki").onclick;
@@ -50,6 +51,7 @@ function setupHome() {
     go(() => {
       try {
         sessionStorage.setItem("dashGo", "yes");
+        sessionStorage.setItem("dashMuted", mute?"yes":"no");
       } catch {}
       location.href = "./dash.html";
     });

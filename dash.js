@@ -71,6 +71,7 @@
       master = ac.createGain();
       master.gain.value = mute ? 0 : 0.9;
       master.connect(c);
+      arcadeMusic.attach(ac,master);
 
       tracks.forEach(async (track, i) => {
         try {
@@ -1363,6 +1364,7 @@
     strokeN = 0;
     unlockSound();
     phase = "run";
+    arcadeMusic.play("dash");
     mode = 1;
     dist =
       combo =
@@ -1622,6 +1624,7 @@
   function panel(state, title, tag, sub, button) {
     clearInput();
     phase = state;
+    if(state==="pause")arcadeMusic.pause();
     $("menu").hidden = false;
     $("hud").hidden = true;
     $("ttl").textContent = title;
@@ -1690,6 +1693,7 @@
   function resume() {
     audio();
     phase = "run";
+    arcadeMusic.play("dash");
     $("menu").hidden = true;
     $("hud").hidden = false;
     hud();
@@ -1722,9 +1726,15 @@
     result();
   };
   $("go").onclick = () => (phase === "pause" ? resume() : start());
+  try {
+    mute=sessionStorage.getItem("dashMuted")==="yes";
+    sessionStorage.removeItem("dashMuted");
+    $("snd").textContent=mute?"音 なし":"音 あり"
+  } catch {}
   $("snd").onclick = () => {
     audio();
     mute = !mute;
+    if(!mute&&phase==="run")arcadeMusic.play("dash");
     $("snd").textContent = mute ? "音 なし" : "音 あり";
     if (master) master.gain.value = mute ? 0 : 0.9;
   };

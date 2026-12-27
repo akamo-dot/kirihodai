@@ -213,6 +213,7 @@ window.matGame = (() => {
       await open(item)
     },
     async enter() {
+      arcadeMusic.play("practice");
       ken=ken&&pathA.allowed(5);
       blades.loadSnd();
       targets = gear.targets;

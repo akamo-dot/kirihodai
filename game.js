@@ -119,6 +119,7 @@ function start(m = "normal") {
   clean();
   $("playHome").hidden = false;
   mode = m;
+  arcadeMusic.play(m);
   pathA.resetRun();
   first = false;
   if (m === "setsuna") {
@@ -141,6 +142,7 @@ function start(m = "normal") {
 function toMenu() {
   clean();
   state = "menu";
+  arcadeMusic.play("home");
   $("menu").hidden = false;
   pathA.update();
 }
