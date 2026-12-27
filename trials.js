@@ -388,7 +388,7 @@ function trial() {
   life = 1;
   if (mode === "sen") {
     arrivalSound();
-    const id=lastTarget=trialChoice, a=KIND[id][0]/KIND[id][1];
+    const id=lastTarget="cabbage", a=KIND[id][0]/KIND[id][1];
     const d=Math.min(W*.80,H*.46*a);
     const o=tobj(id,d,d/a,photos.get(id).juice);
     X = {
@@ -701,7 +701,7 @@ function trialPt(x, y) {
       });
       kind = soft(q.o) ? 0 : 1;
       if (w <= 1) {
-        slash(6);
+        targetImpact(q.o);
         const c = { x: ax, y: ay, dx, dy };
         q.bits = chop(q.o, q.x, q.y, [c], false);
         for (const b of q.bits) {
@@ -744,8 +744,9 @@ function closeTrial(v) {
   X.place = v > 0 ? placeOf(mode, v) : 0;
   ending(v);
   if(mode==="sen"||mode==="spot"){
-    $("retryGear").hidden=$("retryTarget").hidden=false;
-    $("again").textContent=mode==="sen"?"同じ物でもう一回":"もう一回ズバる";
+    $("retryGear").hidden=false;
+    $("retryTarget").hidden=mode!=="spot";
+    $("again").textContent="もう一回ズバる";
     $("em").textContent="ホームに戻る";
   }
 }
@@ -842,18 +843,7 @@ function serveCabbage(q) {
     g.fillStyle = "#fff";
     g.fill();
   }
-  if(n&&q.o.t!=="cabbage"){
-    // Layer strips of the selected object's surface and interior on the plate.
-    const count=Math.min(n+1,80);
-    for(let i=0;i<count;i++){
-      const img=q.o.tex[i%4?q.o.tex.length-1:0], z=(i+.5)/count;
-      const w=width*(.78-.38*z),h=Math.min(width*.22,width/(count+1)+5);
-      g.save();g.translate(width*.072*Math.sin(i*13),-pile*z*.5-(1-progress)*(50+3*i));
-      g.rotate(.14*Math.sin(i*7.83));g.shadowColor="#080811aa";g.shadowBlur=5;g.shadowOffsetY=3;
-      g.drawImage(img,img.width*.08,img.height*(.15+.62*((i*.618)%1)),img.width*.84,img.height*Math.min(.21,h/w),-w/2,-h/2,w,h);
-      g.restore();
-    }
-  }else if (pile > 0) {
+  if(pile>0){
     const shadow = g.createRadialGradient(0, 0, 0, 0, 0, pile * 0.61);
     shadow.addColorStop(0, "#323500ad");
     shadow.addColorStop(1, "#47401200");

@@ -236,7 +236,7 @@ function trainScene(base,host,id){
  }
  function end(){
    s.pid=null;if(s.ph!=="cut")return;
-   if(ken&&s.hits.length){s.ph="beat";s.age=0;blades.chin()}
+   if(ken&&s.hits.length){s.ph="beat";s.age=0;blades.sheathe()}
    else s.ph="idle"
  }
  for(const type of ["pointerdown","pointermove","pointerup","pointercancel","lostpointercapture"]){
@@ -266,7 +266,7 @@ function trainScene(base,host,id){
      return
    }
    s.age+=dt;s.t+=dt;
-   if(s.ph==="beat"&&s.age>=.45){s.age=0;s.ph="release"}
+   if(s.ph==="beat"&&s.age>=.45){s.age=0;s.ph="release";blades.scatter(s.hits.length,id)}
    if(s.ph==="release"&&s.age>=s.done*Math.min(.12,1/s.hits.length)){
      if(s.done<s.hits.length)bump(s.hits[s.done++]);else snap()
    }

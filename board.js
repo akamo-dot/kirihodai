@@ -130,7 +130,7 @@ function makeBoard(target,images,host){
    if(e)move(e);
    if(insideBand&&last)strike(anchor,last);
    pointer=null;last=null;
-   if(ken&&marks.length){phase="beat";age=0;blades.chin();marks.sort((a,b)=>a[0].x-b[0].x)}
+   if(ken&&marks.length){phase="beat";age=0;blades.sheathe();marks.sort((a,b)=>a[0].x-b[0].x)}
    else phase="idle"
  }
  bind("pointerdown",e=>{
@@ -144,7 +144,7 @@ function makeBoard(target,images,host){
  function step(dt){
    t+=dt;age+=dt;idle+=dt;
    if(ken&&phase==="cut"&&age>=3)over=true;
-   if(phase==="beat"&&age>=.45){phase="release";age=0;landed=count;feedback.emit("release",sword)}
+   if(phase==="beat"&&age>=.45){phase="release";age=0;landed=count;blades.scatter(marks.length,"board");feedback.emit("release",sword)}
    if(phase==="release"&&age>=0){
      if(marks.length){cut(...marks.shift());age=-Math.min(.084,.95/(marks.length+1))}
      else if(age>.42){phase="idle";if(count>landed)pathA.complete(target.id,count-landed,true)}

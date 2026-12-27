@@ -6,7 +6,7 @@ function makeStraw(target, images, host) {
   let sword = host.effect,
     spd = 0,
     rect;
-  const { ready, chin, click, sizzle, loadSnd, beamOn, beamOff } = blades;
+  const { ready, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd() {
     if (images.candy) return snapCandy();
     if (sword === "beam") blades.hit(sword);
@@ -425,7 +425,7 @@ function makeStraw(target, images, host) {
     K.t = 0;
     K.glow = 1;
     K.todo = K.cuts.slice();
-    sword === "beam" ? beamOff() : chin();
+    blades.sheathe();
     feedback.emit("lift", sword);
   }
   function kSplit(n) {
@@ -466,6 +466,7 @@ function makeStraw(target, images, host) {
     flash = calm ? 0 : 0.35;
     if (images.candy) snapCandy(); else rubble(1.3, 0.75);
     if (images.candy) candyRoll(); else scrape(0.45);
+    blades.scatter(K.cuts.length,"straw");
     feedback.emit("release", sword);
     for (const c of K.cuts)
       for (let k = 0; k < 5 && c.L.length; k++) {

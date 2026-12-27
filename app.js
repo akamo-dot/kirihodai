@@ -50,9 +50,6 @@ $("name").addEventListener("blur", () =>
     size();
   }),
 );
-cv.addEventListener("touchstart", (e) => e.preventDefault(), {
-  passive: false,
-});
 $("snd").onclick = () => {
   audio();
   mute = !mute;
@@ -77,16 +74,16 @@ async function launch(k,target="") {
   audio();
   blades.loadSnd();
   drawSnd();
-  if(k==="spot"||k==="sen"){
+  if(k==="sen")preparePlate();
+  if(k==="spot"){
     registerTrials();
     trialChoice=target||pickTrial(lastTarget);
-    if(k==="sen")preparePlate();
-    else for(const id of trialPool)ensurePhoto(id).catch(()=>{});
+    for(const id of trialPool)ensurePhoto(id).catch(()=>{});
   }
   const needed = {
     hard: ["bomb"],
     setsuna: ["maki"],
-    sen: [trialChoice],
+    sen: ["cabbage"],
     spot: [trialChoice],
 
   };
@@ -112,7 +109,7 @@ async function launch(k,target="") {
   } catch {}
 }
 $("senAgain").onclick = () => {
-  if (state === "trial" && mode === "sen" && X?.phase === "cut") launch("sen",lastTarget);
+  if (state === "trial" && mode === "sen" && X?.phase === "cut") launch("sen");
 };
 $("senFinish").onclick = () => {
   if (state === "trial" && mode === "sen" && X?.phase === "cut") {
@@ -121,7 +118,7 @@ $("senFinish").onclick = () => {
     senEnd();
   }
 };
-$("again").onclick = () => launch(mode,mode==="sen"?lastTarget:"");
+$("again").onclick = () => launch(mode);
 $("retryGear").onclick=()=>gear.choose(()=>launch(mode,lastTarget),true);
 $("retryTarget").onclick=switchTrial;
 $("targetClose").onclick=()=>$("targetDialog").close();

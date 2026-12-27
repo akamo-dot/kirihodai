@@ -159,7 +159,7 @@ const musou=(()=>{
    dirty=true;physics.remove(p);items.splice(i,1);charge(p);
    const before=items.length;
    if((!p.depth||p.opened)&&!p.spilled&&!out.loop)spill(p,x,y);
-   if(weapon.id==="carve")carving.pop(out.loop);else edgeSound(weapon.id);
+   edgeSound(weapon.id);
    feedback.emit("cut",weapon.id,dx,dy);
    for(const a of items.slice(before))if(a.id==="plate")falling(a);
    for(const a of items)if(!a.fixed&&a.support===p.id&&!physics.has(a)){a.support=null;falling(a)}
@@ -179,15 +179,6 @@ const musou=(()=>{
    }
    if(out.loop&&!p.depth)for(const [j,id] of room.items[p.id][1].slice(0,2).entries())launchItem(id,x,y,j);
    return kids
- }
- function carveEnd(){
-   const path=carving.smooth(hand.path);if(!path.length)return;
-   const box=boxOf(path),x=(box.l+box.r)/2,y=(box.t+box.b)/2;
-   for(const p of [...items].reverse()){
-     if(!seen(p)||p.x+p.rad<box.l||p.x-p.rad>box.r||p.y+p.rad<box.t||p.y-p.rad>box.b)continue;
-     const a=path.map(v=>local(p,...v));
-     if(sculpt(p,a,x,y,1,0))break
-   }
  }
  function slice(p,x,y,dx,dy){
    const ix=items.indexOf(p);if(ix<0)return;
@@ -240,7 +231,7 @@ const musou=(()=>{
  function move(e){
    if(!hand||hand.id!==e.pointerId)return;
    const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left-ox)/scale,y=(e.clientY-rect.top-oy)/scale;
-   if(hand.x==null){hand.x=x;hand.y=y;if(weapon.id==="carve")hand.path=[[cam+x,y]];return}
+   if(hand.x==null){hand.x=x;hand.y=y;return}
    const l=hyp(x-hand.x,y-hand.y);if(l<2)return;
    const dx=(x-hand.x)/l,dy=(y-hand.y)/l;
    if(hand.dir&&hand.dir[0]*dx+hand.dir[1]*dy<-.35){hand.ignore.clear();hand.cover=[]}
@@ -249,7 +240,7 @@ const musou=(()=>{
    if(weapon.id==="beam")blades.move(true,l*60);
    const edge=x<46&&dx<0?-1:x>view-46&&dx>0?1:0;
    if(edge){pan=edge;glide=edge*.4}else if(x>55&&x<view-55){pan=0;glide=0}
-   if(hand.path){if(hand.path.length>=640)hand.path=hand.path.filter((_,i)=>i%2===0);hand.path.push([cam+x,y]);hand.x=x;hand.y=y;carving.glide();return}
+
    const n=Math.ceil(l/5);
    for(let i=1;i<=n;i++)scan(cam+hand.x+dx*l*i/n,hand.y+dy*l*i/n,dx,dy);
    if(!streak.length)streak.push({x:cam+hand.x,y:hand.y,l:.21});
@@ -263,13 +254,13 @@ const musou=(()=>{
    canvas.setPointerCapture(e.pointerId);if(weapon.id==="beam")blades.beamOn();move(e)
  };
  canvas.onpointermove=move;
- canvas.onpointerup=e=>{if(hand?.id===e.pointerId){move(e);if(hand.path)carveEnd();release()}};
+ canvas.onpointerup=e=>{if(hand?.id===e.pointerId){move(e);release()}};
  canvas.onpointercancel=canvas.onlostpointercapture=release;
  function update(dt,overview=false){
    if(!hand&&glide){cam=clamp(cam+glide*460*dt,0,world-view);glide=Math.sign(glide)*Math.max(0,Math.abs(glide)-dt)}
    if(hand&&pan){
      const prev=cam;cam=clamp(cam+pan*222*dt,0,world-view);
-     if(prev!==cam&&hand.path)hand.path.push([cam+hand.x,hand.y]);else if(prev!==cam){scan(cam+hand.x,hand.y,pan,0);streak.push({x:cam+hand.x,y:hand.y,l:.2})}
+     if(prev!==cam){scan(cam+hand.x,hand.y,pan,0);streak.push({x:cam+hand.x,y:hand.y,l:.2})}
    }
    if(physics.step(dt,overview?null:seen))dirty=true;
    for(const p of items){
@@ -358,7 +349,7 @@ const musou=(()=>{
      else c.fillRect(-.9,-6,1.8,12);
      c.restore()
    }
-   if(!ending&&hand?.path)carving.preview(c,hand.path);
+
    if(!ending&&streak.length){
      if(weapon.id==="claw")clawTrail(c,streak,14);
      else{
@@ -389,13 +380,13 @@ const musou=(()=>{
    g.restore();map.style.transform="translateX("+100*cam/view+"%)"
  }
  function equip(o){
-   weapon=o;if(phase==="ready")$("roomMessage").textContent=o.id==="carve"?"輪でくり抜く　端から端で斬る":"なぞって開始　端まで斬ると横移動";$("roomWeapon").textContent=o.name+"　▾";gear.preview(o.id)
+   weapon=o;if(phase==="ready")$("roomMessage").textContent="なぞって開始　端まで斬ると横移動";$("roomWeapon").textContent=o.name+"　▾";gear.preview(o.id)
  }
  function reset(){
    physics=carvePhysics(world,H-61,impact);clatter=-1;release();phase="ready";cam=glide=0;items=[];fx=[];streak=[];elapsed=0;refill=4;steps=10;total=combo=0;previous=-10;
    root.classList.remove("finished");$("roomEnd").hidden=true;$("roomTools").hidden=false;
    $("roomTime").textContent="60";$("roomTime").className="";$("chain").textContent="";$("bill").textContent=cash(0);
-   $("roomMessage").textContent=weapon.id==="carve"?"輪でくり抜く　端から端で斬る":"なぞって開始　端まで斬ると横移動";
+   $("roomMessage").textContent="なぞって開始　端まで斬ると横移動";
    $("roomSound").textContent=mute?"音 なし":"音 あり";
    $("roomWeapon").textContent=weapon.name+"　▾";
    for(const a of room.layout)place(...a);

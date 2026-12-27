@@ -6,7 +6,7 @@ function makeDesk(target, images, host) {
   let sword = host.effect,
     spd = 0,
     rect;
-  const { ready, chin, click, sizzle, loadSnd, beamOn, beamOff } = blades;
+  const { ready, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd(q) {
     if(q.o.mat==="glass")thickGlass(osc,nz,.84);
     if(target.id==="pillow" || target.id==="pudding")return;
@@ -745,7 +745,7 @@ function makeDesk(target, images, host) {
     K.t = 0;
     K.glow = 1;
     K.todo = K.cuts.slice();
-    sword === "beam" ? beamOff() : chin();
+    blades.sheathe();
     feedback.emit("lift", sword);
   }
   function kSplit(n) {
@@ -781,6 +781,7 @@ function makeDesk(target, images, host) {
     if (K.cuts.some((c) => c.q.o.elec)) zap(0.22);
     if (!target.surprise) rubble(1.2, 0.6);
     if (!target.surprise) scrape(0.4);
+    blades.scatter(K.cuts.length,"desk");
     feedback.emit("release", sword);
     if (sword === "beam") {
       sizzle(1, 0.35);

@@ -56,13 +56,11 @@ function forgedIcon(id,gilded){
    }
    rect(2,-9.5,6,19,brass,2);rect(len-6,-10,8,20,brass,1);
  }
- if(id==="kitchen"||id==="carve"){
-   let kitchen=id==="kitchen";
+ if(id==="kitchen"){
    const grip=shape("M4 -8Q28 -14 69 -10L123 -9L123 8 Q48 5 13 14 Q3 15 4 -8",grad(-12,27,ebony),"#a7a29b",.7);
    texture(grip,true);for(let x of [18,51,86])pin(x,x===18?1:0,2.9);
    rect(97,-10,18,19,steel,2);rect(98,-10,1,19,brass);
-   if(kitchen)blade("M112 -10Q219 -15 339 -6 Q287 26 220 28 L118 29 116 9 112 8Z","M118 25 Q272 29 339 -6 Q287 26 220 28 L118 29Z",-13,43,true);
-   else blade("M114 -9 Q245 2 339 -26Q306 8 114 8Z","M114 6Q280 7 339 -26Q306 8 114 8Z",-13,23)
+   blade("M112 -10Q219 -15 339 -6 Q287 26 220 28 L118 29 116 9 112 8Z","M118 25 Q272 29 339 -6 Q287 26 220 28 L118 29Z",-13,43,true);
  }else if(id==="katana"){
    wrap(96);rect(97,-23,7,46,brass,3);rect(99,-23,3,46,steel,1);
    g.save();g.transform(1,-.065,0,1,0,7);

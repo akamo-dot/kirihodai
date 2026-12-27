@@ -33,6 +33,27 @@ const blades = (() => {
     ])
       nz("bandpass", q, q * 0.996, 60, d, v, 0.056, true, 0.001);
   }
+  // Leave a gap after the last swipe. The guard seats before the 450ms release.
+  function sheathe(){
+    beamOff();
+    nz("bandpass",3900,780,2,.099,.39,.012,false,.009);
+    nz("lowpass",1400,230,1,.064,.61,.099,false,.001);
+    for(const [f,v,d] of [[1960,.38,.33],[3200,.25,.28],[5160,.14,.23]]){
+      osc("sine",f,f*.996,d,v,.105,true);
+      nz("bandpass",f*1.02,f,22,.09,v,.102,false,.001);
+    }
+  }
+  function scatter(count,material){
+    const n=Math.min(12,Math.max(4,count*2));
+    for(let i=0;i<n;i++){
+      const at=.028*i+.00091*i*i;
+      const f=(material==="desk"?2120:1360)*rnd(.68,1.48);
+      const v=.58/(1+i*.11);
+      nz("bandpass",f,f*.15,1.7,.095,v,at,false,.001);
+      nz("highpass",5400,1770,.85,.077,v*.44,at+.006,false,.002);
+      if(i%2===0)osc("triangle",f*.21,78,.078,v*.42,at+.004);
+    }
+  }
   function sizzle(d, v) {
     nz("highpass", 3600, 2400, 0.7, d, v * 0.5, 0, false, 0.03);
     for (let t = 0; t < d; t += rnd(0.02, 0.07))
@@ -178,6 +199,7 @@ const blades = (() => {
     click,
     ready,
     chin,
+    sheathe, scatter,
     sizzle,
     loadSnd,
     beamOn,

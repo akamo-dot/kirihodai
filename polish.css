@@ -666,6 +666,7 @@ body #end:not([hidden]):has(#retryGear:not([hidden])){
 #end:has(#retryGear:not([hidden])) :is(#retryGear,#retryTarget){grid-column:span 4;background:#223b50;border-color:#82c4e880}
 #end:has(#retryGear:not([hidden])) #again{grid-column:span 3;font-size:clamp(11px,3.45vw,16px)}
 #end:has(#retryGear:not([hidden])) #em{grid-column:span 3}
+body #end:not([hidden]):has(#retryGear:not([hidden])):has(#retryTarget[hidden]) #retryGear{grid-column:1/-1}
 #targetDialog{width:min(92vw,490px);padding:14px;background:#0b1624;color:white;border:1px solid #52738e;border-radius:18px}
 #targetDialog::backdrop{background:#020811cc}
 #targetDialog header{display:flex;align-items:center;justify-content:space-between;padding:0 0 12px 6px}
