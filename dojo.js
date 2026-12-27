@@ -84,7 +84,7 @@ window.matGame = (() => {
       $("arena").hidden = false;
       subject = t.id === "desk" ? "本日締切" : t.name;
       $("picker").hidden = true;
-      $("new").textContent = t.type==="suite"?"おわる":"新しい" + t.name;
+      $("new").textContent = t.type==="suite"?"元に戻す":"新しい" + t.name;
       $("mat").setAttribute("aria-label", t.name + "をなぞって斬る");
       settings();
       const host = {
@@ -112,6 +112,7 @@ window.matGame = (() => {
       console.error(e);
     }
   }
+  $("suiteFinish").onclick=()=>scene?.finish?.();
   $("suiteRetry").onclick=()=>scene.reset();
   $("suiteList").onclick=select;
   $("suiteNext").onclick=()=>{
@@ -131,7 +132,7 @@ window.matGame = (() => {
     $("snd").textContent = mute ? "音 なし" : "音 あり";
   };
   $("new").onclick = () => {
-    if(scene.finish)return scene.finish();
+    if(scene.finish){scene.reset();scene.render();return}
     scene.reset();
     arrivalSound(1.2);
     scene.render();

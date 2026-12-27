@@ -1,11 +1,22 @@
 {
-  "saya": ["saya.wav"],
+  "saya": [
+    "saya.wav"
+  ],
   "edge": [
     "edge1.wav",
     "edge2.wav",
     "edge3.wav"
   ],
   "shatter": [
-    "shatter.wav"
+    "glass-76.wav"
+  ],
+  "tv": [
+    "tv-76.wav"
+  ],
+  "speaker": [
+    "speaker-76.wav"
+  ],
+  "car": [
+    "car-76.wav"
   ]
 }

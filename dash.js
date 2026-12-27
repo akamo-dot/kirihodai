@@ -34,8 +34,8 @@
   let tone;
 
   const impacts = [],
-    tracks = [0, 1, 2, 3].map((i) =>
-      fetch("./city/impact" + i + ".wav")
+    tracks = [0, 1, 2, 3, 4].map((i) =>
+      fetch(i===4?"./public/audio/glass-76.wav":"./city/impact" + i + ".wav")
         .then((r) => (r.ok ? r.arrayBuffer() : null))
         .catch(() => null),
     );
@@ -290,7 +290,7 @@
       m = DEF[id]?.mat,
       j = rnd(0.965, 1.035);
 
-    if(DEF[id]?.out==="glass"||id==="car"||id==="micro")thickGlass(osc,nz,q.cut ? .32 : .79);
+    if(DEF[id]?.out==="glass"||id==="car"||id==="micro")impactLayer(4,j,q.cut ? .19 : .44)||thickGlass(osc,nz,q.cut ? .32 : .79);
     const v = side
       ? 0.61
       : m === "ceramic"

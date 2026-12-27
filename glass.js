@@ -2,6 +2,7 @@
 // Separate the impact, plate resonance, fracture front and falling chips.
 const GLASS_GAIN=.8;
 function thickGlass(osc,nz,volume=1){
+  if(typeof recording==='function'&&recording('shatter',.96,.68*volume))return;
   volume*=GLASS_GAIN;
   const rate=.94+Math.random()*.11;
   osc("sine",162*rate,49,.28,.56*volume);
