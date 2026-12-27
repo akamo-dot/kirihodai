@@ -151,7 +151,7 @@ function giantStep(dt) {
       R.t = 0;
       spark = 1;
       blade = 0;
-      click();
+      // No sheath sound between waves.
 
       prep();
     }

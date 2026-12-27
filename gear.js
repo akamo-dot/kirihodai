@@ -7,7 +7,7 @@ const gear = (() => {
     unlocked = false, trueMaster = false, changeMaster,
     onUse = null;
   const dev = new URLSearchParams(location.search).has("dev");
-  const available = o=>o.type==="suite" ? trueMaster : stages.includes(o)||unlocked || o.access!=="paid" && (pathA.p?.level||1)>=pathA.gate(o.id);
+  const available = o=>o.type==="suite" ? (o.id==="suite_balloon"?unlocked:trueMaster) : stages.includes(o)||unlocked || o.access!=="paid" && (pathA.p?.level||1)>=pathA.gate(o.id);
   const icons = new Map();
   function icon(id) {
     if (icons.has(id)) return icons.get(id);
@@ -199,8 +199,9 @@ const gear = (() => {
         "tile" + (locked ? " locked" : "") + (o === selected ? " chosen" : "");
       if(locked && o.type==="suite"){
         b.disabled=true;
-        b.setAttribute("aria-label",o.name+"　真のマスターで開く");
-        status.innerHTML=lock+" 真のマスター限定";
+        const access=o.id==="suite_balloon"?"マスター":"真のマスター";
+        b.setAttribute("aria-label",o.name+"　"+access+"で開く");
+        status.innerHTML=lock+" "+access+"限定";
       }else if(locked && o.access==="paid"){b.classList.add("paid");b.disabled=true;b.setAttribute("aria-label",o.name+" 有料・未購入");status.innerHTML=lock+" 有料"}else if (locked) {
         status.innerHTML=lock+" 腕前 "+o.level;
         b.setAttribute("aria-label", o.name + "　腕前 "+o.level+"で開く");
@@ -303,7 +304,7 @@ const gear = (() => {
       trueMaster = level===2;
       for (const button of switches) {
         button.setAttribute("aria-pressed", String(unlocked));
-        button.dataset.level=String(level);
+        button.dataset.level=String(level);button.setAttribute("aria-label",["通常","マスター","真のマスター"][level]+"・切り替え");
         button.textContent=trueMaster?"真のマスター":unlocked?"マスター 入":button.id==="homeMaster"?"マスターモード　切":"マスター 切";
         button.title=trueMaster?"押すと通常に戻る":unlocked?"もう一度押すと真のマスター":"押すとマスター";
         button.disabled = false;

@@ -198,7 +198,7 @@ function sheathe(h, n) {
       () => {
         spark = 1;
         blade = 0;
-        if(mix.old||!recording("saya"))click();
+        if(mode!=="normal"&&mode!=="hard")recording("saya");
 
       },
     ],

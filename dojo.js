@@ -90,7 +90,9 @@ window.matGame = (() => {
       $("new").textContent = t.id==="suite_balloon"?"もう一回":t.type==="suite"?"元に戻す":"新しい" + t.name;
       $("mat").setAttribute("aria-label", t.name + "をなぞって斬る");
       settings();
+      $("balloonType").hidden=t.id!=="suite_balloon";
       const host = {
+        get festival(){return $("balloonType").dataset.party==="yes"},
         signal: controller.signal,
         effect: blade.effect,
         noteSwing,

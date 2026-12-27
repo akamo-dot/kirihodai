@@ -278,6 +278,12 @@
   // so a flowerbed in the same swipe never silences the central object.
   let lastCurb = -1,
     lastCentre = -1;
+  function itemVoice(d){
+    const brittle=d.out==="glass"||d.mat==="ceramic";
+    const voice=brittle?"shatter":d.mat==="stone"?"crack":d.mat==="metal"?"hit":d.mat==="wood"?"crack":"edge";
+    const pitch=clamp((1.2-.15*d.h)*({paper:1.18,cloth:.86,metal:.93,stone:.82,soft:1.08}[d.mat]||1),.66,1.4);
+    return {voice,pitch}
+  }
   function cutSnd(q) {
     if (!ac || mute) return;
     const n = ac.currentTime;
@@ -294,7 +300,7 @@
       m = DEF[id]?.mat,
       j = rnd(0.965, 1.035);
 
-    if(!mix.old){mix.play("edge",side?1.08:1,.46);if(DEF[id]?.out==="glass"||id==="car"||id==="micro"){mix.play("crack",1,.65);mix.play("shatter",1,.66,.033)}}
+
     if(mix.old&&(DEF[id]?.out==="glass"||id==="car"||id==="micro"))impactLayer(4,j,q.cut ? .19 : .44)||thickGlass(osc,nz,q.cut ? .32 : .79);
     const v = side
       ? 0.61
@@ -330,8 +336,14 @@
         dispenser: 0.79,
         wire: 1.4,
       }[id] || (m === "stone" ? 0.73 : m === "paper" ? 1.19 : 1);
-    if(type===3 && !side)impactLayer(1,1.26,.45);
-    if (impactLayer(type, rate * j, type===3?v*1.38:v)) {
+    const item=DEF[id]||{mat:"metal",h:.1},voice=item.voice||itemVoice(item);
+    const heavy=!side&&item.h>1.65;
+    mix.play(heavy?"heavy":"edge",clamp(rate*voice.pitch,.74,1.28),side?.38:heavy?.74:.58);
+    if(item.out==="glass"||m==="ceramic"||["car","micro","vase","fridge","dispenser"].includes(id)){
+      mix.play("crack",rate,.61);mix.play("shatter",rate,.6,.033)
+    }
+    if(voice.voice==="hit"||voice.voice==="crack")mix.play(voice.voice,voice.pitch,side?.16:.28,.022);
+    if (impactLayer(type, rate * j, (type===3?v*1.38:v)*.48)) {
       if (m === "ceramic") {
         for (const [i, f] of [3710, 2510, 5090, 3150].entries()) {
           const at = 0.012 + i * 0.033;
@@ -379,7 +391,7 @@
       nz("bandpass", f * j, end * j, bw, d, v, at, false, 0.0015);
     const hit = (f, d, v) =>
       nz("lowpass", f, 85, 1, d, v, 0, false, 0.001, true);
-    // No common sword sample. Give each contact its own rhythm and tail.
+    // Material fallback when the short contact sample is unavailable.
     if (id === "soda") {
       nz("highpass", 5200, 2750, 0.9, 0.28, 0.64);
       body(1170, 332, 0.09, 0.3);
@@ -804,7 +816,7 @@
         b.globalCompositeOperation = "source-in";
         b.fillStyle = "#13111e";
         b.fillRect(0, 0, c.width, c.height);
-        DEF[n].shadow = c;
+        DEF[n].shadow = c;DEF[n].voice=itemVoice(DEF[n]);
         TEX[n] = [tex];
       });
     await Promise.all([
@@ -871,7 +883,7 @@
       };
       if (index === 7)
         Object.assign(DEF[key], { mat: "metal", out: "spark2", elec: true });
-      TEX[key] = [tex];
+      DEF[key].voice=itemVoice(DEF[key]);TEX[key] = [tex];
     }
   }
   function addSides(prev) {
@@ -1373,6 +1385,7 @@
 
     strokeN = 0;
     unlockSound();mix.enter("dash");mix.start("kamae");
+    arcade.win(false);
     phase = "run";
     arcadeMusic.play("dash");
     mode = 1;
@@ -1600,7 +1613,12 @@
     return u * u * (3 - 2 * u);
   };
   function releaseRow([start, , entries, at], prev) {
-    for (const { n, x, z } of entries) {
+    const row=entries.slice(),first=row[0];
+    if(arcade.tier&&first&&!enemies.has(first.n)&&!["fallpole","piano","fridge","bath"].includes(first.n)&&row.length<3&&next%(arcade.tier===2?2:3)===0){
+      row.push({...first,x:first.x>0?-1:1,z:first.z+3.8})
+    }
+    for(const {n,x:lane,z} of row){
+      const x=lane*(1+arcade.tier*.13);
       const depth = at + z - prev;
       const q = make(n, x, depth, {
         start,
@@ -1667,6 +1685,7 @@
   }
   function panel(state, title, tag, sub, button) {
     clearInput();
+    arcade.win(state==="result");
     phase = state;playStats.pause(state!=="run");
     if(state==="pause"){mix.flush();arcadeMusic.pause()}
     $("menu").hidden = false;
@@ -1694,14 +1713,14 @@
     let best = 0;
     const m = Math.floor(dist);
     try {
-      const key = "zubaban-dash-city-best";
+      const key = arcade.dashKey;
       const prev=Number(localStorage.getItem(key))||0;best=Math.max(m,prev);mix.end(m>prev);
       localStorage.setItem(key, best);
     } catch {}
     panel(
       "result",
       m + " m",
-      m === rules.end ? rules.end+" m　走破" : wasBoss?"落ち武者":ZONE[zone],
+      arcade.name+"　"+(m === rules.end ? "走破" : ZONE[zone]),
       mine + "個を斬った　最大" + best1 + "連斬　最高" + best + "m",
       "もう一回ズバる",
     );
@@ -1737,6 +1756,7 @@
   function resume() {
     playStats.pause(false);
     audio();mix.enter("dash");
+    arcade.win(false);
     phase = "run";
     arcadeMusic.play("dash");
     $("menu").hidden = true;
@@ -1753,7 +1773,7 @@
   $("dashShare").onclick = async () => {
     let title = "ズバババーン",
       text =
-        title + "　疾走 " + Math.floor(dist) + "m　" + mine + "個を斬った！",
+        title + "　疾走・"+arcade.name+" " + Math.floor(dist) + "m　" + mine + "個を斬った！",
       url = new URL("./dash.html", location.href).href;
     try {
       if (navigator.share) await navigator.share({ title, text, url });
@@ -2137,7 +2157,7 @@
   const bossDistance=()=>Math.max(contactDepth()+1,F*3.46/(H*.56),F*2.45/(W*.83));
   function advance(dt) {
     course.recovery=Math.max(0,course.recovery-dt);
-    if(!over && !course.warp && ((course.era===0&&course.clearedBoss&&!course.recovery)||(course.era>0&&course.era<rules.gates.length-1&&dist>=rules.gates[course.era]))){
+    if(!over && !course.warp && ((course.era===0&&dist>=rules.duel)||(course.era>0&&course.era<rules.gates.length-1&&dist>=rules.gates[course.era]))){
       course.warp={next:course.era+1,age:0};clearInput();
       nz("lowpass",2600,95,.8,.64,.64);
     }
@@ -2154,9 +2174,7 @@
     const adv = over||course.recovery>0 ? 0 : Math.min(speed * dt,cap-dist);
     const prev = dist;
     dist += adv;
-    if(!over && dist===rules.duel&&!course.clearedBoss&&!course.boss){
-      const q=make("ronin",0,bossDistance()+4,{boss:true,enemy:true,age0:0,health:rules.bossLife,turn:0,attack:1.85,open:0,hits:0,sign:1,lastStrike:-10});course.boss=q;items.push(q);clearInput();big=null;hud();
-    }
+
 
     while (!over && course.lootIndex < rules.loot.length) {
       const [at, n, x] = rules.loot[course.lootIndex];
@@ -2367,6 +2385,7 @@
       from +
       (rules.speeds[section] - from) *
         easeIn((dist - section * rules.section) / rules.ramp);
+    speed*=[1,1.12,1.26][arcade.tier];
     if(!course.boss && ((dist>=357&&dist<380)||(dist>=472&&dist<498)))speed*=.69;
     const adv = advance(dt);
     for (const q of items) {
@@ -2726,7 +2745,7 @@
     g.restore();
   }
   function gate() {
-    const gateAt = dist < 500 ? 500 : course.era===0?1700:rules.gates[course.era];
+    const gateAt = dist < 500 ? 500 : rules.gates[course.era];
     if(dist<gateAt-11)return;
     const z = Math.max(0.46, gateAt - dist),
       k = sc(z),

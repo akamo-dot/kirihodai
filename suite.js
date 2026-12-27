@@ -27,7 +27,8 @@ function suiteFoley(q,land,speed=1){
  case "panel":case "speaker":case "device":case "mic":
    if(!land&&recording(v==="panel"?"tv":"speaker",rate*(v==="device"?1.4:1),gain))break;
    noise(v==="panel"?1750:770,147,.18,.64);knock(124,.49);break;
- case "glass":case "bottle":case "porcelain":case "pot":
+ case "porcelain":if(!q.shard){if(!land)recording("edge",.94,.78);else knock(295,.4);break}
+ case "glass":case "bottle":case "pot":
    if(!land)recording("crack",rate);
    if(!recording("shatter",rate*(v==="glass"?1.13:v==="bottle"?.9:.72),gain*(land?.42:.9),land?0:.033))noise(4520,1630,.17,.29);
    if(v!=="glass")knock(286,.32);break;
@@ -95,7 +96,7 @@ function makeSuite(t,images,host){
      art:{image,l,top,w,h,solid,drained}}
  });
  const sky=id==="balloon";
- let knockAt=-10,lean=1;
+ let lean=1;
  let colors=[],serial=0,popped=0,nextFloat=0,lastPop=-1;
  function spawnBalloon(y){
    const lane=(serial*3)%5;
@@ -283,6 +284,10 @@ function makeSuite(t,images,host){
        w:q.art.w*(n===2?.85:.59),h:q.art.h*(n===2?.46:.26),
        c:base,age:0,life:rnd(.48,.74),tie:j===0})
    }
+   if(sky&&host.festival)for(let j=0;j<22&&burst.length<190;j++){
+     const a=rnd(-1.14,1.14),v=rnd(380,1040);
+     burst.push({fest:true,x:q.x,y:q.y,vx:Math.sin(a)*v*.7,vy:-Math.cos(a)*v,age:0,life:rnd(1.3,2.25),r:rnd(0,6),c:["#ff407d","#ffe778","#83ffff","#a780ff","#ff8938"][j%5]})
+   }
    if(!mix.old&&recording("pop",clamp(184/q.art.w,.82,1.18)))return;
    const delay=Math.min(.16,Math.max(0,lastPop+.026-clock));
    lastPop=clock+delay;
@@ -308,7 +313,7 @@ function makeSuite(t,images,host){
      nz("lowpass",365,124,.71,.36,.15);
      nz("bandpass",rnd(2100,4600),600,1,.04,rnd(.043,.11))
    }
-   for(const p of burst){p.age+=dt;p.x+=dt*p.vx;p.y+=dt*p.vy;if(!p.smoke)p.vy+=dt*(p.crumb?3030:1110);
+   for(const p of burst){p.age+=dt;p.x+=dt*p.vx;p.y+=dt*p.vy;if(p.fest){p.vx*=Math.exp(-dt*2);p.vx+=Math.sin(p.age*11+p.r)*dt*440;p.vy=Math.min(248,p.vy+dt*990)}else if(!p.smoke)p.vy+=dt*(p.crumb?3030:1110);
      if(p.latex){const drag=Math.exp(-dt*4.7);p.vx*=drag;p.vy=p.vy*drag+dt*800}
      if(p.crumb&&p.y>=p.floor){p.y=p.floor;p.vx*=.49;p.vy=0}
    }
@@ -343,7 +348,7 @@ function makeSuite(t,images,host){
    for(const p of burst){
      const a=p.age/p.life;
      g.save();g.translate(p.x,p.y);g.globalAlpha=1-a;
-     if(p.latex)drawLatex(p);else if(p.crumb){
+     if(p.fest){g.rotate(p.r+p.age*6);g.fillStyle=p.c;g.fillRect(-7,-4,14,9*Math.cos(p.age*15+p.r))}else if(p.latex)drawLatex(p);else if(p.crumb){
        g.rotate(a*6);g.drawImage(cores,p.sx*cores.width,p.sy*cores.height,18,14,-p.crumb/2,-p.crumb/2,p.crumb,p.crumb*.78)
      }else if(p.ember){
        g.strokeStyle="#ffc767";g.lineWidth=2.2;g.beginPath();g.moveTo(0,0);g.lineTo(p.vx*.026,p.vy*.026);g.stroke()
@@ -369,7 +374,7 @@ function makeSuite(t,images,host){
    cv.style.cssText="width:"+width+"px;height:"+width*1.5+"px;top:"+(-Math.min(52,h*.06))+"px;left:0";
  }
  function reset(){
-   blades.beamOff();pid=null;fx.reset();knockAt=-10;fallTime=2;physics.reset();drops=[];pools=[];paper=[];burst=[];lastPour=blast=ignition=-1;crackle=0;pieces=original.slice();clock=age=count=air=0;
+   blades.beamOff();pid=null;fx.reset();fallTime=2;physics.reset();drops=[];pools=[];paper=[];burst=[];lastPour=blast=ignition=-1;crackle=0;pieces=original.slice();clock=age=count=air=0;
    stamp=-1;done=new Set();marks=[];trail=[];phase="idle";
    if(sky){
      pieces=[];colors=[];serial=popped=nextFloat=0;lastPop=-1;
@@ -472,6 +477,26 @@ function makeSuite(t,images,host){
    }
    g.restore()
  }
+ function shatterVase(){
+   for(const q of [...pieces]){
+     if(!q.breakOnFloor||q.shard)continue;
+     physics.remove(q);
+     let bits=[q];
+     for(let round=0;round<4;round++){
+       bits=bits.flatMap(b=>{
+         if(area(b.P)<1150)return [b];
+         const [x,y]=cen(b.P),a=rnd(0,Math.PI),nx=Math.cos(a),ny=Math.sin(a);
+         const ps=split(b.P,x,y,nx,ny);
+         if(ps.some(P=>area(P)<138))return [b];
+         const ends=ps[0].filter(p=>Math.abs((p[0]-x)*nx+(p[1]-y)*ny)<.02);
+         if(ends.length<2)return [b];
+         return ps.map((P,j)=>child(b,P,j,{ends:[ends[0],ends.at(-1)],nx,ny}))
+       })
+     }
+     for(const b of bits){b.shard=true;b.breakOnFloor=false;b.vx=clamp((b.x-q.x)*2+rnd(-145,145),-425,425);b.vy=rnd(-360,-40);b.spin=rnd(-6,6)}
+     pieces.splice(pieces.indexOf(q),1,...bits);tidy();recording("shatter",.79,1.1)
+   }
+ }
  function hero(pair){
 
    if(id==="tv"){
@@ -544,7 +569,7 @@ function makeSuite(t,images,host){
            if(id==="tv"&&!q.i){
              p.vx=seated?side*8:drive*189;p.vy=seated?0:-44;p.spin=seated?0:drive*.16
            }else if(id==="museum"&&!q.i){
-             p.vx=seated?side*35:drive*157;p.vy=0;p.spin=seated?side*.065:drive*.18
+             p.front=upper&&!seated;p.vx=seated?side*23:drive*330;p.vy=0;p.spin=seated?side*.035:drive*.43
            }else if(v==="cake"){
              p.vy=0;p.spin=seated?side*.024:drive*.1;
              p.vx=seated?side*14:drive*138
@@ -559,17 +584,17 @@ function makeSuite(t,images,host){
        const furniture=id==="tv"||id==="wedding"&&q.i===8;
        if(furniture){
          lean=Math.sign(Z[0]-A[0])||Math.sign(A[0]-512)||1;
-         knockAt=clock;
+
          // The two supports splay apart. Let the weight above transfer through contact.
          for(const part of pair){
            const upper=part.y<q.y;
            const side=Math.abs(part.x-512)>60?Math.sign(part.x-512):upper?lean:-lean;
-           part.vx=side*(upper?191:103);part.vy=upper?-63:0;
+           part.vx=side*(upper?68:40);part.vy=upper?12:0;
            part.spin=(upper?lean:side)*(id==="tv"?.92:.69);
            part.slide=true;
-           if(id==="tv"&&!upper){part.baseRail=true;part.vx=-lean*168;part.spin=-lean*.57}
+           if(id==="tv"&&!upper){part.baseRail=true;part.vx=-lean*57;part.spin=-lean*.57}
          }
-         feedback.emit("land");
+
          osc("sine",113,39,.23,.45);nz("lowpass",840,140,.84,.16,.44,.072)
        }
        const above=id==="wedding"&&q.i===8?[0,1,2,4,7]:id==="tv"?[0,3,4,5]:[0];
@@ -577,7 +602,8 @@ function makeSuite(t,images,host){
          if(p.gen||p.falling||!above.includes(p.i))return p;
          if(id==="wedding"&&p.i===7)physics.remove(p);
          const sign=p.x<512?-1:1;
-         const loose=furniture?{...p,falling:true,spin:lean*.23,vx:lean*66,vy:-45}:
+         const arm=clamp((p.x-512)/400,-1,1),resist=1/Math.sqrt(1+suiteWeight(p));
+         const loose=furniture?{...p,falling:true,spin:arm*resist*.39,vx:arm*resist*24,vy:0}:
            {...p,falling:true,spin:sign*.34,vx:sign*53};
          // Do not let a falling object cross back into the stroke that removed its support.
          seen.add(loose);return loose
@@ -685,7 +711,7 @@ function makeSuite(t,images,host){
      air=clock+1.5;nz("bandpass",t.air,t.air*.88,1.8,2.1,mix.gain(mix.db.air)*.65,0,false,.51)
    }
    paperStep(dt);burstStep(dt);
-   if(sky)floatStep(dt);else{physics.advance(dt,pieces);pour(dt)}
+   if(sky)floatStep(dt);else{physics.advance(dt,pieces);if(id==="museum")shatterVase();pour(dt)}
  }
  function rims(q){
    // Only actual polygon sides on a cut line can expose a section.
@@ -809,11 +835,6 @@ function makeSuite(t,images,host){
    const active=pieces.slice();
 
    g.save();
-   const elapsed=clock-knockAt;
-   if(elapsed<.45&&feedback.motion){
-     const force=Math.sin(elapsed*46)*Math.exp(-elapsed*8);
-     g.translate(512+lean*force*14,1020+force*19);g.rotate(lean*force*.027);g.translate(-512,-1020)
-   }
    if(sky)active.sort((a,b)=>a.art.w-b.art.w);
    else active.sort((a,b)=>order(a)-order(b));
    if(id==="wedding"){
@@ -942,6 +963,11 @@ function suitePhysics(id,t){
  }
  M.Events.on(engine,"collisionStart",e=>{
    const now=engine.timing.timestamp;
+   if(id==="museum")for(const {bodyA,bodyB} of e.pairs){
+     const a=bodyA.parent,b=bodyB.parent;
+     const floor=a.isStatic?a:b.isStatic?b:null,body=floor===a?b:a,q=body.roomPiece;
+     if(floor&&floor.position.y/k>=base[0]&&q?.i===0&&!q.shard&&body.velocity.y>1.2)q.breakOnFloor=true
+   }
    if(now-last<115)return;
    for(const {bodyA,bodyB} of e.pairs){
      const a=bodyA.parent,b=bodyB.parent;

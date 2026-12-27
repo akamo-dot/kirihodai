@@ -58,7 +58,7 @@
     <link rel="stylesheet" href="./dojo.css" />
     <link rel="stylesheet" href="./gear.css" />
     <link rel="stylesheet" href="./brand.css" />
-  <link rel="stylesheet" href="path.css"><link rel="stylesheet" href="musou.css"><link rel="stylesheet" href="polish.css"><script src="forge.js"></script><script src="glass.js"></script></head>
+  <link rel="stylesheet" href="path.css"><link rel="stylesheet" href="musou.css"><link rel="stylesheet" href="polish.css"><script src="forge.js"></script><script src="glass.js"></script><link rel="stylesheet" href="./arcade.css"></head>
   <body class="opening"><canvas hidden id="intro" aria-label="斬れ"></canvas><div id="wipe" hidden></div>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
     <button class="toHome" id="playHome" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button>
@@ -70,7 +70,6 @@
     <div id="msg" role="status"></div>
     <dialog style="max-height:90dvh;overflow-y:auto;touch-action:pan-y" id="feelDialog" aria-labelledby="feelHeading">
       <h2 id="feelHeading">手応えの設定</h2>
-      <label style="display:flex;align-items:center;justify-content:space-between;padding:8px">効果音<select id="audioSet" style="font:inherit;background:#241d19;color:#ffe4b2;border:1px solid #a88a57;border-radius:6px;padding:9px"><option value="new">新しい音</option><option value="old">前の音</option></select></label>
       <button id="vibration" role="switch" hidden>振動</button>
       <button id="motion" role="switch">画面の揺れ</button>
       <select id="lightChoice" aria-label="刀の光の色" hidden><option value="#b2faff">氷青</option><option value="#ff6940">朱</option><option value="#ffca36">金</option><option value="#98ffab">若葉</option></select>
@@ -110,7 +109,14 @@
         マスターモード
       </button>
     </main>
-    <dialog id="readyMode"><h2></h2><p></p><button id="begin">ズバる</button><button id="cancelMode">ホーム</button></dialog><section id="practice" hidden>
+    <dialog id="tiers"><h2></h2>
+<button data-tier="0">ノーマル<small></small></button><button data-tier="1">ハード<small></small></button><button data-tier="2">修羅<small></small></button>
+<form method="dialog"><button>ホームに戻る</button></form></dialog>
+<div id="identity"><button id="editMe" aria-label="プロフィールを編集"><img id="avatar" alt=""><span id="nick"></span></button></div>
+<dialog id="profileEdit"><h2>プロフィール</h2><label><img id="pic" alt=""><input type="file" accept="image/*" id="upload" hidden>画像を選ぶ</label><button id="defaultPic">元に戻す</button>
+<input type="text" maxlength="8" id="displayName" placeholder="プレイヤー" aria-label="名前"><p>この端末だけに保存します</p><button id="saveMe">保存</button><form method="dialog"><button>閉じる</button></form></dialog>
+<div id="medal"><b id="caption87"></b><strong id="score87"></strong><span id="detail87"></span></div>
+<dialog id="readyMode"><h2></h2><p></p><button id="begin">ズバる</button><button id="cancelMode">ホーム</button></dialog><section id="practice" hidden>
       <div id="picker">
         <button id="titleBack" class="toHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button>
         <div>
@@ -124,7 +130,7 @@
       </div>
       <div id="arena" hidden>
         <canvas id="mat" aria-label="巻藁をなぞって斬る"></canvas>
-        <button id="suiteFinish">おわる</button><div id="read" role="status">0 太刀</div>
+        <button id="balloonType" hidden>通常・バルーン</button><button id="suiteFinish">おわる</button><div id="read" role="status">0 太刀</div>
         <button id="practiceHome" class="toHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button
         ><button id="matSound">音 あり</button>
         <section id="suiteEnd" hidden><small></small><h2></h2><p></p><button id="suiteRetry">もう一回</button><button id="suiteNext">次の部屋</button><button id="suiteList">選び直す</button></section><div id="matActions">
@@ -189,7 +195,7 @@
     <script src="./core.js"></script>
     <script src="./art.js"></script>
     <script src="./sprites.js"></script>
-    <script src="playstats.js"></script><script src="mix.js"></script><script src="music.js"></script><script src="flair.js"></script><script src="./sound.js"></script>
+    <script src="arcade.js"></script><script src="playstats.js"></script><script src="mix.js"></script><script src="music.js"></script><script src="flair.js"></script><script src="./sound.js"></script>
     <script src="./feedback.js"></script>
     <script src="./gallery.js"></script>
     <script src="./matter.js"></script>

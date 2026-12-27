@@ -281,8 +281,8 @@ function render() {
     const brush = 'px "Yuji Boku","Hiragino Mincho ProN",serif',
       giantOn = state === "giant";
     g.textAlign = "center";
-    if(mode==="normal"&&combo>1){
-      comboBadge(g,combo,W/2,giantOn?70:142,Math.min(.84,W/440),F.combo-comboT,clamp(comboT/.23,0,1),calm||flair.reduce);
+    if((mode==="normal"||mode==="hard")&&combo>1){
+      comboBadge(g,combo,W/2,giantOn?70:$("msg").classList.contains("on")?Math.min(H*.42,Math.max(210,H*.34)):142,Math.min(.84,W/440),F.combo-comboT,clamp(comboT/.23,0,1),calm||flair.reduce);
     }else if (combo > 1) {
       const z = 1 + bump * 0.14,
         f = giantOn ? 46 : Math.min(140, W * 0.34);

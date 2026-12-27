@@ -601,7 +601,6 @@ function senEnd() {
   q.t = 0;
   stroke = null;
   spark = 1;
-  click();
 
   const m = n
       ? Math.atan2(

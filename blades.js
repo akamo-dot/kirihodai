@@ -14,7 +14,7 @@ const blades = (() => {
     nz("lowpass", 420, 90, 1, 0.09, 0.9, 0.055, false, 0.001, true);
   }
   function ready() {
-    if(recording("kamae"))return;
+    if(recording("draw",.68,.74)){osc("sine",224,69,.21,.48);nz("bandpass",1680,245,1.3,.18,.34);return}
     nz("bandpass", 2300, 1900, 2, 0.03, 0.55, 0, false, 0.001);
     nz("lowpass", 700, 160, 1, 0.05, 0.6, 0, false, 0.001, true);
     for (const [q, v, d] of [

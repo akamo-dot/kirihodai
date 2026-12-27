@@ -63,6 +63,7 @@ try {
   if (Number.isFinite(hard?.n)) recs.hard = hard;
 } catch {}
 function clean() {
+  arcade.win(false);
   actions.reset();
   feedback.emit("reset");
   brand.reset();
@@ -119,6 +120,7 @@ function start(m = "normal") {
   clean();
   $("playHome").hidden = false;
   mode = m;
+  if(m==="hard")recs.hard=arcade.hardRecord;
   playStats.begin(m,gear.current?.name);
   arcadeMusic.play(m);if(m!=="setsuna")mix.start("kamae");
   pathA.resetRun();
@@ -135,7 +137,7 @@ function start(m = "normal") {
   }
   state = "play";
   if(m==="hard")say(
-    "ハード",
+    arcade.name,
     m === "hard" ? "白い光は斬れ。ドクロは斬るな" : "光が消えるまで斬る",
     0.95,
   );
@@ -153,20 +155,21 @@ function say(a, b, ms) {
   const m = $("msg");
   m.className = "";
   if (!a && !b) return;
-  m.style.top = a === "ハード" || a === "斬りまくれ" ? "51%" : "";
+  m.style.top = a === "ハード" || a==="修羅" || a === "斬りまくれ" ? "51%" : "";
   m.textContent = a;
   if (b) {
     const s = document.createElement("small");
     s.textContent = b;
     m.append(s);
   }
+  const current=m.firstChild;
   void m.offsetWidth;
   m.className = "on";
   if (ms)
     later.push([
       t + ms,
       () => {
-        if (m.firstChild?.textContent === a) m.className = "";
+        if (m.firstChild === current) m.className = "";
       },
       1,
     ]);
@@ -220,6 +223,7 @@ function toss(k, x, y, vx, vy, z = 1) {
     o.tube = fallingTube(o);
     planes = o.tube.initial;
   }
+  if(mode==="hard"){const reach=arcade.tier===2?1.5:1.18;x=clamp(W/2+(x-W/2)*reach,36,W-36);vx*=reach}
   return make(o, o.hull, x, y, angle, vx, vy, rnd(-1, 1), 0, false, planes);
 }
 
@@ -241,11 +245,11 @@ function wave() {
       q.rad *= 0.84;
     }
   }
-  return mode === "hard" ? interval * 0.88 : interval;
+  return mode === "hard" ? interval * (arcade.tier===2?.64:.84) : interval;
 }
 function waveOf() {
   const m = W / 2,
-    v = 60 + lv * 16,
+    v = (60 + lv * 16)*(arcade.tier===2?1.54:1.18),
     top = -90,
     r = Math.random();
   // 常にリンゴ、タンク、ハードでは爆弾の場所を確保する。
@@ -625,7 +629,7 @@ function finish() {
   };
   try {
     localStorage.setItem(
-      mode === "hard" ? "kirihodai-v1-hard" : "kirihodai-v1-rec",
+      mode === "hard" ? arcade.sliceKey : "kirihodai-v1-rec",
       JSON.stringify(recs[mode]),
     );
     if (mode === "normal")

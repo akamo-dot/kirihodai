@@ -8,16 +8,17 @@ const MODES = [
     ["spot", "指定斬り", "水色の線の間を斬る"],
     ["point", "急所斬り", "弱点を見抜いて一太刀で崩す"],
   ],
-  UNIT = { normal: "斬", hard: "斬", sen: "点", spot: "本", point: "点" },
+  UNIT = { shura:"斬",normal: "斬", hard: "斬", sen: "点", spot: "本", point: "点" },
   asc = (m) => m === "setsuna",
   fmt = (m, v) => (asc(m) ? (v / 1000).toFixed(3) + "秒" : v + UNIT[m]);
-let ranks = { normal: [], hard: [], setsuna: [], sen: [], spot: [], point: [] },
+let ranks = { shura:[],normal: [], hard: [], setsuna: [], sen: [], spot: [], point: [] },
   pend = null,
   tab = "normal";
 try {
   const v = JSON.parse(localStorage.getItem("kirihodai-v1-rank"));
   if(v?.point?.length&&!v.pointScored){ranks.pointLegacy=v.point;v.point=[]}
   else if(v?.pointLegacy)ranks.pointLegacy=v.pointLegacy;
+  if(Array.isArray(v?.shura))ranks.shura=v.shura.slice(0,10);
   for (const [k] of MODES)
     if (Array.isArray(v?.[k]))
       ranks[k] = v[k]
@@ -68,12 +69,14 @@ function ending(v) {
   $("playHome").hidden = true;
   $("end").hidden = false;
   $("bg").hidden = true;
+  if(["normal","hard","sen"].includes(mode))arcade.win(true,fmt(mode,v));
   if (!(v > 0)) return;
-  const n = placeOf(mode, v);
+  const boardKey=mode==="hard"&&arcade.tier===2?"shura":mode;
+  const n = placeOf(boardKey, v);
   if (n > 10) return;
-  pend = { m: mode, v };
+  pend = { m: boardKey, v };
   $("place").textContent = n + "位入賞　誰の記録？";
-  $("name").value = "";
+  $("name").value = arcade.profile;
   $("entry").hidden = false;
   offerPlayers();
 }
@@ -81,7 +84,7 @@ function showRank(m, me) {
   tab = m;
   $("rank").hidden = false;
   [...$("tabs").children].forEach((b, i) =>
-    b.setAttribute("aria-pressed", String(MODES[i][0] === m)),
+    b.setAttribute("aria-pressed", String((MODES.filter(a=>a[0]!=="point")[i]?.[0]||"shura") === m)),
   );
   const l = $("list");
   l.textContent = "";
@@ -137,10 +140,11 @@ MODES.forEach(([k, n]) => {if(k==="point")return;
   b.onclick = () => showRank(k);
   $("tabs").append(b);
 });
+const shuraTab=document.createElement("button");shuraTab.textContent="修羅";shuraTab.onclick=()=>showRank("shura");$("tabs").append(shuraTab);
 $("close").onclick = () => {
   $("rank").hidden = true;
 };
-$("er").onclick = () => showRank(mode);
+$("er").onclick = () => showRank(mode==="hard"&&arcade.tier===2?"shura":mode);
 $("mr").onclick = () => showRank(tab);
 $("playHome").onclick = $("em").onclick = toMenu;
 MODES.forEach(([k, n, d], i) => {

@@ -90,7 +90,7 @@ function makeBoard(target,images,host){
        if(edge.length>=2){
          const start=world(q,edge[0]),end=world(q,edge.at(-1));
          if(preview)fx.mark(start,end,sword==="beam");
-         else fx.burn(start,end)
+         else if(!root)fx.burn(start,end)
        }
        if(preview){hit=true;continue}
      }
@@ -100,7 +100,7 @@ function makeBoard(target,images,host){
      const next=[p1,p2].map(P=>{
        const c=cen(P),sign=c[1]>m+c[0]*slope?1:-1,thin=area(P)<4*R*R;
        const span=Math.max(...P.map(p=>p[1]))-Math.min(...P.map(p=>p[1]));
-       const round=thin&&span<2.25*R&&Math.abs(slope)<.7&&Math.max(...P.map(p=>p[0]))-Math.min(...P.map(p=>p[0]))>1.85*R;
+       const round=(!root||sword!=="beam")&&thin&&span<2.25*R&&Math.abs(slope)<.7&&Math.max(...P.map(p=>p[0]))-Math.min(...P.map(p=>p[0]))>1.85*R;
        const Q={...q,P,cache:null,T:q.T.slice(),B:q.B.slice(),at:t+delay,disc:round?c[1]:0,roll:sign};
 
        if(sword==="beam"){
@@ -110,7 +110,14 @@ function makeBoard(target,images,host){
            if(Math.abs((p[0]-A[0])*v-(p[1]-A[1])*u)<.01*len&&Math.abs((z[0]-A[0])*v-(z[1]-A[1])*u)<.01*len)
              Q.burns.push({p,z,at:t});
          }
-         Q.burns.push(...(q.burns||[]).filter(b=>P.some(p=>hyp(p[0]-b.p[0],p[1]-b.p[1])<.05)));
+         // Keep only the portion of each old hot edge owned by this child.
+         for(const b of q.burns||[]){
+           const side=(p)=>((p[0]-A[0])*v-(p[1]-A[1])*u)*Math.sign((c[0]-A[0])*v-(c[1]-A[1])*u);
+           const a=side(b.p),z=side(b.z);
+           if(a<0&&z<0)continue;
+           const mid=b.p.map((x,i)=>x+(b.z[i]-x)*a/(a-z||1));
+           Q.burns.push({...b,p:a<0?mid:b.p,z:z<0?mid:b.z})
+         }
        }
        (sign>0?Q.T:Q.B).push({...plane,b:thin&&Math.abs(slope)<1?sign*.92:plane.b});
        Q.dx=clamp(q.x+sign*(thin?10:5),-40,40);Q.dy=clamp(q.y+(thin?rnd(22,46):rnd(-12,9)),-57,57);
@@ -232,7 +239,7 @@ function makeBoard(target,images,host){
          for(const {p,z,at} of q.burns){
            const heat=clamp(1-(t-at)/2,0,1);
            g.beginPath();g.moveTo(...p);g.lineTo(...z);
-           for(const [w,color,al] of [[15,"#582200",.45],[11,"#281100",.92],[8,"#ff3900",heat],[4,"#ffad32",heat],[1.8,"#ffefad",heat]]){
+           for(const [w,color,al] of [[7,"#67360f",.32],[4,"#3c1b0a",.87],[3,"#f53003",heat],[1.4,"#ffad32",heat],[.65,"#fff4cd",heat]]){
              g.lineWidth=w;g.globalAlpha=al;g.strokeStyle=color;g.stroke()
            }
          }

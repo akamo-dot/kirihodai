@@ -9,8 +9,7 @@ const mix=(()=>{
  let wet,amount,ctx,out,mode="home",stage="",phase="",result=false,old=false,epoch=0,edge=null,boot=false;
  let manifest,voices=[],lastChop=-1,spacing=0;
  const banks=new Map(),loads=new Map(),last=new Map();
- try{old=localStorage.getItem("zubaban-audio-set")==="old"}catch{}
- const setting=document.getElementById("audioSet");
+
  const current=k=>old&&["edge","saya","shatter"].includes(k)?"old_"+k:k;
  const primers=new Map();
  function prime(name){
@@ -18,7 +17,7 @@ const mix=(()=>{
    if(!primers.has(name))primers.set(name,fetch(url).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
    return primers.get(name)
  }
- if(setting){
+ if(document.getElementById("menu")&&!document.getElementById("dashShare")){
    manifest=fetch("./public/audio/index.json").then(r=>r.json()).catch(()=>{manifest=null;return {}});
    manifest.then(list=>{for(const key of ["edge","saya"])for(const name of list[current(key)]||[])prime(name)})
  }
@@ -133,7 +132,13 @@ const mix=(()=>{
  function end(best){
    if(result)return;
    result=true;setPhase("");arcadeMusic.shape();
-   if(best)start("zuba")
+   if(mode==="setsuna"||mode==="sen"){
+     for(const at of [0,.142]){
+       osc("sine",193,57,.41,at?.82:.59,at);
+       osc("triangle",304,118,.18,.22,at);
+       nz("bandpass",1100,192,1.1,.095,.53,at)
+     }
+   }else if(best)start("zuba")
  }
  function chop(){
    const now=ctx.currentTime,dt=now-lastChop;
@@ -141,14 +146,6 @@ const mix=(()=>{
    spacing=dt;lastChop=now;return even
  }
  function title(){if(!boot&&ctx&&mode==="home"){boot=true;start("zuba")}}
- if(setting){
-   setting.value=old?"old":"new";
-   setting.onchange=()=>{
-     old=setting.value==="old";
-     try{localStorage.setItem("zubaban-audio-set",setting.value)}catch{}
-     flush();epoch++;audio();preload(mode)?.then(()=>play("edge"))
-   }
- }
  addEventListener("pagehide",flush);
  document.addEventListener("visibilitychange",()=>{if(document.hidden)flush()});
  return {reverb(v){wet=v;amount=v.gain.value},play,attach,track,enter,start,title,end,setPhase,flush,chop,db,gain,
