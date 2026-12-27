@@ -296,6 +296,7 @@ function makeSuite(t,images,host){
  }
  let pieces,clock,phase,age,count,done,ken=host.ken,sword=host.effect,
    pid=null,last,trail,marks,stroke,seen,k,air,stamp,scored;
+ const fx=practiceLight(g,2.55,arena);let fallTime=2,pending=0,realTime=0,velocity=0,lastMove=0;
  const bind=(type,fn)=>cv.addEventListener(type,fn,{signal:host.signal});
  function resize(){
    const w=arena.clientWidth,h=arena.clientHeight;if(!w||!h)return;
@@ -305,7 +306,7 @@ function makeSuite(t,images,host){
    cv.style.cssText="width:"+width+"px;height:"+width*1.5+"px;top:"+(-Math.min(52,h*.06))+"px;left:0";
  }
  function reset(){
-   blades.beamOff();pid=null;physics.reset();drops=[];pools=[];paper=[];burst=[];lastPour=blast=ignition=-1;crackle=0;pieces=original.slice();clock=age=count=air=0;
+   blades.beamOff();pid=null;fx.reset();fallTime=2;physics.reset();drops=[];pools=[];paper=[];burst=[];lastPour=blast=ignition=-1;crackle=0;pieces=original.slice();clock=age=count=air=0;
    stamp=-1;done=new Set();marks=[];trail=[];phase="idle";
    end.hidden=true;host.startSwings();$("read").textContent="0 太刀";
  }
@@ -364,10 +365,10 @@ function makeSuite(t,images,host){
  function child(q,P,j,h){
    const [a,b]=cen(P),c=Math.cos(q.r),s=Math.sin(q.r),dir=j?-1:1;
    return {...q,P,a,b,x:q.x+c*(a-q.a)-s*(b-q.b),y:q.y+s*(a-q.a)+c*(b-q.b),
-    rims:null,gen:q.gen+1,age:q.age,wait:0,slid:0,slide:false,edges:[...q.edges,h.ends],
+    rims:null,gen:q.gen+1,age:q.age,wait:0,slid:0,slide:false,edges:[...q.edges,Object.assign(h.ends.slice(),{burn:sword==='beam'?clock:null})],
     vx:q.vx-q.spin*(s*(a-q.a)+c*(b-q.b))+dir*(c*h.nx-s*h.ny)*13,
     vy:q.vy+q.spin*(c*(a-q.a)-s*(b-q.b))+dir*(s*h.nx+c*h.ny)*5,
-    spin:q.spin+dir*.042,hot:sword==="beam"}
+    spin:q.spin+dir*.042}
  }
  function prop(n,x,y,size,vx,vy){
    const P=Array.from({length:16},(_,i)=>[x+size*.46*Math.cos(TAU*i/16),y+size*.46*Math.sin(TAU*i/16)]);
@@ -445,6 +446,7 @@ function makeSuite(t,images,host){
    for(const q of pieces.slice()){
      if(seen.has(q)||!pieces.includes(q)||q.wait>0)continue;
      const h=section(q,A,Z);if(!h)continue;
+     if(sword==="beam")fx.burn(worldPoint(q,h.ends[0]),worldPoint(q,h.ends.at(-1)));
      const first=!done.has(q.i);done.add(q.i);
      if(first&&id==="moving"&&q.i===0)stroke.blocked=true;
      let pair=h.ps.map((P,j)=>child(q,P,j,h));
@@ -505,26 +507,43 @@ function makeSuite(t,images,host){
    }
    if(hit){
      if(!scored){host.noteSwing(A,Z);$("read").textContent=++count+" 太刀";scored=true}
-     feedback.emit("cut",sword,Z[0]-A[0],Z[1]-A[1]);
+     if(!ken)feedback.emit("cut",sword,Z[0]-A[0],Z[1]-A[1]);
      tidy();
    }
  }
  function sweep(A,Z){
    const lines=sword==="claw"?clawLines(A,Z,32):[[A,Z]];
-   for(const [a,b] of lines){
+   for(const [lane,[a,b]] of lines.entries()){
      if(sword==="claw")seen.clear();
      if(ken){
-       if(pieces.some(q=>section(q,a,b))){marks.push([a,b,stroke]);edgeSound(sword)}
+       let hit=false;
+       const group=(stroke.lanes??=[])[lane]??=new Set();
+       for(const q of pieces){
+         const h=section(q,a,b);if(!h)continue;
+         hit=true;
+         if(group.has(q))continue;
+         group.add(q);
+         fx.mark(worldPoint(q,h.ends[0]),worldPoint(q,h.ends.at(-1)),sword==="beam");
+         if(!stroke.sounded){
+           edgeSound(sword);stroke.sounded=true;
+           feedback.emit("cut",sword,b[0]-a[0],b[1]-a[1]);
+           $("read").textContent=(count+(++pending))+" 太刀"
+         }
+       }
+       if(hit)marks.push([a,b,stroke])
      }else strike(a,b);
-     trail.push([a,b,clock])
+     trail.push([a,b,realTime])
    }
  }
  function point(e){return canvasPoint(cv,e,k)}
  function move(e){
-   if(pid!==e.pointerId||phase!=="cut")return;
+   if(pid!==e.pointerId||phase!=="cut"||(ken&&age>=3))return;
    const z=point(e),dx=z[0]-last[0],dy=z[1]-last[1],len=hyp(dx,dy);
    if(len<5)return;
-   if(sword==="beam")blades.move(false,len*22);
+   if(sword==="beam"){
+     const now=performance.now();
+     velocity=len/2.55*1000/Math.max(4,now-lastMove);lastMove=now
+   }
    if(stroke.dx*dx+stroke.dy*dy<0||stroke.ax*dx+stroke.ay*dy<.45*len){seen.clear();scored=false;stroke={}}
    if(stroke.ax===undefined){stroke.ax=dx/len;stroke.ay=dy/len}
    stroke.dx=dx;stroke.dy=dy;sweep(last,z);last=z
@@ -533,27 +552,44 @@ function makeSuite(t,images,host){
    if(pid===null||e&&pid!==e.pointerId)return;
    if(e&&e.type==="pointerup")move(e);
    pid=null;blades.beamOff();age=0;
-   if(ken&&marks.length){phase="beat";blades.sheathe()}else phase="idle"
+   if(ken&&marks.length){phase="beat";feedback.emit("lift",sword);blades.sheathe()}else phase="idle"
  }
  bind("pointerdown",e=>{
    if(phase!=="idle"||pathA.freeze)return;
    audio();cv.setPointerCapture(e.pointerId);pid=e.pointerId;last=point(e);age=0;phase="cut";
-   host.beginSwing();seen=new Set();scored=false;stroke={};marks=[];
-   if(sword==="beam"){blades.beamOn();blades.move(true,0)}else if(ken)blades.ready()
+   if(ken)feedback.emit("touch",sword);
+   host.beginSwing();pending=0;seen=new Set();scored=false;stroke={};marks=[];
+   if(sword==="beam"){velocity=0;lastMove=performance.now();blades.beamOn();blades.move(true,0)}else if(ken)blades.ready()
  });
  bind("pointermove",move);for(const e of ["pointerup","pointercancel","lostpointercapture"])bind(e,lift);
  function step(dt){
    if(phase==="end")return;
-   clock+=dt;age+=dt;
-   if(phase==="cut"&&ken&&age>=3)lift();
+   realTime+=dt;age+=dt;
+   if(sword==="beam"&&pid!==null&&(!ken||age<3)){
+     velocity*=Math.exp(-dt*6);blades.move(true,velocity)
+   }
+   trail=trail.filter(l=>realTime-l[2]<.135);
+   const frozen=ken&&(phase==="cut"||phase==="beat"&&age<.45);
+   fx.step(dt,frozen);
+   if(frozen){
+     if(sword==="beam"&&phase==="cut"&&age>=3&&age-dt<3)blades.beamOff();
+     return
+   }
+   if(phase==="beat")fallTime=0;
+   fallTime+=dt;dt*=practiceFall(fallTime);clock+=dt;
+   if(phase==="release"&&age>=.32)phase="idle";
    if(phase==="beat"&&age>=.45){
+     const before=new Set(pieces);
+     blades.scatter(new Set(marks.map(m=>m[2])).size,"desk");
      feedback.emit("release",sword);let prior;
      for(const [a,b,key] of marks){if(sword==="claw")seen.clear();if(prior!==key){seen.clear();scored=false;prior=stroke=key}strike(a,b)}
-     phase="idle";marks=[]
+     const falling=pieces.filter(q=>!before.has(q)&&q.gen);
+     falling.forEach((q,i)=>q.wait=i*Math.min(.009,.055/falling.length));
+     $("read").textContent=count+" 太刀";phase="release";age=0;marks=[]
    }
 
 
-   trail=trail.filter(l=>clock-l[2]<.135);
+
    if(clock>=air&&!document.hidden&&!mute){
      air=clock+1.5;nz("bandpass",t.air,t.air*.88,1.8,2.1,.054,0,false,.51)
    }
@@ -567,7 +603,7 @@ function makeSuite(t,images,host){
      const [x,y]=q.P[i],[u,v]=q.P[(i+1)%q.P.length],L=hyp(u-x,v-y);
      if(L<3)continue;
      const on=([a,b])=>Math.abs((a-x)*(v-y)-(b-y)*(u-x))<.035*L;
-     if(!q.edges.some(e=>on(e[0])&&on(e[e.length-1])))continue;
+     const edge=q.edges.find(e=>on(e[0])&&on(e[e.length-1]));if(!edge)continue;
      const w=Math.min(id==="museum"&&!q.i?10:q.stock.depth,L*.16,Math.sqrt(area(q.P))*.178);
      const theta=Math.atan2(v-y,u-x),dir=(q.b-y)*(u-x)<(q.a-x)*(v-y)?-1:1;
      const dx=(u-x)/L,dy=(v-y)/L;
@@ -577,7 +613,7 @@ function makeSuite(t,images,host){
        if(visible&&start===null)start=j;
        if(!visible&&start!==null){
          const length=j-start;
-         if(length>2)sides.push({x:x+start*dx,y:y+start*dy,L:length,w:Math.min(w,length*.16),theta,dir});
+         if(length>2)sides.push({burn:edge.burn,x:x+start*dx,y:y+start*dy,L:length,w:Math.min(w,length*.16),theta,dir});
          start=null
        }
      }
@@ -588,7 +624,7 @@ function makeSuite(t,images,host){
    const {cell,voice}=q.stock;
    const cw=cores.width/2,ch=cores.height/4;
    const cx=(cell%2+.5)*cw,cy=((cell>>1)+.5)*ch;
-   for(const {x,y,L,w,theta,dir} of q.rims??=rims(q)){
+   for(const {x,y,L,w,theta,dir,burn} of q.rims??=rims(q)){
      const facing=dir*Math.cos(theta+q.r);
      // Foreshortening hides most of the underside. Show the cut inside the silhouette.
      const depth=w*(.52+.44*Math.max(0,facing)-.32*Math.max(0,-facing));
@@ -606,12 +642,22 @@ function makeSuite(t,images,host){
      g.globalAlpha=1;
      const shade=g.createLinearGradient(0,0,0,depth);
      const soft=voice==="cake"||voice==="paper"||voice==="cloth";
-     shade.addColorStop(0,q.hot?"#ffccff":soft?"#6b351c70":"#0d0c0cd9");
-     shade.addColorStop(.13,q.hot?"#bb3bff99":soft?"#fff4d922":"#fff8e52b");
+     shade.addColorStop(0,soft?"#6b351c70":"#0d0c0cd9");
+     shade.addColorStop(.13,soft?"#fff4d922":"#fff8e52b");
      shade.addColorStop(.68,facing>0?"#140a0208":"#0d090745");
      shade.addColorStop(.94,soft?"#8d572322":"#0b0c1363");
-     shade.addColorStop(1,q.hot?"#180b25ec":soft?"#ffeac733":"#dfedff65");
-     g.fillStyle=shade;g.fillRect(0,0,L,depth);g.restore()
+     shade.addColorStop(1,soft?"#ffeac733":"#dfedff65");
+     g.fillStyle=shade;g.fillRect(0,0,L,depth);
+     if(burn!=null){
+       const band=Math.min(15,depth);
+       g.fillStyle="#281109dc";g.fillRect(0,0,L,band*.68);
+       g.globalAlpha=clamp(1-(clock-burn)/2,0,1);
+       const heat=g.createLinearGradient(0,0,0,band);
+       heat.addColorStop(0,"#fff3bc");heat.addColorStop(.23,"#ff800d");
+       heat.addColorStop(.54,"#fa2400");heat.addColorStop(1,"#bf150000");
+       g.fillStyle=heat;g.fillRect(0,0,L,band)
+     }
+     g.restore()
    }
  }
  function path(P){g.beginPath();for(const [x,y] of P)g.lineTo(x,y);g.closePath()}
@@ -675,19 +721,19 @@ function makeSuite(t,images,host){
    }
    for(const p of active){contact(p);draw(p)}
    splash();
-   drawSheets();fire();drawBurst();
+   drawSheets();fire();drawBurst();fx.paint();
    g.lineCap="round";
-   for(const [a,b,start] of [...marks,...trail]){
-     g.save();g.globalAlpha=typeof start==="number"?1-(clock-start)/.135:.82;
+   for(const [a,b,start] of trail){
+     g.save();g.globalAlpha=1-(realTime-start)/.135;
      g.beginPath();g.moveTo(...a);g.lineTo(...b);
-     g.strokeStyle=sword==="beam"?"#a936ff":"#23bdf5";g.lineWidth=12;g.stroke();
+     g.strokeStyle=sword==="beam"?"#ff6612":"#23bdf5";g.lineWidth=12;g.stroke();
      g.strokeStyle="white";g.lineWidth=4;g.stroke();g.restore()
    }
    if(pid!==null&&sword==="beam")blades.tip(g,...last)
  }
  arena.classList.add("suite");arena.style.backgroundImage="linear-gradient(#100c09de,#100c09ed),url(./public/"+t.card+")";
  stamp=-1;resize();reset();
- return {step,render,resize,reset,finish,interrupt:()=>lift(),cancel(){blades.beamOff();arena.classList.remove("suite");arena.style.backgroundImage="";end.hidden=true;cv.style.cssText=""},
+ return {step,render,resize,reset,finish,interrupt:()=>lift(),cancel(){fx.reset();blades.beamOff();arena.classList.remove("suite");arena.style.backgroundImage="";end.hidden=true;cv.style.cssText=""},
    switchBlade(v){sword=v},ken(v){ken=v},get locked(){return phase!=="idle"},
    get state(){return {id:t.id,count,parts:pieces,done:[...done],phase,sword,ken}}}
 }

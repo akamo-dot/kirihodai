@@ -242,3 +242,63 @@ window.matGame = (() => {
     },
   };
 })();
+
+// Match the straw release before gravity takes over.
+function practiceFall(t){return clamp(.16+(t-.55)*1.5,.16,1)}
+
+// Coordinates are logical board pixels or 1024-wide room photo pixels.
+function practiceLight(g,unit=1,room){
+ let dim=0,rays=[],smoke=[];
+ function backdrop(){
+   if(room)room.style.boxShadow=dim>.005?"inset 0 0 0 100vmax rgba(4,3,10,"+dim+")":""
+ }
+ function reset(){dim=0;rays=[];smoke=[];backdrop()}
+ function mark(a,b,beam){rays.push({a,b,beam,t:0})}
+ function burn(a,b){
+   for(let i=0;i<5;i++){
+     const f=(i+Math.random())/5;
+     smoke.push({x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,t:-i*.05,v:rnd(-14,14)})
+   }
+   if(smoke.length>54)smoke.splice(0,smoke.length-54)
+ }
+ function step(dt,frozen){
+   const old=dim;dim+=((frozen?.46:0)-dim)*Math.min(1,dt*(frozen?22:7));
+   if(Math.abs(old-dim)>.001||old>.005&&dim<=.005)backdrop();
+   for(const r of rays)r.t+=dt;
+   if(!frozen){
+     rays=[];
+     smoke=smoke.filter(p=>(p.t+=dt)<1.1)
+   }
+ }
+ function paint(){
+   g.save();
+   for(const {x,y,t,v} of smoke){
+     if(t<0)continue;
+     const px=x+unit*(v*t+4*Math.sin(t*7)),py=y-unit*69*t,r=unit*(4+t*19);
+     const fog=g.createRadialGradient(px,py,0,px,py,r);
+     fog.addColorStop(0,"#e7e0d5");fog.addColorStop(1,"#bbc3c900");
+     g.globalAlpha=.35*(1-t/1.1);g.fillStyle=fog;g.fillRect(px-r,py-r,r*2,r*2)
+   }
+   g.restore();
+   if(dim>.005){
+     g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle="rgba(4,3,10,"+dim+")";
+     g.fillRect(0,0,g.canvas.width,g.canvas.height);g.restore()
+   }
+   g.save();g.globalCompositeOperation="lighter";g.lineCap="round";
+   for(const {a,b,t,beam} of rays){
+     g.beginPath();g.moveTo(...a);g.lineTo(...b);
+     for(const [w,c,alpha] of [[16,beam?"#ff3708":"#3f8cff",.14],[8,beam?"#ff6a1a":pathA.light,.32],[3.5,beam?"#ffb05a":"#cfe8ff",.76],[1.4,"white",1]]){
+       g.globalAlpha=alpha;g.strokeStyle=c;g.lineWidth=w*unit;g.stroke()
+     }
+     const f=t/.18;
+     if(f<1){
+       const x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,r=17*unit;
+       const glow=g.createRadialGradient(x,y,0,x,y,r);
+       glow.addColorStop(0,"white");glow.addColorStop(1,beam?"#ff540000":"#4b9eff00");
+       g.fillStyle=glow;g.fillRect(x-r,y-r,r*2,r*2)
+     }
+   }
+   g.restore()
+ }
+ return {reset,mark,burn,step,paint}
+}
