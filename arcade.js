@@ -9,7 +9,8 @@ const arcade=(()=>{
  const sliceKeys=["kirihodai-v1-rec","kirihodai-v1-hard","zubaban-shura"];
  let level=0,photo="",player=get("zubaban-profile",{});
  const record=(id,i)=>id==="dash"?get(dashKeys[i],0):Math.max(get(sliceKeys[i],{}).n||0,i===0?+get("kirihodai-v1-best",0):0);
- const can=(id,i)=>i===0||record(id,i-1)>=gates[id][i];
+ function masterEnabled(){try{return localStorage.getItem("kirihodai.master")==="on"}catch{return false}}
+ const can=(id,i)=>(el("dashShare")?masterEnabled():gear.all)||i===0||record(id,i-1)>=gates[id][i];
  if(el("dashShare")){
    try{const n=Number(sessionStorage.getItem("runTier"));if([1,2].includes(n)&&can("dash",n))level=n}catch{}
  }
@@ -48,7 +49,6 @@ const arcade=(()=>{
    for(const [name,link] of [["LINE","https://social-plugins.line.me/lineit/share?url="],["X","https://twitter.com/intent/tweet?text=ズバババーン&url="],["Facebook","https://www.facebook.com/sharer/sharer.php?u="]]){
      const a=document.createElement("a");a.textContent=name;a.href=link+url;a.target="_blank";a.rel="noopener noreferrer";nav.append(a)
    }
-   const balloon=el("balloonType");balloon.onclick=()=>{balloon.dataset.party=balloon.dataset.party==="yes"?"no":"yes";balloon.textContent=balloon.dataset.party==="yes"?"裏・紙吹雪":"通常・バルーン"};
  }
  function win(show,v){
    document.body.classList.toggle("triumph",show);

@@ -59,7 +59,7 @@
     <link rel="stylesheet" href="./gear.css" />
     <link rel="stylesheet" href="./brand.css" />
   <link rel="stylesheet" href="path.css"><link rel="stylesheet" href="musou.css"><link rel="stylesheet" href="polish.css"><script src="forge.js"></script><script src="glass.js"></script><link rel="stylesheet" href="./arcade.css"></head>
-  <body class="opening"><canvas hidden id="intro" aria-label="斬れ"></canvas><div id="wipe" hidden></div>
+  <body class="opening"><canvas hidden id="intro" aria-label="ズバババーン・タップでスキップ"></canvas><div id="wipe" hidden></div>
     <canvas id="c" aria-label="指でなぞって斬る"></canvas>
     <button class="toHome" id="playHome" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button>
     <div id="senActions" hidden>
@@ -126,11 +126,11 @@
         <div class="rack" id="stageRack">
           <div id="cards" class="reel"></div>
         </div>
-        <button id="stageMaster" class="unlockMode" aria-pressed="false">マスター 切</button><button id="stageBlade"></button>
+        <button id="stageBlade"></button>
       </div>
       <div id="arena" hidden>
         <canvas id="mat" aria-label="巻藁をなぞって斬る"></canvas>
-        <button id="balloonType" hidden>通常・バルーン</button><button id="suiteFinish">おわる</button><div id="read" role="status">0 太刀</div>
+        <button id="suiteFinish">おわる</button><div id="read" role="status">0 太刀</div>
         <button id="practiceHome" class="toHome"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>ホーム</button
         ><button id="matSound">音 あり</button>
         <section id="suiteEnd" hidden><small></small><h2></h2><p></p><button id="suiteRetry">もう一回</button><button id="suiteNext">次の部屋</button><button id="suiteList">選び直す</button></section><div id="matActions">
@@ -183,14 +183,14 @@
       <div id="weaponRack" class="rack">
         <div id="weapons" class="reel"></div>
       </div>
-      <button id="gearMaster" class="unlockMode" aria-pressed="false">マスター 切</button><p id="gearLabel"></p>
+      <p id="gearLabel"></p>
     </dialog>
 
     <details id="tune" hidden>
       <summary>調整</summary>
-      <button id="resetPath">最初からやり直す</button><button id="openAll">マスターにする</button>
+      <button id="resetPath">最初からやり直す</button>
       <label>腕前を選ぶ<select id="levelPick"></select></label>
-      <button id="masterSwitch" aria-pressed="false">マスター 切</button>
+
     </details>
     <script src="./core.js"></script>
     <script src="./art.js"></script>

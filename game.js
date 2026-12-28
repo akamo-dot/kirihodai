@@ -366,7 +366,7 @@ const inside = (q, x, y) => {
 function sound(o) {
   if(!mix.old&&gear.id!=="beam"){
     const size=Math.max(o.w,o.h);
-    const mat=({bulb:"glass",beads:"glass",pillow:"cloth",wool:"cloth",cassette:"paper",tape:"metal",fizz:"metal",planter:"ceramic",plate:"ceramic",neko:"ceramic",cards:"paper",tissue:"paper",rock:"stone",ketchup:"wet",apple:"wet",can:"metal",log:"wood"})[o.t]||o.photo?.sound;
+    const mat=({camera:"metal",bulb:"glass",beads:"glass",pillow:"cloth",wool:"cloth",cassette:"paper",tape:"metal",fizz:"metal",planter:"ceramic",plate:"ceramic",neko:"ceramic",cards:"paper",tissue:"paper",rock:"stone",ketchup:"wet",apple:"wet",can:"metal",log:"wood"})[o.t]||o.photo?.sound;
     if(o.t==="balloon"&&recording("pop"))return;
     return materialCut(mat,size,combo)
   }
@@ -406,6 +406,7 @@ function pop(q, n = 4) {
   if (i < 0) return;
   q0.splice(i, 1);
   keepBit(q);
+  if(q.o.t!=="maki")return;
   for (let j = 0; j < n; j++)
     fx.push({
       x: q.x + rnd(-6, 6),
@@ -498,7 +499,7 @@ function cutPiece(q, A, B) {
     kids.push(m);
   }
   if(mode==="normal")actions.after(q,kids);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < (q.o.t==="maki"?7:0); i++) {
     const k = rnd(0, L);
     fx.push({
       straw: q.o.t === "maki" ? (cnt + i) % 12 : null,
@@ -610,6 +611,8 @@ function miss(q) {
 }
 /* ---------- 終わり：斬った山と記録 ---------- */
 function finish() {
+  if(state==="over")return;
+  if(life<=0)shatterScreen(false);
   if(mode==="normal")pathA.finishRun();
   const rec = recs[mode];
   for (const q of q0) keepBit(q);

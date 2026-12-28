@@ -86,7 +86,7 @@ const pathA=(()=>{
     clearTimeout(advanceTimer);clearTimeout(noticeTimer);blocked=false;freeze=0;$("unlock").hidden=true;
     p={...fresh(l),mastered:l===10};
     if(l===10)p.total=levels[8].goal;
-    gear.master(false);save();$("tune").open=false;
+    save();$("tune").open=false;
     if(matGame.active)$("practiceHome").click();else toMenu();
     gear.equip(l>=4?"katana":"kitchen");update();
   }
@@ -108,7 +108,6 @@ const pathA=(()=>{
     for(const r of levels)$("levelPick").add(new Option(r.level+" "+r.name,r.level));
     $("levelPick").onchange=e=>selectLevel(+e.target.value);
     $("resetPath").onclick=()=>{selectLevel(1);resume()};
-    $("openAll").onclick=()=>{gear.master(true);$("tune").open=false;update()};
     $("lightChoice").value=p.light;
     $("lightChoice").onchange=e=>{p.light=e.target.value;save()};
     ready=true;update();save();

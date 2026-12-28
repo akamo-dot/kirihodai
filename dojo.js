@@ -55,7 +55,7 @@ window.matGame = (() => {
     $('stageRack').scrollTop=0;
     const last = storage.get("target");
     gear.stages(
-      [...targets].sort(
+      targets.filter(o=>gear.full||!["suite_garage","suite_treasure","suite_wedding","suite_staff"].includes(o.id)).sort(
         (a, b) =>
           Number(gear.available(b) && b.id === last) -
           Number(gear.available(a) && a.id === last)||Number(a.type==='suite')-Number(b.type==='suite')||a.level-b.level,
@@ -90,9 +90,9 @@ window.matGame = (() => {
       $("new").textContent = t.id==="suite_balloon"?"もう一回":t.type==="suite"?"元に戻す":"新しい" + t.name;
       $("mat").setAttribute("aria-label", t.name + "をなぞって斬る");
       settings();
-      $("balloonType").hidden=t.id!=="suite_balloon";
+
       const host = {
-        get festival(){return $("balloonType").dataset.party==="yes"},
+
         signal: controller.signal,
         effect: blade.effect,
         noteSwing,

@@ -129,16 +129,32 @@ const mix=(()=>{
    if(p==="beat"||p==="wait")flush();
    arcadeMusic.shape()
  }
+ let drum;
+ function taiko(){
+   if(!ctx||document.hidden)return;
+   // Two bachi strikes on one skin, with inharmonic body resonances.
+   if(!drum||drum.sampleRate!==ctx.sampleRate){
+     const sr=ctx.sampleRate;
+     drum=ctx.createBuffer(1,Math.floor(sr*1.52),sr);
+     const x=drum.getChannelData(0);
+     for(const [offset,amp,pitch] of [[0,.71,1.16],[.188,1,.95]]){
+       let last=0;
+       for(let j=0;j<x.length-offset*sr-1;j++){
+         const t=j/sr,u=6.283185*pitch*(t+.0085*(1-Math.exp(-t*48)));
+         const noise=(Math.random()*2-1);last+=(noise-last)*.29;
+         const v=.57*Math.sin(72*u)*Math.exp(-4.9*t)+.33*Math.sin(116*u)*Math.exp(-6*t)
+           +.24*Math.sin(159*u)*Math.exp(-7*t)+.19*Math.sin(228*u)*Math.exp(-9*t)
+           +.14*Math.sin(326*u)*Math.exp(-15*t)+last*.83*Math.exp(-38*t)+noise*.11*Math.exp(-117*t);
+         x[Math.floor(offset*sr)+j]+=v*amp*Math.min(1,t*1100)*.74
+       }
+     }
+   }
+   const node=ctx.createBufferSource();node.buffer=drum;node.playbackRate.value=.99+.02*Math.random();node.connect(out);track(node,10,"drum");arcadeMusic.duck();node.start()
+ }
  function end(best){
    if(result)return;
    result=true;setPhase("");arcadeMusic.shape();
-   if(mode==="setsuna"||mode==="sen"){
-     for(const at of [0,.142]){
-       osc("sine",193,57,.41,at?.82:.59,at);
-       osc("triangle",304,118,.18,.22,at);
-       nz("bandpass",1100,192,1.1,.095,.53,at)
-     }
-   }else if(best)start("zuba")
+   if(["setsuna","sen","normal","hard","dash"].includes(mode))taiko();else if(best)start("zuba")
  }
  function chop(){
    const now=ctx.currentTime,dt=now-lastChop;

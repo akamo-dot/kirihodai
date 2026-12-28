@@ -219,6 +219,7 @@ const actions = (() => {
             return c;
           }),
         );
+        if(k==="board")tex[0]=await readPhoto("art/chopboard.webp");
         await decodePhoto(item, tex);
       }),
     );
@@ -343,6 +344,7 @@ const actions = (() => {
   }
   const hues = ["#ee875b", "#ffcc50", "#f4f3e3", "#7eccc4", "#98adf2"];
   function sprayBits(q, id, count, dir = 0) {
+    if(id==="beads"||id==="gummy")return;
     for (let i = 0; i < count; i++) {
       let a = rnd(-3, 3),
         v = rnd(70, 360);

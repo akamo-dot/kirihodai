@@ -294,11 +294,7 @@ const gear = (() => {
     use(list[0]);
     $("chooseGear").onclick = () => choose(null);
     $("gearClose").onclick = () => $("armory").close();
-    if (!dev) $("masterSwitch").remove();
-    const switches = dev
-      ? [$("homeMaster"), $("masterSwitch")]
-      : [$("homeMaster")];
-    switches.push($("stageMaster"), $("gearMaster"));
+    const switches=[$("homeMaster")];
     const setMaster = (level) => {
       unlocked = level>0;
       trueMaster = level===2;
@@ -342,7 +338,7 @@ const gear = (() => {
   }
   return {
     init,
-    get all(){return unlocked},
+    get all(){return unlocked},get full(){return trueMaster},
     master(on){if(unlocked!==on)changeMaster(on?1:0)},
     equip(id){const b=list.find(o=>o.id===id);if(!b||!available(b))return;practiceItem=b.practice?b:null;if(!b.practice)use(b)},
     repaint(){icons.clear();use(equipped)},

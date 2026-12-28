@@ -21,6 +21,7 @@ function suiteFoley(q,land,speed=1){
  const noise=(a,b,d,g,t=0)=>nz("bandpass",a*rate,b*rate,.91,d,g*gain,t);
  const knock=(f,g,d=.13)=>osc("sine",f*rate,f*rate*.39,d,g*gain);
  const ring=(f,d=.25)=>[1,1.72,2.64].forEach((r,i)=>osc("sine",f*r*rate,f*r*rate*.97,d/(1+i*.3),gain*.13/(1+i),i*.009,true));
+ if(q.shard&&land&&speed<5)return;
  if(land&&m>5&&!mix.old)recording("hit",rate,.56);
  if(land)knock(172,.49,.09+.019*Math.min(6,weight));
  switch(v){
@@ -56,6 +57,21 @@ function makeSuite(t,images,host){
  const cv=$("mat"),g=cv.getContext("2d"),photo=images[t.background],cores=images[t.extra[0]],
    id=t.id.slice(6),arena=$("arena"),end=$("suiteEnd");
 
+ const pantry=id==="pantry";
+ if(id==="museum"){
+   const frame=images["interiors/layers/gallery1.webp"],painting=mk(frame.width,frame.height),art=painting.getContext("2d");
+   art.drawImage(frame,0,0);
+   const fuji=images["interiors/layers/fuji-landscape.webp"];
+   art.drawImage(fuji,0,fuji.height*.055,fuji.width,fuji.width*frame.height/frame.width,frame.width*.085,frame.height*.13,frame.width*.83,frame.height*.74);
+   images.landscape=painting;
+   // The posts and the soft rope must never share a convex collision hull.
+   const source=images["interiors/layers/museum4.webp"];
+   for(const [key,x,y,w,h] of [["leftPole",0,0,137,383],["rightPole",329,0,137,383],["rope",90,58,286,182]]){
+     const art=mk(w,h),dc=art.getContext("2d");dc.drawImage(source,x,y,w,h,0,0,w,h);
+     if(key!=="rope")dc.clearRect(key==="leftPole"?90:0,58,47,200);
+     images[key]=art
+   }
+ }
  const latex=[.004,2,.5,.05,"latex"];
  const original=t.items.map(([mat,cx,bottom,maxW,maxH,src],i)=>{
    const image=images[src],z=Math.min(maxW/image.width,maxH/image.height);
@@ -88,10 +104,11 @@ function makeSuite(t,images,host){
    const P=Matter.Vertices.hull(points).map(p=>[p.x,p.y]);
    const [a,b]=cen(P);
    const balloon=id==="balloon"||id==="wedding"&&(i===5||i===6);
-   const row=balloon?latex:id==="museum"&&i>=5?suiteStock.museum[1]:
+   const row=pantry?(i<6?[6,16,.59,.018,"wood"]:mat===2?[.18,6,.39,.14,"glass"]:[.57,9,.48,.075,"porcelain"]):
+      id==="museum"&&i>=8?[6,9,.6,.05,"brass"]:id==="museum"&&i===3?suiteStock.museum[1]:balloon?latex:id==="museum"&&i>=5?suiteStock.museum[1]:
       id==="wedding"&&i===7?[3,18,.53,.02,"porcelain"]:
       id==="wedding"&&i===8?[35,29,.72,.01,"cloth"]:suiteStock[id][i];
-   const cell=id==="museum"&&i>=5?1:id==="wedding"&&i>=7?i===7?4:6:i;
+   const cell=pantry?(i<6?1:mat===2?3:0):id==="museum"&&(i===3||i>=8)?1:id==="museum"&&i>=5?1:id==="wedding"&&i>=7?i===7?4:6:i;
    return {balloon,stock:suiteStockFor(row,P,cell),i,mat,P,a,b,x:a,y:b,r:0,gen:0,edges:[],vx:0,vy:0,spin:0,wait:0,age:0,
      art:{image,l,top,w,h,solid,drained}}
  });
@@ -284,7 +301,7 @@ function makeSuite(t,images,host){
        w:q.art.w*(n===2?.85:.59),h:q.art.h*(n===2?.46:.26),
        c:base,age:0,life:rnd(.48,.74),tie:j===0})
    }
-   if(sky&&host.festival)for(let j=0;j<22&&burst.length<190;j++){
+   if(sky)for(let j=0;j<22&&burst.length<190;j++){
      const a=rnd(-1.14,1.14),v=rnd(380,1040);
      burst.push({fest:true,x:q.x,y:q.y,vx:Math.sin(a)*v*.7,vy:-Math.cos(a)*v,age:0,life:rnd(1.3,2.25),r:rnd(0,6),c:["#ff407d","#ffe778","#83ffff","#a780ff","#ff8938"][j%5]})
    }
@@ -477,12 +494,27 @@ function makeSuite(t,images,host){
    }
    g.restore()
  }
+ function releaseShelf(q,pair){
+   if(q.i>=6)return;
+   const all=q.i<2,dir=q.x>512?1:-1;
+   for(const p of pair){p.vx=(p.x-512)*.38;p.spin=(p.x-512)*.004;p.vy=16;if(all&&boxOf(p.P).b<1280){p.spin=-dir*1.8;p.vx=-dir*155}}
+   pieces=pieces.map(o=>{
+     if(o===q||o.falling||o.gen)return o;
+     const shelf=2+Math.floor((o.i-6)/5);
+     if(!all&&(o.i<6||shelf!==q.i))return o;
+     const offset=(o.x-512)/440;
+     const loose={...o,falling:true,slid:0,front:o.i>=6,wait:all?.04+(5-Math.max(2,shelf))*.035:0,
+       vx:offset*80+dir*42+rnd(-47,47),vy:rnd(0,52),spin:o.i<2?(o.x<512?1.65:-1.65):o.i<6?dir*.63:offset*2.8+rnd(-1.4,1.4)};
+     return loose
+   });
+   nz("lowpass",1030,132,.86,.32,.55);osc("sine",148,58,.24,.49)
+ }
  function shatterVase(){
    for(const q of [...pieces]){
      if(!q.breakOnFloor||q.shard)continue;
      physics.remove(q);
      let bits=[q];
-     for(let round=0;round<4;round++){
+     for(let round=0;round<(pantry?2:4);round++){
        bits=bits.flatMap(b=>{
          if(area(b.P)<1150)return [b];
          const [x,y]=cen(b.P),a=rnd(0,Math.PI),nx=Math.cos(a),ny=Math.sin(a);
@@ -578,6 +610,15 @@ function makeSuite(t,images,host){
              p.vy=0;p.spin=seated?side*.022:drive*.113
            }
          }
+       }
+     }
+     if(first&&pantry)releaseShelf(q,pair);
+     if(first&&id==="museum"&&(q.i===4||q.i>=8)){
+       if(q.i===4){
+         for(const p of pair){p.vx=(p.x<512?-1:1)*104;p.spin=Math.sign(p.vx)*2.6}
+       }else{
+         for(const p of pair)if(boxOf(p.P).b<1425){p.x+=q.i===8?6:-6;p.vx=q.i===8?260:-260;p.spin=q.i===8?3.7:-3.7}
+         pieces=pieces.map(p=>p.i===4&&!p.gen&&!p.falling?{...p,falling:true,vy:34,vx:q.i===8?65:-65,spin:q.i===8?-1:1}:p)
        }
      }
      if(first&&((id==="tv"&&q.i===6)||(id==="museum"&&q.i===2)||(id==="wedding"&&q.i>=7))){
@@ -711,7 +752,7 @@ function makeSuite(t,images,host){
      air=clock+1.5;nz("bandpass",t.air,t.air*.88,1.8,2.1,mix.gain(mix.db.air)*.65,0,false,.51)
    }
    paperStep(dt);burstStep(dt);
-   if(sky)floatStep(dt);else{physics.advance(dt,pieces);if(id==="museum")shatterVase();pour(dt)}
+   if(sky)floatStep(dt);else{physics.advance(dt,pieces);if(id==="museum"||pantry)shatterVase();pour(dt)}
  }
  function rims(q){
    // Only actual polygon sides on a cut line can expose a section.
@@ -877,8 +918,8 @@ function suitePhysics(id,t){
  const raised=id==="tv"||id==="museum";
  const levels=[...new Set(base)],main=8;
  const shelf=q=>id==="tv"&&[3,4,5].includes(q.i);
- const laneOf=q=>q.baseRail?4:shelf(q)?2:q.front?front:main<<levels.indexOf(base[q.i]);
- const plane=q=>q.baseRail?1110:q.front?
+ const laneOf=q=>id==="pantry"&&q.i>=6?front:q.baseRail?4:shelf(q)?2:q.front?front:main<<levels.indexOf(base[q.i]);
+ const plane=q=>id==="pantry"?base[q.i]:q.baseRail?1110:q.front?
    ({tv:1214,museum:1232,staff:1364,wedding:1310}[id]||base[q.i]):base[q.i];
  function ground(q){
    if(shelf(q)&&supports.has(6))return 1057;
@@ -899,7 +940,7 @@ function suitePhysics(id,t){
      M.Composite.add(world,b);return b
    }
    levels.forEach((y,j)=>bar(512,y+56,1350,112,main<<j));
-   bar(512,(id==="tv"?1110:plane({front:true,i:0}))+56,1350,112,front);
+   bar(512,(id==="pantry"?1370:id==="tv"?1110:plane({front:true,i:0}))+56,1350,112,front);
 
    bar(-56,700,108,2700);bar(1080,700,108,2700);
    if(id==="wedding"){
@@ -953,7 +994,7 @@ function suitePhysics(id,t){
    const opt={friction:q.slide?(voice==="cake"?.023:.062):grip,
      frictionStatic:q.slide?.045:grip+.26,frictionAir:light?.026:voice==="cloth"?.02:.006,
      restitution:bounce,slop:.038,sleepThreshold:40,
-     collisionFilter:{category:lane,mask:floor|lane}};
+     collisionFilter:{category:lane,mask:(id==="museum"&&(q.i===4||q.i>=8))||(id==="pantry"&&(q.i<2||q.i>=6&&!q.shard))?floor:floor|lane}};
    const b=shape(q,opt);
    // Compress extreme mass ratios between neighbouring props for the solver.
    M.Body.setMass(b,Math.max(.028,Math.pow(q.stock.kg,.67)*area(q.P)/q.stock.whole));
@@ -963,10 +1004,10 @@ function suitePhysics(id,t){
  }
  M.Events.on(engine,"collisionStart",e=>{
    const now=engine.timing.timestamp;
-   if(id==="museum")for(const {bodyA,bodyB} of e.pairs){
+   if(id==="museum"||id==="pantry")for(const {bodyA,bodyB} of e.pairs){
      const a=bodyA.parent,b=bodyB.parent;
      const floor=a.isStatic?a:b.isStatic?b:null,body=floor===a?b:a,q=body.roomPiece;
-     if(floor&&floor.position.y/k>=base[0]&&q?.i===0&&!q.shard&&body.velocity.y>1.2)q.breakOnFloor=true
+     if(floor&&floor.position.y/k>=base[0]&&q&&(id==="pantry"?q.i>=6:q.i===0)&&!q.shard&&body.velocity.y>1.2)q.breakOnFloor=true
    }
    if(now-last<115)return;
    for(const {bodyA,bodyB} of e.pairs){

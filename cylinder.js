@@ -636,7 +636,7 @@ function cylinder({
 // 通常モードでは断面の形だけを共用し、移動と跳ね返りは通常の破片と同じにする。
 function fallingTube(o) {
   const R = o.w / 2,
-    ctx = cylinder({ R, TOP: 0, GY: o.h, H, S, dpr, images: o.photo.images });
+    ctx = cylinder({ R, TOP: 0, GY: o.h, H, S, dpr, images: o.photo.images,allowBurn:!!o.photo.images.faceBurnt });
   const initial = { T: [ctx.plane(0, 0)], B: [ctx.plane(o.h, 0)] };
   function divide(q, a, b) {
     const dx = b[0] - a[0],
@@ -649,6 +649,7 @@ function fallingTube(o) {
         -0.55,
         Math.max(0.6, 0.42 * Math.abs(slope)),
       );
+    p.beam=gear.id==="beam"&&!!o.photo.images.faceBurnt&&!!o.photo.images.longBurnt;
     const { T, B } = q.planes,
       top = { T, B: [...B, p] },
       bottom = { T: [...T, p], B };

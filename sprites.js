@@ -189,6 +189,14 @@ function sprite(o, p, inn, edge) {
       }
 
       exposeFace(b,o,a,d,L,nx,ny,w);
+      if(gear.id==="beam"){
+        b.save();b.globalCompositeOperation="source-atop";
+        b.beginPath();b.moveTo(...a);b.lineTo(...d);
+        for(const [width,color] of [[1.95*w,"#331104bd"],[1.18*w,"#210803"],[.65*w,"#ae2109"],[.34*w,"#ff4414"],[1.3,"#ffecab"]]){
+          b.lineWidth=width;b.strokeStyle=color;b.stroke()
+        }
+        b.restore()
+      }
     }
   }
   b.restore();

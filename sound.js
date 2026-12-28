@@ -186,6 +186,7 @@ function materialCut(mat,size=145,chain=0){
     case "cloth":case "soft":case "fabric":grit(1900,230,.54,.86);grit(760,136,.8,.67,.039);break;
     case "wood":case "hollow":grit(1080,170,1.8);osc("triangle",335*rate,107,d,.39,at);break;
     case "metal":case "steel":case "clock":case "camera":
+      recording("hit",1.22,.43,at);
       grit(3700,790,1.35);for(const f of [1320,2497])osc("sine",f*rate,f*rate*.95,d*1.8,.13,at);break;
     case "stone":case "rock":case "hard":grit(720,96,.75,1.1);grit(2220,360,1,.52,.046);break;
     case "wet":case "scale":case "crisp":

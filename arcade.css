@@ -36,8 +36,8 @@ body #menu button#homeMaster[data-level]{inset:auto 10px calc(5px + env(safe-are
 #tiers[data-game=dash] button[data-tier]{--im:url(street-home.webp);background-size:cover,cover;background-position:center}
 #tiers button:disabled{filter:grayscale(.68);opacity:.73}
 #profileEdit label{display:grid;justify-items:center;gap:10px}#pic{width:78px;height:78px}
-#balloonType:not([hidden]){position:absolute;z-index:6;top:calc(68px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:bold 14px sans-serif;border-radius:24px;color:white;background:#07152abf;padding:8px 14px}
-#balloonType[data-party=yes]{background:#b12466}
+
+
 #medal{display:none}
 body.triumph:before{content:"";position:fixed;inset:0;z-index:3;background:linear-gradient(transparent 20%,#030b1b80 48%,#031023 100%),url(fuji.webp) center 22%/cover;pointer-events:none}
 body.triumph #medal{display:grid;gap:5px;justify-items:center;position:fixed;top:32%;left:0;width:100%;z-index:5;color:white;text-shadow:0 2px 6px #000;pointer-events:none}
@@ -63,8 +63,6 @@ body #menu nav #install:not([hidden]){font-size:0;min-width:34px;padding:6px}
 body #menu nav #install svg{display:block;width:18px;height:18px}
 body #menu nav :is(a,button:not([hidden])){flex:none;white-space:nowrap;box-sizing:border-box;padding:6px}
 body #menu #modes button:is(#runCity,#m0,#maki,#m2,#m3,#m4) span{width:auto;align-self:flex-start}
-body #arena.suite:has(#balloonType:not([hidden])) #read{top:calc(61px + env(safe-area-inset-top));left:14px;transform:none;width:auto}
-body #arena #balloonType:not([hidden]){left:auto;right:12px;top:calc(58px + env(safe-area-inset-top));transform:none}
 body.triumph #rank{z-index:21}
 @media(max-width:370px){body #menu nav{gap:3px}body #menu nav :is(a,button:not([hidden])){padding:4px;font-size:10px}}
 
@@ -93,3 +91,19 @@ body #menu button#homeMaster[data-level]{position:fixed!important}
  body #menu:has(#identity) #identity{width:min(74vw,520px);margin:0}
 }
 @media(max-height:640px) and (orientation:portrait){body #menu #replay{height:14svh}body #menu:has(#identity) h1 small{display:none}}
+
+body #menu nav:is(nav) :is(a,button:not([hidden]),#install:not([hidden])){display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;min-height:36px;max-height:36px;margin:0;line-height:1;transform:none;vertical-align:middle;padding:0 7px;position:static}
+body #menu nav:is(nav){align-items:center;gap:4px}
+body #menu nav #install svg{margin:0}
+body #readyMode #chooseGear{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:10px;row-gap:2px;width:100%;height:78px;min-height:72px;padding:6px 12px;box-sizing:border-box;justify-items:start;align-items:center}
+body #readyMode #chooseGear img{width:100%;max-width:110px;height:62px;max-height:62px;grid-column:1;grid-row:1/3;object-fit:contain;justify-self:center;transform:none}
+body #readyMode #chooseGear :is(strong,small){display:block;grid-column:2;line-height:1.35;white-space:normal;margin:0;text-align:left;letter-spacing:0;min-width:0}
+body #readyMode #chooseGear small{grid-row:1;font:700 13px sans-serif;align-self:end}
+body #readyMode #chooseGear strong{grid-row:2;font:900 clamp(14px,4vw,19px) sans-serif;align-self:start}
+body :is(#armory,#readyMode,#tiers,#profileEdit,#targetDialog){box-sizing:border-box;max-height:92dvh;overflow-y:auto;touch-action:pan-y}
+body #practice #picker #stageBlade{max-width:92vw;min-width:0;padding:0 12px;letter-spacing:0;font-size:clamp(13px,4vw,17px)}
+body #arena #matActions button{min-width:0;letter-spacing:0;white-space:normal;line-height:1.25;padding-inline:3px}
+body #arena #blade{font-size:clamp(13px,3.9vw,18px)}
+body #tiers button[data-tier="2"]{--im:url(city/ronin.webp);background:linear-gradient(90deg,#720615 0%,#54001a44 55%,transparent),var(--im) right 6% top 8%/auto 225% no-repeat,#290916}
+body #intro{background:transparent}
+@media(max-width:370px){body #menu nav:is(nav) :is(a,button:not([hidden]),#install:not([hidden])){padding-inline:5px;height:32px;min-height:32px;max-height:32px}}

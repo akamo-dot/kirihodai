@@ -558,7 +558,7 @@
     "type": "suite",
     "access": "free",
     "level": 1,
-    "card": "interiors/layers/v83-museum.webp",
+    "card": "interiors/layers/museum-88.webp",
     "background": "interiors/layers/museum.webp",
     "parts": [],
     "extra": [
@@ -566,11 +566,11 @@
       "interiors/layers/museum0.webp",
       "interiors/layers/museum1.webp",
       "interiors/layers/museum2.webp",
-      "interiors/layers/museum3.webp",
       "interiors/layers/museum4.webp",
       "interiors/layers/gallery0.webp",
       "interiors/layers/gallery1.webp",
-      "interiors/layers/gallery2.webp"
+      "interiors/layers/gallery2.webp",
+      "interiors/layers/fuji-landscape.webp"
     ],
     "stars": 5,
     "air": 77,
@@ -600,20 +600,20 @@
         "interiors/layers/museum2.webp"
       ],
       [
-        2,
-        886,
-        1089,
-        219,
-        528,
-        "interiors/layers/museum3.webp"
+        7,
+        884,
+        866,
+        229,
+        202,
+        "landscape"
       ],
       [
         8,
-        511,
-        1428,
-        780,
-        370,
-        "interiors/layers/museum4.webp"
+        512,
+        1292,
+        276,
+        176,
+        "rope"
       ],
       [
         7,
@@ -638,6 +638,22 @@
         232,
         153,
         "interiors/layers/gallery2.webp"
+      ],
+      [
+        2,
+        353,
+        1430,
+        132,
+        370,
+        "leftPole"
+      ],
+      [
+        2,
+        671,
+        1430,
+        132,
+        370,
+        "rightPole"
       ]
     ],
     "floors": [
@@ -645,10 +661,12 @@
       1066,
       1165,
       1089,
-      1428,
+      1430,
       1165,
       1090,
-      1066
+      1066,
+      1430,
+      1430
     ]
   },
   {
@@ -888,6 +906,270 @@
       1536,
       1536,
       1536
+    ]
+  },
+  {
+    "id": "suite_pantry",
+    "name": "食器棚",
+    "type": "suite",
+    "access": "free",
+    "level": 1,
+    "card": "interiors/layers/china-card.webp",
+    "background": "interiors/layers/pantry.webp",
+    "parts": [],
+    "extra": [
+      "interiors/layers/cut-museum.webp",
+      "interiors/layers/pillar.webp",
+      "interiors/layers/rail.webp",
+      "interiors/layers/china0.webp",
+      "interiors/layers/china7.webp",
+      "interiors/layers/china8.webp",
+      "interiors/layers/china1.webp",
+      "interiors/layers/china2.webp",
+      "interiors/layers/china3.webp",
+      "interiors/layers/china4.webp",
+      "interiors/layers/china5.webp",
+      "interiors/layers/china6.webp"
+    ],
+    "stars": 5,
+    "air": 105,
+    "items": [
+      [
+        7,
+        80,
+        1290,
+        84,
+        1020,
+        "interiors/layers/pillar.webp"
+      ],
+      [
+        7,
+        944,
+        1290,
+        84,
+        1020,
+        "interiors/layers/pillar.webp"
+      ],
+      [
+        7,
+        512,
+        490,
+        800,
+        68,
+        "interiors/layers/rail.webp"
+      ],
+      [
+        7,
+        512,
+        741,
+        800,
+        68,
+        "interiors/layers/rail.webp"
+      ],
+      [
+        7,
+        512,
+        992,
+        800,
+        68,
+        "interiors/layers/rail.webp"
+      ],
+      [
+        7,
+        512,
+        1243,
+        800,
+        68,
+        "interiors/layers/rail.webp"
+      ],
+      [
+        2,
+        200,
+        430,
+        154,
+        181,
+        "interiors/layers/china0.webp"
+      ],
+      [
+        2,
+        356,
+        430,
+        154,
+        181,
+        "interiors/layers/china7.webp"
+      ],
+      [
+        4,
+        512,
+        430,
+        154,
+        181,
+        "interiors/layers/china8.webp"
+      ],
+      [
+        2,
+        668,
+        430,
+        154,
+        181,
+        "interiors/layers/china7.webp"
+      ],
+      [
+        2,
+        824,
+        430,
+        154,
+        181,
+        "interiors/layers/china0.webp"
+      ],
+      [
+        4,
+        200,
+        681,
+        154,
+        181,
+        "interiors/layers/china1.webp"
+      ],
+      [
+        2,
+        356,
+        681,
+        154,
+        181,
+        "interiors/layers/china2.webp"
+      ],
+      [
+        4,
+        512,
+        681,
+        154,
+        181,
+        "interiors/layers/china3.webp"
+      ],
+      [
+        2,
+        668,
+        681,
+        154,
+        181,
+        "interiors/layers/china2.webp"
+      ],
+      [
+        4,
+        824,
+        681,
+        154,
+        181,
+        "interiors/layers/china1.webp"
+      ],
+      [
+        2,
+        200,
+        932,
+        154,
+        181,
+        "interiors/layers/china0.webp"
+      ],
+      [
+        4,
+        356,
+        932,
+        154,
+        181,
+        "interiors/layers/china4.webp"
+      ],
+      [
+        4,
+        512,
+        932,
+        154,
+        181,
+        "interiors/layers/china5.webp"
+      ],
+      [
+        4,
+        668,
+        932,
+        154,
+        181,
+        "interiors/layers/china4.webp"
+      ],
+      [
+        2,
+        824,
+        932,
+        154,
+        181,
+        "interiors/layers/china0.webp"
+      ],
+      [
+        4,
+        200,
+        1183,
+        154,
+        181,
+        "interiors/layers/china6.webp"
+      ],
+      [
+        2,
+        356,
+        1183,
+        154,
+        181,
+        "interiors/layers/china7.webp"
+      ],
+      [
+        4,
+        512,
+        1183,
+        154,
+        181,
+        "interiors/layers/china8.webp"
+      ],
+      [
+        2,
+        668,
+        1183,
+        154,
+        181,
+        "interiors/layers/china7.webp"
+      ],
+      [
+        4,
+        824,
+        1183,
+        154,
+        181,
+        "interiors/layers/china6.webp"
+      ]
+    ],
+    "floors": [
+      1290,
+      1290,
+      1290,
+      1290,
+      1290,
+      1290,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370,
+      1370
     ]
   }
 ]
