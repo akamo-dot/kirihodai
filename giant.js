@@ -217,7 +217,7 @@ function giantStep(dt) {
       lv++;
       nextPhoto = null;
 
-      got = 0;
+      got = 0;giantWait=F.giantInterval;
       need = Math.min(F.ceiling, F.first + lv * F.increment);
       if (life < 3) {
         life++;

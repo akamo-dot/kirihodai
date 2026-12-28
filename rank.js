@@ -69,17 +69,23 @@ function ending(v) {
   $("playHome").hidden = true;
   $("end").hidden = false;
   $("bg").hidden = true;
-  if(["normal","hard","sen"].includes(mode))arcade.win(true,fmt(mode,v));
+  arcade.win(true,fmt(mode,v));
   if (!(v > 0)) return;
   const boardKey=mode==="hard"&&arcade.tier===2?"shura":mode;
   const n = placeOf(boardKey, v);
   if (n > 10) return;
-  pend = { m: boardKey, v };
-  $("place").textContent = n + "位入賞　誰の記録？";
-  $("name").value = arcade.profile;
-  $("entry").hidden = false;
-  offerPlayers();
+  const row={n:arcade.profile||"プレイヤー",v};
+  if(mode==="sen")row.cuts=X.lines.length;
+  const list=ranks[boardKey];list.splice(n-1,0,row);list.length=Math.min(10,list.length);
+  pend={m:boardKey,v,row,place:n};
+  saveRank(row.n);
+  $("owner89").onclick=()=>{
+    $("place").textContent="この記録の名前を変更";
+    $("name").value=isGuest(row.n)?"":row.n;
+    offerPlayers();$("entry").hidden=false;$("editRank").showModal()
+  };
 }
+$("cancelRank").onclick=()=>$("editRank").close();
 function showRank(m, me) {
   tab = m;
   $("rank").hidden = false;
@@ -119,20 +125,16 @@ $("entry").addEventListener("submit", (e) => {
 function saveRank(n) {
   if (!pend) return;
   if (!isGuest(n)) players = [n, ...players.filter((name) => name !== n)];
-  const q = { n, v: pend.v },
-    l = ranks[pend.m];
-  if (pend.m === "sen") q.cuts = X.lines.length;
-  l.splice(placeOf(pend.m, pend.v) - 1, 0, q);
-  l.length = Math.min(10, l.length);
+  pend.row.n=n;
+  $("owner89").hidden=false;
+  $("owner89").textContent=pend.place+"位　"+n+"　✎ 名前変更";
   try {
-    if (!isGuest(n)) localStorage.setItem("kirihodai-v1-name", n);
     localStorage.setItem("kirihodai-v1-rank", JSON.stringify({...ranks,pointScored:true}));
     localStorage.setItem(playerKey, JSON.stringify(players));
   } catch {}
   $("name").blur();
   $("entry").hidden = true;
-  showRank(pend.m, q);
-  pend = null;
+  $("editRank").close();
 }
 MODES.forEach(([k, n]) => {if(k==="point")return;
   const b = document.createElement("button");

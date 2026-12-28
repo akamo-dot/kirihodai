@@ -23,9 +23,11 @@ function makeBoard(target,images,host){
    }
  }
  function rootBake(q){
-   const unit=ctx.unit,w=Math.ceil((R*2+8)*unit),h=Math.ceil((L+2)*unit);
+   const unit=ctx.unit,w=Math.ceil((R*2+8)*unit);
+   const ys=q.P.map(p=>p[1]),lo=Math.max(0,Math.min(...ys)-5);
+   const h=Math.ceil((Math.min(L+2,Math.max(...ys)+5)-lo)*unit);
    const canvas=mk(w,h),c=canvas.getContext("2d");
-   c.scale(unit,unit);c.translate(R+4,0);
+   c.scale(unit,unit);c.translate(R+4,-lo);
    c.save();c.beginPath();for(const p of q.P)c.lineTo(...p);c.closePath();c.clip();
    c.drawImage(skin,-R,0,2*R,L);c.restore();
    for(let i=0;i<q.P.length;i++){
@@ -35,13 +37,18 @@ function makeBoard(target,images,host){
      c.save();c.translate((a[0]+z[0])/2,(a[1]+z[1])/2);c.rotate(Math.atan2(dy,dx));
      c.drawImage(face,-len/2,-thick/2,len,thick);c.restore();
    }
-   return {c:canvas,w,h,sx:0,sy:0,lo:0}
+   return {c:canvas,w,h,sx:0,sy:0,lo}
  }
  const rootHull=outline.map((a,i)=>[a[0],i*L/80]).concat(outline.map((a,i)=>[a[1],i*L/80]).reverse());
  function bake(q){q.cache=root?rootBake(q):ctx.bake({...q,tip:0});return q}
- function clean(){for(const p of pieces)release(p.cache);pieces=[]}
+ function freeBoard(cache){
+   if(root&&cache?.c){cache.c.width=cache.c.height=1}
+   else release(cache)
+ }
+ function clean(){for(const p of pieces)freeBoard(p.cache);pieces=[]}
  function reset(){
-   if(pointer!==null)blades.beamOff();
+   if(pointer!==null){if(cv.hasPointerCapture(pointer))cv.releasePointerCapture(pointer);blades.beamOff()}
+   mix.setPhase("");last=null;insideBand=false;over=false;
    fx.reset();fallTime=2;clean();pointer=null;count=0;marks=[];phase="idle";age=0;idle=0;trail=[];host.startSwings();
    pieces=[bake({P:root?rootHull:[[-R,0],[R,0],[R,L],[-R,L]],T:[{y:0,a:0,b:0}],B:[{y:L,a:0,b:0}],x:0,y:0,dx:0,dy:0,angle:0,turn:0,at:0})];
    $("read").textContent="0 太刀"
@@ -125,13 +132,13 @@ function makeBoard(target,images,host){
        Q.turn=clamp(q.angle+sign*(thin?.15:.034),-.22,.22);
        return bake(Q)
      });
-     if(next.some(p=>!p.cache)){next.forEach(p=>release(p.cache));continue}
-     release(q.cache);pieces.splice(pieces.indexOf(q),1,...next);hit=true;
+     if(next.some(p=>!p.cache)){next.forEach(p=>freeBoard(p.cache));continue}
+     freeBoard(q.cache);pieces.splice(pieces.indexOf(q),1,...next);hit=true;
    }
    if(preview)return hit;
    while(pieces.length>40){
      const chip=pieces.reduce((a,b)=>area(a.P)<area(b.P)?a:b);
-     release(chip.cache);pieces.splice(pieces.indexOf(chip),1)
+     freeBoard(chip.cache);pieces.splice(pieces.indexOf(chip),1)
    }
    if(hit){
      count++;idle=0;host.noteSwing([a.x,a.y],[z.x,z.y]);$("read").textContent=count+" 太刀";
@@ -220,7 +227,7 @@ function makeBoard(target,images,host){
      const u=clamp((t-q.at)/.26,0,1);
      if(q.disc&&u>.12){
        const open=.22+.78*Math.sin(u*1.57);
-       g.translate(0,q.disc-L/2);if(root){const [a,z]=outline[Math.round(80*q.disc/L)];g.translate((a+z)/2,0);g.scale((z-a)/(2*R),(z-a)/(2*R))}g.scale(1,open);g.rotate(q.turn);
+       g.translate(0,q.disc-L/2);if(root){const [a,z]=outline[clamp(Math.round(80*q.disc/L),0,80)];g.translate((a+z)/2,0);g.scale((z-a)/(2*R),(z-a)/(2*R))}g.scale(1,open);g.rotate(q.turn);
        g.drawImage(face,-R-2,-R,2*R,2*R);
        g.shadowColor="transparent";g.drawImage(face,-R,-R,2*R,2*R);
        if(q.burns?.length){
@@ -262,5 +269,5 @@ function makeBoard(target,images,host){
    }else g.stroke()
  }
  resize();
- return {surface(){return {scale:k,parts:pieces,floor:H*.41,paintBase(g){g.translate(W/2,H/2);paintBase(g);g.translate(-W/2,-H/2)},paintPart(g,q){g.translate(W/2,H/2);paintPart(g,q,true)},polygon:q=>q.P.map(([x,y])=>[W/2+y-L/2,H/2-x])}},step,render,reset,resize,cancel:clean,interrupt:()=>end(),get locked(){return phase!=="idle"},switchBlade(id){sword=id;gear.preview(id)},ken(v){ken=v},get state(){return {count,parts:pieces,sword,phase}}}
+ return {surface(){return {scale:k,parts:pieces,floor:H*.41,paintBase(g){g.translate(W/2,H/2);paintBase(g);g.translate(-W/2,-H/2)},paintPart(g,q){g.translate(W/2,H/2);paintPart(g,q,true)},polygon:q=>q.P.map(([x,y])=>[W/2+y-L/2,H/2-x])}},step,render,reset,resize,cancel(){pointer=null;marks=[];trail=[];mix.setPhase('');clean()},interrupt:()=>end(),get locked(){return phase!=="idle"},switchBlade(id){sword=id;gear.preview(id)},ken(v){ken=v},get state(){return {count,parts:pieces,sword,phase}}}
 }

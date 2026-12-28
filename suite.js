@@ -72,6 +72,43 @@ function makeSuite(t,images,host){
      images[key]=art
    }
  }
+ // Cache walnut joinery and the recessed, lit display back once per room.
+ let cabinet;
+ if(pantry){
+   const wood=images["interiors/layers/rail.webp"],post=images["interiors/layers/pillar.webp"];
+   const shade=(c,x,y,w,h,colors,vertical=true)=>{
+     const ramp=c.createLinearGradient(x,y,x+(vertical?0:w),y+(vertical?h:0));
+     colors.forEach((color,i)=>ramp.addColorStop(i/(colors.length-1),color));c.fillStyle=ramp;c.fillRect(x,y,w,h)
+   };
+   const brass=["#472209","#f1ca77","#9e6726","#422003"];
+   const slab=(c,x,y,w,h)=>{
+     c.drawImage(wood,wood.width*.08,wood.height*.1,wood.width*.8,wood.height*.77,x,y,w,h);
+     shade(c,x,y,w,h,["#ffcd8c55","#340e0455","#16050699"]);
+     shade(c,x,y+2,w,4,brass);shade(c,x,y+h-7,w,5,brass)
+   };
+   cabinet=mk(1024,1536);const back=cabinet.getContext("2d");back.drawImage(photo,0,0,1024,1536);
+   back.shadowColor="#130603c0";back.shadowBlur=35;back.shadowOffsetY=18;
+   back.fillStyle="#281309";back.fillRect(49,174,926,1131);back.shadowColor="transparent";
+   for(let j=0;j<7;j++){
+     const x=100+j*118;back.drawImage(post,post.width*.18,45,post.width*.56,post.height*.78,x,200,118,1080);
+     shade(back,x,200,118,1080,["#130806aa","#42190883","#1a060683","#110404ab"],false)
+   }
+   shade(back,103,200,818,1080,["#100602dd","#1a07044a","#1a07042a","#100602dd"],false);
+   for(const x of [124,900])shade(back,x-5,210,10,1064,brass,false);
+   for(let j=0;j<4;j++){
+     const y=239+j*251;
+     const glow=back.createRadialGradient(512,y,6,512,y,396);
+     glow.addColorStop(0,"#ffb65180");glow.addColorStop(1,"#f69c3700");back.fillStyle=glow;back.fillRect(125,y,774,225);
+   }
+   for(const [x,y,w,h] of [[14,146,996,29],[31,175,962,22],[46,197,932,50],[26,1267,972,31],[14,1298,996,24]])slab(back,x,y,w,h);
+   images.post89=mk(106,1130);const pc=images.post89.getContext("2d");
+   pc.drawImage(post,10,0,86,1130);shade(pc,13,66,80,992,["#260b07aa","#efb76344","#21070677","#1d0704bb"],false);
+   for(const x of [20,34,68,82])shade(pc,x,61,4,1010,brass,false);
+   for(const y of [0,1049]){slab(pc,0,y,106,52);slab(pc,4,y+52,98,25)}
+   images.shelf89=mk(808,91);const sc=images.shelf89.getContext("2d");
+   slab(sc,0,0,808,91);shade(sc,0,0,808,56,["#0b0206bb","#8f532444","#ffd49155"]);shade(sc,0,56,808,6,brass);
+
+ }
  const latex=[.004,2,.5,.05,"latex"];
  const original=t.items.map(([mat,cx,bottom,maxW,maxH,src],i)=>{
    const image=images[src],z=Math.min(maxW/image.width,maxH/image.height);
@@ -500,7 +537,7 @@ function makeSuite(t,images,host){
    for(const p of pair){p.vx=(p.x-512)*.38;p.spin=(p.x-512)*.004;p.vy=16;if(all&&boxOf(p.P).b<1280){p.spin=-dir*1.8;p.vx=-dir*155}}
    pieces=pieces.map(o=>{
      if(o===q||o.falling||o.gen)return o;
-     const shelf=2+Math.floor((o.i-6)/5);
+     const shelf=2+Math.floor((o.i-6)/11);
      if(!all&&(o.i<6||shelf!==q.i))return o;
      const offset=(o.x-512)/440;
      const loose={...o,falling:true,slid:0,front:o.i>=6,wait:all?.04+(5-Math.max(2,shelf))*.035:0,
@@ -514,9 +551,9 @@ function makeSuite(t,images,host){
      if(!q.breakOnFloor||q.shard)continue;
      physics.remove(q);
      let bits=[q];
-     for(let round=0;round<(pantry?2:4);round++){
+     for(let round=0;round<(pantry?1:4);round++){
        bits=bits.flatMap(b=>{
-         if(area(b.P)<1150)return [b];
+         if(area(b.P)<(pantry?520:1150))return [b];
          const [x,y]=cen(b.P),a=rnd(0,Math.PI),nx=Math.cos(a),ny=Math.sin(a);
          const ps=split(b.P,x,y,nx,ny);
          if(ps.some(P=>area(P)<138))return [b];
@@ -828,6 +865,7 @@ function makeSuite(t,images,host){
    {
      const {image,l,top,w,h}=q.art;
      if(q.gen){path(q.P);g.clip()}
+     if(pantry&&q.i>=2&&q.i<6&&!q.gen&&!q.falling){g.shadowOffsetY=13*k;g.shadowBlur=16*k;g.shadowColor="#170300b8"}
      if(!q.gen&&(id==="staff"&&q.i===5||id==="museum"&&q.stock.voice==="wood")){g.shadowOffsetX=2*k;g.shadowOffsetY=5*k;g.shadowBlur=5*k;g.shadowColor="#24150490"}
      if(q.art.drained&&q.gen){
        const level=q.level;
@@ -848,6 +886,7 @@ function makeSuite(t,images,host){
  }
  function contact(q){
    const level=q.gen||q.falling?physics.ground(q):q.art.top+q.art.h;
+   if(pantry&&!q.gen&&!q.falling){if(q.i>=6){g.save();g.translate(q.x,level);g.scale(q.art.w*.62,10);const shade=g.createRadialGradient(0,0,0,0,0,1);shade.addColorStop(0,"#100300ca");shade.addColorStop(1,"#10030000");g.fillStyle=shade;g.fillRect(-1,-1,2,2);g.restore()}return}
    if(id==="staff"&&q.i===5||q.balloon||q.paper||q.wait>0||!q.gen&&t.floors[q.i]>level+36&&!(id==="wedding"&&q.i!==3))return;
    const width=q.gen?Math.min(275,Math.sqrt(area(q.P))*.6):q.art.w*.57;
    const depth=clamp(1-(level-q.y-Math.sqrt(area(q.P))*.5)/350,0,1);
@@ -861,7 +900,7 @@ function makeSuite(t,images,host){
    if(id==="wedding"){
      g.drawImage(photo,0,0,1024,925,0,0,1024,1190);
      g.drawImage(photo,0,1435,1024,101,0,1190,1024,346)
-   }else g.drawImage(photo,0,0,1024,1536);
+   }else g.drawImage(cabinet||photo,0,0,1024,1536);
    if(id==="garage"){
      g.save();g.shadowBlur=8;g.shadowOffsetY=4;g.shadowColor="#0008";
      for(const x of [751,862]){
@@ -876,7 +915,8 @@ function makeSuite(t,images,host){
    const active=pieces.slice();
 
    g.save();
-   if(sky)active.sort((a,b)=>a.art.w-b.art.w);
+   if(pantry)active.sort((a,b)=>Number(a.falling||a.gen>0)-Number(b.falling||b.gen>0)||a.i-b.i);
+   else if(sky)active.sort((a,b)=>a.art.w-b.art.w);
    else active.sort((a,b)=>order(a)-order(b));
    if(id==="wedding"){
      for(const i of [8,7]){

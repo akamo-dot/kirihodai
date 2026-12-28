@@ -16,7 +16,7 @@ let mode = "normal",
   cnt = 0,
   best = 0,
   life = 3,
-  need = 40,
+  giantWait=0, need = 40,
   got = 0,
   lv = 0,
   t = 0,
@@ -73,7 +73,7 @@ function clean() {
   for (const q of [...(X?.bits || []), ...(Z?.bits || [])]) recycle(q);
   X = Z = null;
   grace = 0;
-  pend = null;
+  pend = null;$("owner89").hidden=true;
   resultValue = 0;
   $("send").hidden = false;
   $("retryGear").hidden=$("retryTarget").hidden=true;
@@ -91,7 +91,7 @@ function clean() {
   later = [];
   cnt = 0;
   life = 3;
-  need = F.first;
+  need = F.first;giantWait=F.giantDelay;
   got = 0;
   lv = 0;
   sent = 0;
@@ -834,12 +834,12 @@ function step(dt) {
   if (state === "over") pile(dt);
   const k = dt * ts;
   if (state === "play") {
-    nextS -= k;
+    giantWait=Math.max(0,giantWait-dt);nextS -= k;
     if (nextS <= 0) {
       nextS = mode==="normal"?actions.spawn():wave() * Math.max(0.62, 1 - lv * 0.07);
       if (first && cnt === 0) nextS = 2.4;
     }
-    if (mode!=="normal" && got >= need && !later.some((l) => !l[2])) giant();
+    if (mode!=="normal" && got >= need && !giantWait && !later.some((l) => !l[2])) giant();
   }
   for (const q of [...q0]) {
     if(mode==="normal"&&state==="play"&&actions.move(q,k))continue;

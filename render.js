@@ -481,7 +481,7 @@ function render() {
   /* 上：斬り放題までのたまり具合。右上の刀傷：残り */
   g.fillStyle = "#16121f";
   g.fillRect(0, 0, vw, 16);
-  const q = state === "giant" ? 1 : mode==="normal"? sent/12 : clamp(got / need, 0, 1);
+  const q = state === "giant" ? 1 : mode==="normal"? actions.progress : clamp(Math.min(got / need,1-giantWait/(lv?F.giantInterval:F.giantDelay)),0,1);
   g.fillStyle = q > 0.8 ? "#e8262a" : "#ffd84d";
   g.fillRect(3, 3, (vw - 6) * q, 10);
   for (let i = 0; i < 3; i++) {

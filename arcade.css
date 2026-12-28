@@ -107,3 +107,23 @@ body #arena #blade{font-size:clamp(13px,3.9vw,18px)}
 body #tiers button[data-tier="2"]{--im:url(city/ronin.webp);background:linear-gradient(90deg,#720615 0%,#54001a44 55%,transparent),var(--im) right 6% top 8%/auto 225% no-repeat,#290916}
 body #intro{background:transparent}
 @media(max-width:370px){body #menu nav:is(nav) :is(a,button:not([hidden]),#install:not([hidden])){padding-inline:5px;height:32px;min-height:32px;max-height:32px}}
+
+body #tiers:not([data-game=dash]) button[data-tier]{background:linear-gradient(100deg,var(--t),#101828 83%);position:relative;overflow:hidden;isolation:isolate}
+body #tiers:not([data-game=dash]) button[data-tier]::after{content:"";position:absolute;right:1%;top:0;width:39%;height:100%;background:var(--im) center center/contain no-repeat;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 24%);filter:drop-shadow(0 4px 6px #0009)}
+body #tiers:not([data-game=dash]) button[data-tier]:disabled{filter:none;opacity:.84}
+body #tiers button[data-tier="2"]{--t:#8c1730}
+body #modes #maki small{white-space:normal;font-size:clamp(9px,2.45vw,12px)}
+
+body.triumph #medal{top:clamp(12px,29svh,360px)}
+#medal #owner89{pointer-events:auto;background:#081225cc;color:#fff3cc;border:1px solid #cda963;border-radius:24px;padding:9px 16px;margin-top:6px;font:700 14px sans-serif}
+#editRank{width:min(92vw,380px);padding:16px;background:#101d2a;color:white;border:1px solid #b39b72;border-radius:16px;text-align:center}
+#editRank::backdrop{background:#030712ba}
+body #editRank #entry{position:static;transform:none;width:100%;padding:8px;margin:0 0 10px;box-sizing:border-box}
+@media(max-height:510px){body.triumph #medal{top:4vh;gap:2px}body.triumph #score87{font-size:34px}}
+
+body.triumph #bg,body.triumph #playHome{display:none}
+body #menu #modes #maki:not([hidden]) small{font-size:clamp(8px,2.45vw,13px)}
+body #menu #modes #maki:not([hidden]){background:linear-gradient(0deg,#030915e8,transparent 84%),url(public/art/kyuri.webp) right 10% bottom 12%/46% auto no-repeat,url(public/art/root.webp) right 1% bottom 27%/55% auto no-repeat,url(public/interiors/layers/outdoor1.webp) right 36% top 12%/auto 49% no-repeat,url(public/art/card_maki.webp) right 5% center/auto 96% no-repeat,linear-gradient(118deg,#764922,#291a14)}
+body #tiers:not([data-game=dash]) button[data-tier="2"]::after{background-size:auto 163%;background-position:center 5%}
+body.triumph #snow{z-index:4}body.triumph #medal{z-index:6}
+body.triumph #score87{font-size:clamp(34px,min(15vw,9svh),84px)}

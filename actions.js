@@ -234,13 +234,13 @@ const actions = (() => {
   }
   // Each of these blocks contains six small, three medium and one large.
   const patterns=["s s ms L sm ss m","sm s s L mss sm","s ms s L m sm ss","s m ss L smm ss"];
-  let rhythm=[], giantIn=0, phrases=0, lastPattern=-1;
+  let giantSpacing=84, rhythm=[], giantIn=0, phrases=0, lastPattern=-1;
   function plan(){
     let idx=phrases?Math.floor(Math.random()*patterns.length):0;
     if(idx===lastPattern)idx=(idx+1)%patterns.length;
     lastPattern=idx;
     rhythm=patterns[idx].split(" ");
-    if(!--giantIn){rhythm[3]="G";giantIn=5+Math.floor(Math.random()*3)}
+    if(!--giantIn){rhythm[3]="G";giantIn=10+Math.floor(Math.random()*4)}
     phrases++;
   }
   let recent = [],
@@ -252,7 +252,7 @@ const actions = (() => {
   function reset() {
     recent = [];
     apple = false;
-    order=phrases=0;giantIn=6;lastPattern=-1;rhythm=[];
+    order=phrases=0;giantIn=9;giantSpacing=84;lastPattern=-1;rhythm=[];
     particles = [];
     ties = [];
     giantKey = null;
@@ -290,7 +290,7 @@ const actions = (() => {
     rhythm.shift();
     order++;sent+=group.length;
     if(group==="G") {
-      sent = 0;
+      sent = 0;giantSpacing=10*giantIn;
       giantKey = choose("G");
       giant();
       return 1;
@@ -688,6 +688,7 @@ const actions = (() => {
     questions,
     noise,
     sprayBits,
+    get progress(){return Math.min(.99,sent/giantSpacing)},
     get giant() {
       return giantKey;
     },

@@ -32,6 +32,7 @@ window.matGame = (() => {
   }
   function close() {
     playStats.finish();
+    if(scene)blades.beamOff();
     mix.enter("practice");
     feedback.emit("reset");
     epoch++;
@@ -53,12 +54,12 @@ window.matGame = (() => {
     blade = gear.practiceItem;
     $("stageBlade").textContent = "武器　" + blade.name + "　›";
     $('stageRack').scrollTop=0;
-    const last = storage.get("target");
+    const order = ["kyuri","root","maki","suite_balloon"];
+    const priority=o=>order.includes(o.id)?order.indexOf(o.id):10;
     gear.stages(
       targets.filter(o=>gear.full||!["suite_garage","suite_treasure","suite_wedding","suite_staff"].includes(o.id)).sort(
         (a, b) =>
-          Number(gear.available(b) && b.id === last) -
-          Number(gear.available(a) && a.id === last)||Number(a.type==='suite')-Number(b.type==='suite')||a.level-b.level,
+          priority(a)-priority(b)||Number(a.type==='suite')-Number(b.type==='suite')||a.level-b.level,
       ),
       open,
     );
@@ -143,6 +144,8 @@ window.matGame = (() => {
     $("snd").textContent = mute ? "音 なし" : "音 あり";
   };
   $("new").onclick = () => {
+    if(!scene)return;
+    audio();blades.stop();mix.flush();mix.setPhase("");feedback.emit("reset");
     beginPractice();
     if(scene.finish){scene.reset();scene.render();return}
     scene.reset();

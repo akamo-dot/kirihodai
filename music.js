@@ -94,9 +94,10 @@ const arcadeMusic=(()=>{
    function unlock(){
      if(menu.hidden||document.hidden)return;
      audio();
-     if(ctx){mix.title();decode("slash");sync()}
+     if(ctx){decode("slash");sync()}
    }
-   for(const event of ["pointerdown","touchend","keydown"])
+   unlock();
+   for(const event of ["pointerdown","touchstart","touchend","keydown","click"])
      document.addEventListener(event,unlock,{capture:true,passive:true});
    let pressed,time=-1;
    function effect(e){

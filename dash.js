@@ -1685,7 +1685,7 @@
   }
   function panel(state, title, tag, sub, button) {
     clearInput();
-    arcade.win(state==="result");
+    arcade.win(state==="result");$("runOwner").hidden=state!=="result";
     phase = state;playStats.pause(state!=="run");
     if(state==="pause"){mix.flush();arcadeMusic.pause()}
     $("menu").hidden = false;
@@ -1724,7 +1724,17 @@
       mine + "個を斬った　最大" + best1 + "連斬　最高" + best + "m",
       "もう一回ズバる",
     );
-    mode = -1;
+    const owner=$("runOwner"),key=arcade.dashKey+"-owner";
+    let who=arcade.profile||"プレイヤー";
+    function show(){
+      owner.textContent=who+"　✎ 名前変更";
+      if(m===best)try{localStorage.setItem(key,who)}catch{}
+    }
+    owner.onclick=()=>{
+      const next=prompt("今回の記録の名前",who);
+      if(next!==null){who=next.trim().slice(0,8)||"プレイヤー";show()}
+    };
+    show();mode = -1;
   }
   $("revive").onclick=()=>{
     if(phase!=="result"||hp!==0||course.revived||$("revive").disabled)return;
@@ -1734,7 +1744,7 @@
       if(!valid())return;
       course.revived=true;button.hidden=true;$("quit").hidden=false;
       $("dashShare").hidden=$("dashName").hidden=true;
-      mode=1;over=stopT=flash=shake=combo=comboT=0;
+      $("runOwner").hidden=true;mode=1;over=stopT=flash=shake=combo=comboT=0;
       hp=rules.lives;safe=2;hitT=9;mask=big=null;
       if(course.boss){
         const b=course.boss;

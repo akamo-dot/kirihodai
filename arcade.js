@@ -53,10 +53,18 @@ const arcade=(()=>{
  function win(show,v){
    document.body.classList.toggle("triumph",show);
    if(!show){el("snow")?.remove();return}
-   if(el("medal")){
-     el("score87").textContent=v;
+   if(el("medal"))el("score87").textContent=v;
+   if(el("medal")&&["sen","normal","hard"].includes(mode)){
      el("caption87").textContent=mode==="sen"?"千切り　"+X.lines.length+"回":("斬り放題　"+names[level]);
-     el("detail87").textContent=mode==="sen"?(X.newBest?"自己新記録":"千切り完了"):"最大 "+maxc+" 連斬　・　最高 "+recs[mode].n+" 斬";
+     el("detail87").textContent=mode==="sen"?(X.newBest?"自己新記録":"千切り完了"):"最大 "+maxc+" 連斬　・　最高 "+recs[mode]?.n+" 斬";
+   }
+   if(el("medal")&&mode==="setsuna"){
+     el("caption87").textContent="刹那　・　一閃";
+     el("detail87").textContent=Z.phase==="foul"?"合図を待ってから画面に触れる":Z.best||!ranks.setsuna.length?"自己最速":"最速　"+fmt("setsuna",ranks.setsuna[0].v)
+   }
+   if(el("medal")&&mode==="spot"){
+     el("caption87").textContent="指定斬り　・　命中";
+     el("detail87").textContent=X.place===1?"自己新記録":"水色の帯を狙って一太刀"
    }
    if(matchMedia("(prefers-reduced-motion: reduce)").matches||el("snow"))return;
    const snow=document.createElement("div");snow.id="snow";snow.setAttribute("aria-hidden","true");

@@ -49,7 +49,7 @@ const mix=(()=>{
    })))
  }
  function preload(m){
-   return load(m==="home"?["edge","saya"]:["edge","saya","draw","kamae","hit","crack","shatter","boom","heavy","zuba","pop",...(m==="practice"?["tv","speaker","car"]:[])])
+   return load(m==="home"?["edge","saya","shatter","crack"]:["edge","saya","draw","kamae","hit","crack","shatter","boom","heavy","zuba","pop",...(m==="practice"?["tv","speaker","car"]:[])])
  }
  function stop(v){
    try{v.node.disconnect();v.node.stop()}catch{}
@@ -154,7 +154,7 @@ const mix=(()=>{
  function end(best){
    if(result)return;
    result=true;setPhase("");arcadeMusic.shape();
-   if(["setsuna","sen","normal","hard","dash"].includes(mode))taiko();else if(best)start("zuba")
+   if(["setsuna","sen","spot","normal","hard","dash"].includes(mode))taiko();else if(best)start("zuba")
  }
  function chop(){
    const now=ctx.currentTime,dt=now-lastChop;

@@ -167,7 +167,7 @@ const brand = (() => {
   }
   return {
     name,
-    card,
+    card,tiles,
     finish,
     hit,
     show,

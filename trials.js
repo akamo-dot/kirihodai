@@ -90,7 +90,7 @@ function ready() {
     beat: 0.4,
   };
   duelMat.setupDuel(W, H, S, dpr, Z.x, Z.y, w, h);
-  say("構え", "「斬れ！」が出たら斬る", 1.1);
+  say("構え", "指を離して待ち、「斬れ！」で斬る", 1.1);
 }
 function foul() {
   mix.end(false);playStats.finish(true);
@@ -101,7 +101,7 @@ function foul() {
   say("早い！", "合図の前に触れた");
   brand.show();
   $("end").hidden = false;
-  $("send").hidden = true;
+  $("send").hidden = true;arcade.win(true,"早い！");
 }
 /* 斬る動き。合図の前に巻藁へ入ったら、お手つき */
 function duel(x, y, ts0) {
@@ -109,13 +109,8 @@ function duel(x, y, ts0) {
     X = x - q.x,
     Y = y - q.y,
     now = X > 0 && X < q.o.w && Y > 0 && Y < q.o.h;
-  if (q.phase === "wait") {
-    const l = q.last || [x, y];
-    if (now || crossed(l, [x, y])) foul();
-    q.last = [x, y];
-    return;
-  }
-  if (q.phase !== "go" || !q.shown) {
+  if(q.phase==="wait"||(q.phase==="go"&&!q.shown)){foul();return}
+  if(q.phase!=="go") {
     q.last = [x, y];
     return;
   }
@@ -179,7 +174,7 @@ function duelStep(dt) {
     say("遅い！", "もう一度");
     brand.show();
     $("end").hidden = false;
-    $("send").hidden = true;
+    $("send").hidden = true;arcade.win(true,"時間切れ");
   } else if (q.phase === "cut") {
     duelMat.duelStep(dt);
     if (q.t > 1.5 && !q.done) {
