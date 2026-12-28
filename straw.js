@@ -8,6 +8,7 @@ function makeStraw(target, images, host) {
     rect;
   const { ready, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd() {
+    if(!images.candy&&practiceHit(sword,"straw"))return;
     if (images.candy) return snapCandy();
     if (sword === "beam") blades.hit(sword);
     else edgeSound(sword);
@@ -219,8 +220,9 @@ function makeStraw(target, images, host) {
           Math.abs(a) < 0.13 ? go : a > 0 ? 1 : -1,
         l = hyp(1, a),
         v = 60 + 145 / l;
-      U.wait = 0.07;
+      U.wait = !images.candy&&sword==="katana"?.1:!images.candy&&sword==="kitchen"?.012:.07;
       U.v = [(d * v) / l, (a * d * v) / l, 0];
+      if(!images.candy&&sword==="kitchen")U.v=[d*44,-39,d*.76];
       if(images.candy && Math.abs(a)<=2) U.v=[d*195,-112,d*.95];
       if (images.candy && Math.abs(a)>2) U.v=[Math.sign(a)*315,-55,Math.sign(a)*.28];
       embody(L);
@@ -261,7 +263,7 @@ function makeStraw(target, images, host) {
     if (images.candy) candyRoll();
     else if (U.wait) scrapeAt = 0.1;
     flash = calm ? 0 : 0.3;
-    feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
+    feedback.emit("cut", !images.candy&&sword==="kitchen"?"chop":sword, Z[0]-A[0], Z[1]-A[1]);
     for (let k = 0; k < 26; k++) {
       const u = Math.random();
       fx.push({
@@ -397,7 +399,7 @@ function makeStraw(target, images, host) {
     count++;
     host.noteSwing?.(A, Z);
     cutSnd();
-    feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
+    feedback.emit("cut", !images.candy&&sword==="kitchen"?"chop":sword, Z[0]-A[0], Z[1]-A[1]);
     const D = hyp(Z[0] - A[0], Z[1] - A[1]) || 1;
     for (let i = 0; i < 7; i++) {
       const u = Math.random();
@@ -744,7 +746,7 @@ function makeStraw(target, images, host) {
         scrape(0.4);
       }
     }
-    for (const q of parts) if (q.wait > 0 && (q.wait -= dt) <= 0) embody(q);
+    for (const q of parts) if (q.wait > 0 && (q.wait -= !images.candy&&sword==="katana"?dt0:dt) <= 0) embody(q);
     if (!froze) acc = Math.min(acc + dt, 0.05);
     while (acc >= 1 / 120) {
       M.Engine.update(eng, 1000 / 120);
@@ -847,7 +849,8 @@ function makeStraw(target, images, host) {
       g.restore();
     }
     if(sword==="beam"&&inp.on&&inp.l)blades.tip(g,...inp.l);
-    if (mark && sword!=="claw") {
+    const customStroke=!images.candy&&practiceStroke(g,trail,sword,mark);
+    if (!customStroke&&mark && sword!=="claw") {
       const q = 1 - mark.t / 0.28;
       g.lineCap = "round";
       for (const [w, c] of sword === "beam"
@@ -868,7 +871,7 @@ function makeStraw(target, images, host) {
         g.stroke();
       }
     }
-    if(sword==="claw")clawTrail(g,trail);else if (sword === "beam" && trail.length > 1) {
+    if(customStroke){}else if(sword==="claw")clawTrail(g,trail);else if (sword === "beam" && trail.length > 1) {
       g.save();
       g.globalCompositeOperation = "lighter";
       g.lineCap = g.lineJoin = "round";

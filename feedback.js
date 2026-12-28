@@ -40,7 +40,7 @@ const feedback = (() => {
       case "explosion": pattern = [60]; break;
       case "cut":
         if (now - lastCut < 60) return;
-        pattern = weapon === "beam" ? [8, 16, 8] : [weapon === "piko" ? 6 : 12];
+        pattern = weapon === "beam" ? [8, 16, 8] : [weapon === "piko" || weapon === "chop" ? 6 : 12];
         break;
       default: return;
     }

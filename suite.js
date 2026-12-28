@@ -550,10 +550,11 @@ function makeSuite(t,images,host){
     spin:q.spin+dir*.042}
  }
  function tidy(){
-   if(pieces.length<=100)return;
-   const small=pieces.filter(p=>p.gen).sort((a,b)=>area(a.P)-area(b.P));
+   const limit=pantry?162:100;
+   if(pieces.length<=limit)return;
+   const small=pieces.filter(p=>p.gen&&(!pantry||p.shard)).sort((a,b)=>area(a.P)-area(b.P));
    for(const q of small){
-     if(pieces.length<=100)break;
+     if(pieces.length<=limit)break;
      physics.remove(q);pieces.splice(pieces.indexOf(q),1)
    }
  }
@@ -595,7 +596,7 @@ function makeSuite(t,images,host){
      if(!all&&(o.i<6||shelf!==q.i))return o;
      const offset=(o.x-512)/440;
      const loose={...o,falling:true,slid:0,front:o.i>=6,wait:all?.04+(5-Math.max(2,shelf))*.035:0,
-       vx:offset*80+dir*42+rnd(-47,47),vy:rnd(0,52),spin:o.i<2?(o.x<512?1.65:-1.65):o.i<6?dir*.63:offset*2.8+rnd(-1.4,1.4)};
+       vx:o.i>=6?offset*28+dir*18+rnd(-23,23):offset*80+dir*42+rnd(-47,47),vy:rnd(0,52),spin:o.i<2?(o.x<512?1.65:-1.65):o.i<6?dir*.63:offset*2.8+rnd(-1.4,1.4)};
      return loose
    });
    nz("lowpass",1030,132,.86,.32,.55);osc("sine",148,58,.24,.49)
@@ -605,9 +606,21 @@ function makeSuite(t,images,host){
      if(!q.breakOnFloor||q.shard)continue;
      physics.remove(q);
      let bits=[q];
-     for(let round=0;round<(pantry?1:4);round++){
+     if(pantry){
+       const glass=q.stock.voice==="glass",goal=Math.floor(glass?rnd(4,9):rnd(3,7));
+       for(let attempt=0;bits.length<goal&&attempt<14;attempt++){
+         bits.sort((a,b)=>area(b.P)-area(a.P));
+         const b=bits[0],[x,y]=cen(b.P),angle=rnd(0,Math.PI),nx=Math.cos(angle),ny=Math.sin(angle);
+         const offset=rnd(-.13,.13)*Math.sqrt(area(b.P)),X=x+nx*offset,Y=y+ny*offset;
+         const ps=split(b.P,X,Y,nx,ny);
+         if(ps.some(P=>P.length<3||area(P)<36))continue;
+         const ends=ps[0].filter(p=>Math.abs((p[0]-X)*nx+(p[1]-Y)*ny)<.01);
+         if(ends.length<2)continue;
+         bits.splice(0,1,...ps.map((P,j)=>child(b,P,j,{ends:[ends[0],ends.at(-1)],nx,ny})))
+       }
+     }else for(let round=0;round<4;round++){
        bits=bits.flatMap(b=>{
-         if(area(b.P)<(pantry?520:1150))return [b];
+         if(area(b.P)<(1150))return [b];
          const [x,y]=cen(b.P),a=rnd(0,Math.PI),nx=Math.cos(a),ny=Math.sin(a);
          const ps=split(b.P,x,y,nx,ny);
          if(ps.some(P=>area(P)<138))return [b];
@@ -616,7 +629,7 @@ function makeSuite(t,images,host){
          return ps.map((P,j)=>child(b,P,j,{ends:[ends[0],ends.at(-1)],nx,ny}))
        })
      }
-     for(const b of bits){b.shard=true;b.breakOnFloor=false;b.vx=clamp((b.x-q.x)*2+rnd(-145,145),-425,425);b.vy=rnd(-360,-40);b.spin=rnd(-6,6)}
+     for(const b of bits){b.shard=true;b.breakOnFloor=false;b.vx=clamp((b.x-q.x)*2+rnd(-145,145),-425,425);b.vy=rnd(-360,-40);b.spin=rnd(-6,6);if(pantry){b.vx=clamp((b.x-q.x)*.86+rnd(-37,37),-75,75);b.vy=rnd(-162,-27);b.spin=rnd(-3,3)}}
      pieces.splice(pieces.indexOf(q),1,...bits);tidy();recording("shatter",.79,1.1)
    }
  }
@@ -935,6 +948,10 @@ function makeSuite(t,images,host){
    g.save();g.translate(q.x,q.y);g.rotate(q.r);g.translate(-q.a,-q.b);
    {
      const {image,l,top,w,h}=q.art;
+     if(pantry&&q.shard){
+       g.save();g.translate(1,2);path(q.P);g.fillStyle="#20140936";g.fill();g.restore();
+       if(q.stock.voice==="glass")g.globalAlpha=.68
+     }
      if(q.gen){path(q.P);g.clip()}
      if(pantry&&q.i<6&&(q.gen||q.falling)){g.shadowOffsetY=9*k;g.shadowOffsetX=-5*k;g.shadowBlur=12*k;g.shadowColor="#1a0603ae"}
      if(pantry&&q.i>=2&&q.i<6&&!q.gen&&!q.falling){g.shadowOffsetY=13*k;g.shadowBlur=16*k;g.shadowColor="#170300b8"}
@@ -957,7 +974,12 @@ function makeSuite(t,images,host){
        g.globalAlpha=1
      }
    }
-   if(q.gen)surface(q);
+   if(pantry&&q.shard){
+     g.globalAlpha=1;path(q.P);
+     g.strokeStyle=q.stock.voice==="glass"?"#d5faffdf":"#fff5dcaa";g.lineWidth=2.8;g.stroke();
+     if(q.stock.voice==="glass"){g.fillStyle="#9cdcff28";g.fill()}
+     g.translate(0,2);path(q.P);g.strokeStyle="#1a100c85";g.lineWidth=1.4;g.stroke()
+   }else if(q.gen)surface(q);
    g.restore()
  }
  function contact(q){
@@ -978,7 +1000,7 @@ function makeSuite(t,images,host){
      g.drawImage(photo,0,1435,1024,101,0,1190,1024,346)
    }else g.drawImage(cabinet||photo,0,0,1024,1536);
    if(pantry){
-     g.drawImage(underShelf,128,246);
+     if(pieces.some(p=>p.i<2&&!p.falling&&!p.gen))g.drawImage(underShelf,128,246);
      for(const p of pieces)if(p.i>=2&&p.i<=5&&!p.gen&&!p.falling){
        const y=p.art.top+p.art.h-8,depth=Math.min(200,1267-y);
        if(depth>0)g.drawImage(underShelf,128,y,768,depth);
@@ -998,7 +1020,7 @@ function makeSuite(t,images,host){
    const active=pieces.slice();
 
    g.save();
-   if(pantry)active.sort((a,b)=>Number(a.falling||a.gen>0)-Number(b.falling||b.gen>0)||a.i-b.i);
+   if(pantry)active.sort((a,b)=>Number(a.falling||a.gen>0)-Number(b.falling||b.gen>0)||((a.falling||a.gen)&&(b.falling||b.gen)?physics.ground(a)-physics.ground(b)||a.y-b.y:0)||a.i-b.i);
    else if(sky)active.sort((a,b)=>a.art.w-b.art.w);
    else active.sort((a,b)=>order(a)-order(b));
    if(id==="wedding"){
@@ -1041,8 +1063,9 @@ function suitePhysics(id,t){
  const raised=id==="tv"||id==="museum";
  const levels=[...new Set(base)],main=8;
  const shelf=q=>id==="tv"&&[3,4,5].includes(q.i);
- const laneOf=q=>id==="pantry"&&q.i>=6?front:q.baseRail?4:shelf(q)?2:q.front?front:main<<levels.indexOf(base[q.i]);
- const plane=q=>id==="pantry"?base[q.i]:q.baseRail?1110:q.front?
+ const layer=q=>q.i%3;
+ const laneOf=q=>id==="pantry"&&q.i>=6?(65536<<layer(q)):q.baseRail?4:shelf(q)?2:q.front?front:main<<levels.indexOf(base[q.i]);
+ const plane=q=>id==="pantry"?(q.i>=6?1348+layer(q)*26:base[q.i]):q.baseRail?1110:q.front?
    ({tv:1214,museum:1232,staff:1364,wedding:1310}[id]||base[q.i]):base[q.i];
  function ground(q){
    if(shelf(q)&&supports.has(6))return 1057;
@@ -1062,6 +1085,7 @@ function suitePhysics(id,t){
      const b=M.Bodies.rectangle(x*k,y*k,w*k,h*k,{isStatic:true,friction:.72,collisionFilter:{category:floor,mask}});
      M.Composite.add(world,b);return b
    }
+   if(id==="pantry")for(let i=0;i<3;i++)bar(512,1348+i*26+56,1350,112,65536<<i);
    levels.forEach((y,j)=>bar(512,y+56,1350,112,main<<j));
    bar(512,(id==="pantry"?1370:id==="tv"?1110:plane({front:true,i:0}))+56,1350,112,front);
 
@@ -1093,6 +1117,7 @@ function suitePhysics(id,t){
      const vertices=M.Vertices.isConvex(P)?P:M.Vertices.hull(P);
      return M.Body.create({...opt,position:M.Vertices.centre(vertices),vertices})
    };
+   if(id==="pantry"&&q.shard)return convex(pts);
    if(M.Vertices.isConvex(pts))return convex(pts);
    const turn=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
    const P=pts.slice(),parts=[];
@@ -1130,7 +1155,7 @@ function suitePhysics(id,t){
    if(id==="museum"||id==="pantry")for(const {bodyA,bodyB} of e.pairs){
      const a=bodyA.parent,b=bodyB.parent;
      const floor=a.isStatic?a:b.isStatic?b:null,body=floor===a?b:a,q=body.roomPiece;
-     if(floor&&floor.position.y/k>=base[0]&&q&&(id==="pantry"?q.i>=6:q.i===0)&&!q.shard&&body.velocity.y>1.2)q.breakOnFloor=true
+     if(floor&&floor.position.y/k>=(id==="pantry"?1348:base[0])&&q&&(id==="pantry"?q.i>=6:q.i===0)&&!q.shard&&body.velocity.y>1.2)q.breakOnFloor=true
    }
    if(now-last<115)return;
    for(const {bodyA,bodyB} of e.pairs){

@@ -63,7 +63,7 @@ function trainScene(base,host,id){
  let mode=host.effect,ken=host.ken,s,seen=0,lastK=null,since=0,post=null;
  const setup=()=>{
    seen=0;lastK=null;since=0;post=null;s=null;
-   if(mode!=="kitchen")return;
+   if(mode!=="kitchen"||id==="maki"||id==="desk")return;
    const w=base.surface();w.mesh=true;
    s={...w,layers:w.parts.map(q=>captureLayer(w,q)),age:0,t:0,ph:"idle",hits:[],count:0,done:0,mark:null,scars:[],last:-9};
    $("read").textContent="包丁"
@@ -118,7 +118,7 @@ function trainScene(base,host,id){
      }
      if(post&&(post.time+=dt)>1.55&&!base.locked){pathA.complete(id,post.n,true,post.lines);post=null}
      if(!ken&&count>seen){
-       pathA.record(id==="maki"&&mode==="katana"?"katana":"practice",count-seen);seen=count;since=0
+       pathA.record(id==="maki"?(mode==="katana"?"katana":mode==="kitchen"?"challenge":"practice"):"practice",count-seen);seen=count;since=0
      }
 
      return

@@ -8,6 +8,7 @@ function makeDesk(target, images, host) {
     rect;
   const { ready, click, sizzle, loadSnd, beamOn, beamOff } = blades;
   function cutSnd(q) {
+    if(target.id==="desk"&&practiceHit(sword,q.o.mat))return;
     if(!mix.old&&sword!=="beam")return materialCut(q.o.mat,145);
     if(q.o.mat==="glass")thickGlass(osc,nz,.84);
     if(target.id==="pillow" || target.id==="pudding")return;
@@ -662,7 +663,9 @@ function makeDesk(target, images, host) {
     h.forEach((k, j) => {
       k.src = null;
       const e = j ? -1 : 1;
-      k.v = [vx + nx * 48 * e, vy + ny * 48 * e, w + rnd(-0.5, 0.5)];
+      const push=target.id==="desk"&&sword==="kitchen"?17:48;
+      const slide=target.id==="desk"&&sword==="katana"?98:0;
+      k.v = [vx + (nx*push-ny*slide)*e, vy + (ny*push+nx*slide)*e, w + rnd(-0.5, 0.5)];
     });
     parts.splice(i, 1, ...h);
     wake();
@@ -685,7 +688,7 @@ function makeDesk(target, images, host) {
       puffs(A, Z, 3);
     }
     react(q.o, A, Z);
-    feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
+    feedback.emit("cut", target.id==="desk"&&sword==="kitchen"?"chop":sword, Z[0]-A[0], Z[1]-A[1]);
     $("read").textContent = count + "つ斬った";
     return h;
   }
@@ -750,7 +753,7 @@ function makeDesk(target, images, host) {
     count++;
     host.noteSwing?.(A, Z);
     cutSnd(q);
-    feedback.emit("cut", sword, Z[0]-A[0], Z[1]-A[1]);
+    feedback.emit("cut", target.id==="desk"&&sword==="kitchen"?"chop":sword, Z[0]-A[0], Z[1]-A[1]);
     $("read").textContent = K.cuts.length + "つ斬った";
   }
   function kEnd() {
@@ -990,7 +993,7 @@ function makeDesk(target, images, host) {
     else slow += ((act && !kengo ? 0.45 : 1) - slow) * Math.min(1, dt0 * 16);
     dim += ((froze ? 0.46 : 0) - dim) * Math.min(1, dt0 * (froze ? 22 : 7));
     if(jelly>0) jelly=Math.max(0,jelly-dt0);
-    const dt = jelly>0 ? 0 : dt0 * slow;
+    const dt = jelly>0||target.id==='desk'&&!K&&sword==='katana'&&mark&&mark.t<.1 ? 0 : dt0 * slow;
     if(target.surprise && !froze)advanceProps(jelly>0?0:dt0);
     flash = Math.max(0, flash - dt0 * 4);
     show = Math.max(0, show - dt0 * 0.95);
@@ -1314,7 +1317,8 @@ function makeDesk(target, images, host) {
     }
     g.restore();
     if(sword==="beam"&&inp.on&&inp.l)blades.tip(g,...inp.l);
-    if (mark && sword!=="claw") {
+    const customStroke=target.id==="desk"&&practiceStroke(g,trail,sword,mark);
+    if (!customStroke&&mark && sword!=="claw") {
       const q = 1 - mark.t / 0.28;
       g.lineCap = "round";
       for (const [w, c] of sword === "beam"
@@ -1335,7 +1339,7 @@ function makeDesk(target, images, host) {
         g.stroke();
       }
     }
-    if(sword==="claw")clawTrail(g,trail);else if (trail.length > 1) {
+    if(customStroke){}else if(sword==="claw")clawTrail(g,trail);else if (trail.length > 1) {
       g.save();
       const bm = sword === "beam";
       if (bm) g.globalCompositeOperation = "lighter";

@@ -2,7 +2,7 @@
   {
     "id": "kitchen",
     "name": "包丁",
-    "description": "軽い刃で小気味よく斬る",
+    "description": "小気味よく刻む",
     "access": "earned",
     "effect": "kitchen",
     "sound": "kitchen",
@@ -12,7 +12,7 @@
   {
     "id": "katana",
     "name": "日本刀",
-    "description": "一振りで鋭く薙ぎ払う",
+    "description": "一振りで斬り抜く",
     "access": "earned",
     "effect": "katana",
     "sound": "katana",
