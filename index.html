@@ -114,7 +114,7 @@
 <form method="dialog"><button>ホームに戻る</button></form></dialog>
 <div id="identity"><button id="editMe" aria-label="プロフィールを編集"><img id="avatar" alt=""><span id="nick"></span></button></div>
 <dialog id="profileEdit"><h2>プロフィール</h2><label><img id="pic" alt=""><input type="file" accept="image/*" id="upload" hidden>画像を選ぶ</label><button id="defaultPic">元に戻す</button>
-<input type="text" maxlength="8" id="displayName" placeholder="プレイヤー" aria-label="名前"><p>この端末だけに保存します</p><button id="saveMe">保存</button><form method="dialog"><button>閉じる</button></form></dialog>
+<div class="nameOptions" id="profileNames"></div><input type="text" maxlength="8" id="displayName" placeholder="プレイヤー" aria-label="名前"><p>この端末だけに保存します</p><button id="saveMe">保存</button><form method="dialog"><button>閉じる</button></form></dialog>
 <div id="medal"><b id="caption87"></b><strong id="score87"></strong><span id="detail87"></span><button id="owner89" hidden></button></div>
 <dialog id="readyMode"><h2></h2><p></p><button id="begin">ズバる</button><button id="cancelMode">ホーム</button></dialog><section id="practice" hidden>
       <div id="picker">
@@ -140,18 +140,7 @@
         </div>
       </div>
     </section>
-    <dialog id="editRank"><form id="entry" hidden autocomplete="off">
-      <label for="name" id="place"></label>
-      <div id="players" role="group" aria-label="この端末の名前"></div>
-      <div>
-        <input
-          id="name"
-          maxlength="8"
-          placeholder="空欄はプレイヤー"
-          enterkeyhint="done"
-        /><button>変更</button>
-      </div>
-    </form><button id="cancelRank">戻る</button></dialog>
+    <div hidden id="entry"></div>
     <div id="rank" hidden>
       <h2>ランキング</h2>
       <div id="tabs"></div>
@@ -178,7 +167,7 @@
     </dialog>
     <output id="toast" hidden></output>
     <dialog id="armory">
-      <button id="gearClose" aria-label="閉じる">×</button>
+      <button id="gearClose" aria-label="閉じる"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3L17 17M17 3L3 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <h2>刃物を選ぶ</h2>
       <div id="weaponRack" class="rack">
         <div id="weapons" class="reel"></div>

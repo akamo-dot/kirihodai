@@ -2,7 +2,7 @@
 // Each row follows targets.json. Approximate intact kg, exposed depth in scene
 // pixels, friction, rebound and acoustic material. Mass is conserved on recuts.
 const suiteStock={
- tv:[[21,17,.55,.018,"panel"],[9,34,.62,.04,"speaker"],[4,28,.65,.04,"pot"],[3,22,.41,.08,"device"],[.14,13,.42,.12,"device"],[.24,9,.8,.04,"wire"],[37,25,.64,.02,"wood"]],
+ tv:[[21,30,.55,.018,"panel"],[9,34,.62,.04,"speaker"],[4,28,.65,.04,"pot"],[3,22,.41,.08,"device"],[.14,13,.42,.12,"device"],[.24,9,.8,.04,"wire"],[37,25,.64,.02,"wood"]],
  garage:[[1460,49,.87,.006,"steel"],[12,17,.46,.1,"tube"],[5,16,.39,.09,"tube"],[31,26,.91,.26,"rubber"],[15,27,.58,.04,"steel"],[6,21,.43,.08,"water"]],
  treasure:[[.8,29,.47,.05,"model"],[1.35,29,.34,.035,"bottle"],[.13,24,.39,.08,"clock"],[2.1,18,.34,.07,"brass"],[1.4,32,.49,.035,"camera"],[.45,15,.51,.12,"reel"]],
  staff:[[7,29,.51,.01,"paper"],[1.2,18,.39,.13,"hollow"],[2,18,.46,.02,"paper"],[1.8,20,.38,.04,"bottle"],[2.4,18,.57,.04,"mic"],[.016,9,.27,.16,"pen"]],
@@ -66,14 +66,14 @@ function makeSuite(t,images,host){
    images.landscape=painting;
    // The posts and the soft rope must never share a convex collision hull.
    const source=images["interiors/layers/museum4.webp"];
-   for(const [key,x,y,w,h] of [["leftPole",0,0,137,383],["rightPole",329,0,137,383],["rope",90,58,286,182]]){
+   for(const [key,x,y,w,h] of [["leftPole",0,0,137,383],["rightPole",329,0,137,383],["rope",86,48,294,184]]){
      const art=mk(w,h),dc=art.getContext("2d");dc.drawImage(source,x,y,w,h,0,0,w,h);
-     if(key!=="rope")dc.clearRect(key==="leftPole"?90:0,58,47,200);
+     if(key!=="rope")dc.clearRect(key==="leftPole"?86:0,58,51,200);
      images[key]=art
    }
  }
  // Cache walnut joinery and the recessed, lit display back once per room.
- let cabinet;
+ let cabinet,underShelf;
  if(pantry){
    const wood=images["interiors/layers/rail.webp"],post=images["interiors/layers/pillar.webp"];
    const shade=(c,x,y,w,h,colors,vertical=true)=>{
@@ -95,19 +95,54 @@ function makeSuite(t,images,host){
    }
    shade(back,103,200,818,1080,["#100602dd","#1a07044a","#1a07042a","#100602dd"],false);
    for(const x of [124,900])shade(back,x-5,210,10,1064,brass,false);
-   for(let j=0;j<4;j++){
-     const y=239+j*251;
-     const glow=back.createRadialGradient(512,y,6,512,y,396);
-     glow.addColorStop(0,"#ffb65180");glow.addColorStop(1,"#f69c3700");back.fillStyle=glow;back.fillRect(125,y,774,225);
+   for(const x of [190,834]){
+     const glow=back.createRadialGradient(x,224,2,x,224,600);
+     glow.addColorStop(0,"#ffba5e70");glow.addColorStop(1,"#e1872900");
+     back.fillStyle=glow;back.fillRect(125,215,774,1060)
    }
    for(const [x,y,w,h] of [[14,146,996,29],[31,175,962,22],[46,197,932,50],[26,1267,972,31],[14,1298,996,24]])slab(back,x,y,w,h);
    images.post89=mk(106,1130);const pc=images.post89.getContext("2d");
    pc.drawImage(post,10,0,86,1130);shade(pc,13,66,80,992,["#260b07aa","#efb76344","#21070677","#1d0704bb"],false);
-   for(const x of [20,34,68,82])shade(pc,x,61,4,1010,brass,false);
+   shade(pc,10,45,86,1045,["#2c120be5","#ec994045","#00000025","#14060460","#fcbd7052","#170806ee"],false);
+   for(const x of [23,79])shade(pc,x,61,3,1010,brass,false);
+   for(const y of [246,497,748,999]){
+     shade(pc,13,y,80,68,["#0a030300","#12050398","#1e0906bc","#d5914328","#240c0000"]);
+     for(const x of [26,78]){
+       const bolt=pc.createRadialGradient(x-1.2,y+35,1,x,y+37,6);
+       bolt.addColorStop(0,"#fdd688");bolt.addColorStop(.45,"#9d6435");bolt.addColorStop(1,"#1c0e09");
+       pc.fillStyle=bolt;pc.beginPath();pc.arc(x,y+37,6,0,TAU);pc.fill()
+     }
+   }
    for(const y of [0,1049]){slab(pc,0,y,106,52);slab(pc,4,y+52,98,25)}
    images.shelf89=mk(808,91);const sc=images.shelf89.getContext("2d");
-   slab(sc,0,0,808,91);shade(sc,0,0,808,56,["#0b0206bb","#8f532444","#ffd49155"]);shade(sc,0,56,808,6,brass);
+   slab(sc,0,0,808,91);shade(sc,0,0,808,56,["#0b0206bb","#8f532444","#ffd49155"]);shade(sc,0,56,808,4,brass);
+   shade(sc,0,0,808,91,["#0a0303bb","#1c070317","#fbb65720","#13070736","#0a0303cd"],false);
+   shade(sc,0,59,808,32,["#120b04a1","#efb77522","#3213049e","#0f0604dc"]);
+   for(const side of [0,1]){
+     sc.save();if(side){sc.translate(808,0);sc.scale(-1,1)}
+     sc.beginPath();sc.moveTo(0,0);sc.lineTo(62,0);sc.lineTo(15,56);sc.lineTo(0,56);sc.closePath();sc.fillStyle="#16070468";sc.fill();sc.restore()
+   }
+   underShelf=mk(768,200);
+   const occlusion=underShelf.getContext("2d");
+   shade(occlusion,0,0,768,200,["#100303d9","#240b0464","#32140900"]);
+   shade(back,0,1320,1024,74,["#16090094","#1b090026","#11030000"]);
 
+ }
+ // The broken liquid-crystal panel stays in the local coordinates of each fragment.
+ const lcd=id==="tv"?mk(768,420):null;
+ if(lcd){
+   const a=lcd.getContext("2d");
+   for(let j=0;j<16;j++){
+     const x=17+Math.random()*720,wide=2+Math.random()**2*42;
+     for(let v=0;v<wide;v+=1.35){
+       a.fillStyle=["#35cfff","#fc2a85","#451ada","#83faec","#eefcfb","#08111a"][Math.floor(Math.random()*6)];
+       a.globalAlpha=.3+Math.random()*.7;
+       a.fillRect(x+v,0,1.35,420)
+     }
+   }
+   for(let j=0;j<40;j++){
+      a.globalAlpha=Math.random()*.75;a.fillStyle=j%2?"#b3faff":"#02040b";a.fillRect(0,Math.random()*420,768,.4+Math.random()*1.6)
+   }
  }
  const latex=[.004,2,.5,.05,"latex"];
  const original=t.items.map(([mat,cx,bottom,maxW,maxH,src],i)=>{
@@ -142,10 +177,10 @@ function makeSuite(t,images,host){
    const [a,b]=cen(P);
    const balloon=id==="balloon"||id==="wedding"&&(i===5||i===6);
    const row=pantry?(i<6?[6,16,.59,.018,"wood"]:mat===2?[.18,6,.39,.14,"glass"]:[.57,9,.48,.075,"porcelain"]):
-      id==="museum"&&i>=8?[6,9,.6,.05,"brass"]:id==="museum"&&i===3?suiteStock.museum[1]:balloon?latex:id==="museum"&&i>=5?suiteStock.museum[1]:
+      id==="museum"&&i===11?suiteStock.museum[4]:id==="museum"&&i>=8?[6,9,.6,.05,"brass"]:id==="museum"&&i===3?suiteStock.museum[1]:balloon?latex:id==="museum"&&i>=5?suiteStock.museum[1]:
       id==="wedding"&&i===7?[3,18,.53,.02,"porcelain"]:
       id==="wedding"&&i===8?[35,29,.72,.01,"cloth"]:suiteStock[id][i];
-   const cell=pantry?(i<6?1:mat===2?3:0):id==="museum"&&(i===3||i>=8)?1:id==="museum"&&i>=5?1:id==="wedding"&&i>=7?i===7?4:6:i;
+   const cell=id==="tv"&&i===1?1:pantry?(i<6?1:mat===2?3:0):id==="museum"&&(i===3||i>=8)?1:id==="museum"&&i>=5?1:id==="wedding"&&i>=7?i===7?4:6:i;
    return {balloon,stock:suiteStockFor(row,P,cell),i,mat,P,a,b,x:a,y:b,r:0,gen:0,edges:[],vx:0,vy:0,spin:0,wait:0,age:0,
      art:{image,l,top,w,h,solid,drained}}
  });
@@ -487,6 +522,25 @@ function makeSuite(t,images,host){
    }
    return {ps,ends,nx,ny}
  }
+ // A horizontal cut through the U-shaped rope can separate both hooks.
+ function ropePieces(q,P){
+   const {l,top,w,h,solid}=q.art,parts=[];
+   let run=[];
+   function flush(){
+     if(run.length>=4){
+       const poly=Matter.Vertices.hull(run).map(v=>[v.x,v.y]);
+       if(poly.length>=3&&area(poly)>18)parts.push(poly)
+     }
+     run=[]
+   }
+   for(let x=l;x<=l+w;x+=1.5){
+     let low=Infinity,high=-Infinity;
+     for(let y=top;y<=top+h;y+=1.5)if(solid(x,y)&&inP(P,x,y)){low=Math.min(low,y);high=y}
+     if(low<=high)run.push({x,y:low},{x,y:high});
+     else if(run.length&&x-run.at(-1).x>4)flush()
+   }
+   flush();return parts
+ }
  function child(q,P,j,h){
    const [a,b]=cen(P),c=Math.cos(q.r),s=Math.sin(q.r),dir=j?-1:1;
    return {...q,P,a,b,x:q.x+c*(a-q.a)-s*(b-q.b),y:q.y+s*(a-q.a)+c*(b-q.b),
@@ -571,7 +625,7 @@ function makeSuite(t,images,host){
    if(id==="tv"){
      for(const [j,q] of pair.entries()){
        const sign=q.y===pair[1-j].y?(q.x<512?-1:1):q.y<pair[1-j].y?-1:1;
-       q.vx=sign*18;q.vy=0;q.spin=sign*.045;q.screen=true;
+       q.vx=sign*18;q.vy=0;q.spin=sign*.045;q.screen=true;q.failure=clock;
      }
    }
    if(id==="treasure"){
@@ -604,12 +658,15 @@ function makeSuite(t,images,host){
  }
  function strike(A,Z){
    let hit=sliceSheets(A,Z,false);
-   for(const q of pieces.slice()){
+   const candidates=pieces.slice();
+   if(id==="museum")candidates.sort((a,b)=>Number(b.stock.voice==="rope")-Number(a.stock.voice==="rope"));
+   for(const q of candidates){
      if(seen.has(q)||!pieces.includes(q)||q.wait>0)continue;
      const h=section(q,A,Z);if(!h)continue;
      if(!q.balloon&&sword==="beam")fx.burn(worldPoint(q,h.ends[0]),worldPoint(q,h.ends.at(-1)));
      const first=!sky&&!done.has(q.i);if(!sky)done.add(q.i);
-     let pair=q.balloon?[]:h.ps.map((P,j)=>child(q,P,j,h));
+     const polygons=q.stock.voice==="rope"?h.ps.flatMap(P=>ropePieces(q,P)):h.ps;
+     let pair=q.balloon?[]:polygons.map((P,j)=>child(q,P,j,h));
      physics.remove(q);
      if(q.i===t.whisky)startFlow(q,pair);
      if(first&&id==="wedding"&&q.i===1)pair=cupTower(q,h);
@@ -651,11 +708,11 @@ function makeSuite(t,images,host){
      }
      if(first&&pantry)releaseShelf(q,pair);
      if(first&&id==="museum"&&(q.i===4||q.i>=8)){
-       if(q.i===4){
+       if(q.i===4||q.i===11){
          for(const p of pair){p.vx=(p.x<512?-1:1)*104;p.spin=Math.sign(p.vx)*2.6}
        }else{
          for(const p of pair)if(boxOf(p.P).b<1425){p.x+=q.i===8?6:-6;p.vx=q.i===8?260:-260;p.spin=q.i===8?3.7:-3.7}
-         pieces=pieces.map(p=>p.i===4&&!p.gen&&!p.falling?{...p,falling:true,vy:34,vx:q.i===8?65:-65,spin:q.i===8?-1:1}:p)
+         pieces=pieces.map(p=>((p.i===4&&q.i!==9)||(p.i===11&&q.i!==8))&&!p.gen&&!p.falling?{...p,falling:true,vy:34,vx:q.i===8?65:-65,spin:q.i===8?-1:1}:p)
        }
      }
      if(first&&((id==="tv"&&q.i===6)||(id==="museum"&&q.i===2)||(id==="wedding"&&q.i>=7))){
@@ -822,7 +879,7 @@ function makeSuite(t,images,host){
    for(const {x,y,L,w,theta,dir,burn} of q.rims??=rims(q)){
      const facing=dir*Math.cos(theta+q.r);
      // Foreshortening hides most of the underside. Show the cut inside the silhouette.
-     const depth=w*(voice==="cake"?1.17:1)*(.52+.44*Math.max(0,facing)-.32*Math.max(0,-facing));
+     const depth=w*(voice==="cake"?1.17:1)*((id==="tv"&&q.i<2?.85:.52)+.44*Math.max(0,facing)-.32*Math.max(0,-facing));
      const curved=["cake","bottle","porcelain","rubber","pot","water","hollow","rug"].includes(voice);
      const lip=Math.min(depth*(voice==="cake"?1.12:curved?2.3:1.08),L*(curved?.46:.19));
      g.save();g.translate(x,y);g.rotate(theta);g.scale(1,dir);
@@ -838,6 +895,20 @@ function makeSuite(t,images,host){
        g.fillStyle="#fff2cd";g.fillRect(0,0,L,depth);
        g.drawImage(cores,cx-srcW/2,cy-srcH/2,srcW,srcH,0,depth*.08,L,depth*.84)
      }else g.drawImage(cores,cx-srcW/2,cy-srcH/2,srcW,srcH,0,0,L,depth);
+     if(id==="tv"&&q.i<2&&L>28){
+       const pcb=images["art/desk_monitor_in.webp"];
+       const start=q.i===0?.1:.55,span=q.i===0?.56:.33;
+       g.drawImage(pcb,0,pcb.height*.32,pcb.width,Math.min(pcb.height*.52,pcb.width*depth/(L*span)),L*start,depth*.18,L*span,depth*.71);
+       for(let j=0;j<3;j++){
+         g.beginPath();g.moveTo(.57*L,depth*(.46+j*.12));g.bezierCurveTo(.69*L,-depth*.16,.7*L,depth*1.2,.86*L,depth*(.46+j*.08));
+         g.strokeStyle=["#c95220","#0d0f18","#d6b975"][j];g.lineWidth=Math.min(1.7,depth*.1);g.stroke()
+       }
+     }
+     if(pantry&&q.i<6){
+       const grain=images["art/desk_board_in.webp"];
+       g.drawImage(grain,0,0,grain.width,grain.height,0,0,L,depth);
+       g.fillStyle="#8c431d60";g.fillRect(0,0,L,depth)
+     }
      g.globalAlpha=1;
      const shade=g.createLinearGradient(0,0,0,depth);
      const soft=voice==="cake"||voice==="paper"||voice==="cloth";
@@ -865,6 +936,7 @@ function makeSuite(t,images,host){
    {
      const {image,l,top,w,h}=q.art;
      if(q.gen){path(q.P);g.clip()}
+     if(pantry&&q.i<6&&(q.gen||q.falling)){g.shadowOffsetY=9*k;g.shadowOffsetX=-5*k;g.shadowBlur=12*k;g.shadowColor="#1a0603ae"}
      if(pantry&&q.i>=2&&q.i<6&&!q.gen&&!q.falling){g.shadowOffsetY=13*k;g.shadowBlur=16*k;g.shadowColor="#170300b8"}
      if(!q.gen&&(id==="staff"&&q.i===5||id==="museum"&&q.stock.voice==="wood")){g.shadowOffsetX=2*k;g.shadowOffsetY=5*k;g.shadowBlur=5*k;g.shadowColor="#24150490"}
      if(q.art.drained&&q.gen){
@@ -876,9 +948,13 @@ function makeSuite(t,images,host){
        g.drawImage(image,l,top,w,h);g.restore()
      }else g.drawImage(image,l,top,w,h);
      if(q.screen){
+       const elapsed=clock-q.failure;
        const shade=g.createLinearGradient(l,top,l+w,top+h);
        shade.addColorStop(0,"#232b34");shade.addColorStop(.46,"#10151c");shade.addColorStop(.5,"#0b0e12");shade.addColorStop(1,"#030609");
-       g.globalAlpha=clamp((q.age-.23)*4,0,1);g.fillStyle=shade;g.fillRect(l+w*.018,top+h*.03,w*.964,h*.852);g.globalAlpha=1
+       g.globalAlpha=clamp((elapsed-.08)*1.65,0,1);g.fillStyle=shade;g.fillRect(l+w*.018,top+h*.03,w*.964,h*.852);
+       g.globalAlpha=clamp(1.29-elapsed*.68,0,1);
+       if(elapsed<1.9)g.drawImage(lcd,l+w*.018,top+h*.03,w*.964,h*.852);
+       g.globalAlpha=1
      }
    }
    if(q.gen)surface(q);
@@ -901,6 +977,13 @@ function makeSuite(t,images,host){
      g.drawImage(photo,0,0,1024,925,0,0,1024,1190);
      g.drawImage(photo,0,1435,1024,101,0,1190,1024,346)
    }else g.drawImage(cabinet||photo,0,0,1024,1536);
+   if(pantry){
+     g.drawImage(underShelf,128,246);
+     for(const p of pieces)if(p.i>=2&&p.i<=5&&!p.gen&&!p.falling){
+       const y=p.art.top+p.art.h-8,depth=Math.min(200,1267-y);
+       if(depth>0)g.drawImage(underShelf,128,y,768,depth);
+     }
+   }
    if(id==="garage"){
      g.save();g.shadowBlur=8;g.shadowOffsetY=4;g.shadowColor="#0008";
      for(const x of [751,862]){

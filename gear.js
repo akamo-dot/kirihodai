@@ -240,6 +240,8 @@ const gear = (() => {
     }
     rail.scrollLeft = 0;
   }
+  const fixed=m=>({sen:"kitchen",setsuna:"katana",spot:"katana"})[m];
+  function playing(){return (state==="trial"||state==="setsuna")&&fixed(mode)?list.find(x=>x.id===fixed(mode)):equipped}
   function use(o) {
     equipped = o;
     $("equipped").textContent = o.name;
@@ -353,11 +355,11 @@ const gear = (() => {
     get practiceItem() {
       return practiceItem || equipped;
     },
-    get current() {
-      return equipped;
+    fixed, get current() {
+      return playing();
     },
     get id() {
-      return equipped?.id || "kitchen";
+      return playing()?.id || "kitchen";
     },
     get modal() {
       return $("armory").open;

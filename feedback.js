@@ -92,7 +92,7 @@ const feedback = (() => {
     quiet = false;
   }
   function emit(kind, weapon, x = 0, y = 0, progress = 0) {
-    if(kind==="touch"){mix.setPhase("cut");if(weapon==="beam")mix.start("kamae")}
+    if(kind==="touch"){mix.setPhase("cut");}
     if(kind==="release"||kind==="reset")mix.setPhase("");
     if (kind === "reset") { interrupted = false; return stop(); }
     if (!active || document.hidden) return;

@@ -36,7 +36,9 @@ function setupHome() {
   }
   window.modeReady = (id, title, desc) => {
     box.querySelector("h2").textContent = title;
-    box.querySelector("p").textContent = desc;
+    const lock=gear.fixed(id);
+    $("chooseGear").hidden=!!lock;
+    box.querySelector("p").textContent=(lock?(lock==="katana"?"日本刀":"包丁")+"　・　":"")+desc;
     $("begin").onclick = () => {
       box.close();
       go(() => launch(id));
@@ -60,7 +62,7 @@ function setupHome() {
     }));
 }
 
-// Snapshot once. A common triangulated mesh keeps adjoining edges together until impact.
+// Snapshot once. Use the same radial fracture and glass sound as the last missed object.
 function shatterScreen(title){
   const canvas=$("intro"),c=canvas.getContext("2d"),still=document.createElement("canvas");
   const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio,1500/Math.max(w,h));
@@ -73,22 +75,19 @@ function shatterScreen(title){
     const size=Math.min(w*.94,h*1.64);
     b.drawImage($("logo"),(w-size)/2,h*.5-size*3/14,size,size*3/7)
   }else b.drawImage($("c"),0,0,w,h);
-  const cols=Math.max(4,Math.round(5*w/Math.min(w,h))),rows=Math.max(4,Math.round(5*h/Math.min(w,h)));
-  const mesh=Array.from({length:rows+1},(_,y)=>Array.from({length:cols+1},(_,x)=>[
-    (x+(x&&x<cols?Math.random()*.74-.37:0))*w/cols,
-    (y+(y&&y<rows?Math.random()*.74-.37:0))*h/rows
-  ]));
   const bits=[];
-  function shard(a,b,e){
-    const x=(a[0]+b[0]+e[0])/3,y=(a[1]+b[1]+e[1])/3;
-    const path=new Path2D();path.moveTo(...a);path.lineTo(...b);path.lineTo(...e);path.closePath();
-    const l=Math.min(a[0],b[0],e[0]),top=Math.min(a[1],b[1],e[1]);
-    bits.push({path,x,y,l,top,width:Math.max(a[0],b[0],e[0])-l,height:Math.max(a[1],b[1],e[1])-top,
-      vx:(x-w*.5)*.9+(Math.random()-.5)*200,vy:-Math.random()*h*.37,spin:(Math.random()-.5)*8,wait:Math.random()*.12})
-  }
-  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-    const a=mesh[j][i],b=mesh[j][i+1],e=mesh[j+1][i+1],f=mesh[j+1][i];
-    if(Math.random()<.5){shard(a,b,e);shard(a,e,f)}else{shard(a,b,f);shard(b,e,f)}
+  if(!reduced){
+    const panel=impact.fracture(W*.51,H*.49,3,Math.hypot(W,H)*.78,true);
+    b.drawImage(panel.surf,0,0,w,h);
+    for(const q of panel.fragments){
+      const points=q.p.map(([x,y])=>[x*w/W,y*h/H]);
+      const xs=points.map(a=>a[0]),ys=points.map(a=>a[1]);
+      const l=Math.max(0,Math.min(...xs)),top=Math.max(0,Math.min(...ys));
+      const width=Math.min(w,Math.max(...xs))-l,height=Math.min(h,Math.max(...ys))-top;
+      if(width<=0||height<=0)continue;
+      const path=new Path2D();for(const p of points)path.lineTo(...p);path.closePath();
+      bits.push({path,x:q.x*w/W,y:q.y*h/H,l,top,width,height,vx:q.vx*w/W,vy:q.vy*h/H,spin:q.w,wait:Math.random()*.1+Math.min(.08,Math.hypot(q.x-W/2,q.y-H/2)*.00018)})
+    }
   }
   let struck=false,frame=0,shown=0,broken=false;
   function assemble(time){
@@ -117,25 +116,25 @@ function shatterScreen(title){
     cancelAnimationFrame(frame);canvas.hidden=true;canvas.width=canvas.height=1;
     canvas.onpointerdown=null;canvas.style.pointerEvents=""
   }
-  const start=performance.now(),impact=title?(reduced?.38:1.43):0;
+  const start=performance.now(),impactTime=title?(reduced?.38:1.43):0;
   canvas.hidden=false;canvas.style.pointerEvents=title?"auto":"none";
   canvas.onpointerdown=e=>{e.preventDefault();audio();if(reduced)dismiss()};
   function draw(now){
-    const time=(now-start)/1000,t=time-impact;
+    const time=(now-start)/1000,t=time-impactTime;
     if(t>(reduced?.19:.85)||document.hidden||(!title&&state==="menu")){dismiss();return}
     c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);
     if(t>=-.15)hit();
     if(title&&t>=0&&!broken){
       broken=true;
-      if(ac?.state==="running"){mix.play("shatter",.83,1);mix.play("crack",.69,.85,.105);mix.play("shatter",.61,.52,.235);osc("sine",107,35,.47,.53)}
+      if(ac?.state==="running"){brokenGlassSound();mix.play("shatter",.61,.52,.235);osc("sine",107,35,.47,.53)}
     }
-    if(title&&!reduced&&t<-.15){
+    if(title&&!reduced&&t<0){
       assemble(time);
-      if(t>-.32){c.save();c.globalCompositeOperation="lighter";c.globalAlpha=.68*Math.sin(Math.PI*(t+.32)/.17);c.drawImage(canvas,0,0,w,h);c.restore()}
+      if(t>-.32&&t<-.15){c.save();c.globalCompositeOperation="lighter";c.globalAlpha=.68*Math.sin(Math.PI*(t+.32)/.17);c.drawImage(canvas,0,0,w,h);c.restore()}
       if(ac?.state!=="running"&&!mute){c.fillStyle="#ffebbc";c.font="bold 14px sans-serif";c.textAlign="center";c.fillText("タップで音をオン",w/2,h*.83)}
-      frame=requestAnimationFrame(draw);return
+      if(t<-.15){frame=requestAnimationFrame(draw);return}
     }
-    if(t<0||reduced){
+    if(title&&!reduced&&t<0){ /* full lettering under the blade */ }else if(t<0||reduced){
       c.save();if(reduced&&t>0)c.globalAlpha=Math.max(0,1-t/.19);
       c.drawImage(still,0,0,w,h);c.restore()
     }else{
@@ -144,7 +143,7 @@ function shatterScreen(title){
         if(q.top+y>h+q.height)continue;
         c.save();c.translate(q.x+q.vx*u,q.y+y);c.rotate(q.spin*u);c.scale(Math.cos(u*q.spin*1.7),1);c.translate(-q.x,-q.y);
         c.clip(q.path);c.drawImage(still,q.l*d,q.top*d,q.width*d,q.height*d,q.l,q.top,q.width,q.height);
-        c.strokeStyle="rgba(190,230,255,"+Math.max(.26,.94-2*t)+")";c.lineWidth=2;c.stroke(q.path);c.restore()
+        c.strokeStyle="rgba(190,230,255,"+Math.max(.11,.36-1.2*t)+")";c.lineWidth=.85;c.stroke(q.path);c.restore()
       }
     }
     if(title&&t>-.15&&t<.1){

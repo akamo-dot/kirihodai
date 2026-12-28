@@ -103,7 +103,7 @@ window.matGame = (() => {
         },
         ken,
       };
-      mix.enter("practice",t.id);mix.start("kamae");
+      mix.enter("practice",t.id);if(blade.effect!=="beam")mix.start("kamae");
       const base=factories[t.type](t,images,host);
       scene=t.type==="board"||t.type==="suite"?base:trainScene(base,host,t.id);
       pathA.update();

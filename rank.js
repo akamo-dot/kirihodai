@@ -47,19 +47,6 @@ players = [
       .map((n) => n.trim().slice(0, 8)),
   ),
 ];
-function offerPlayers() {
-  const row = $("players");
-  row.replaceChildren(
-    ...players.map((name) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = name;
-      b.onclick = () => saveRank(name);
-      return b;
-    }),
-  );
-  row.scrollLeft = 0;
-}
 function ending(v) {
   playStats.finish(true);
   const prev=ranks[mode]?.[0]?.v;mix.end(v>0&&(["normal","hard"].includes(mode)?isNew.n:mode==="sen"?X.newBest:!prev||(mode==="setsuna"?v<prev:v>prev)));
@@ -79,13 +66,8 @@ function ending(v) {
   const list=ranks[boardKey];list.splice(n-1,0,row);list.length=Math.min(10,list.length);
   pend={m:boardKey,v,row,place:n};
   saveRank(row.n);
-  $("owner89").onclick=()=>{
-    $("place").textContent="この記録の名前を変更";
-    $("name").value=isGuest(row.n)?"":row.n;
-    offerPlayers();$("entry").hidden=false;$("editRank").showModal()
-  };
+  $("owner89").onclick=()=>arcade.rename(row.n,saveRank);
 }
-$("cancelRank").onclick=()=>$("editRank").close();
 function showRank(m, me) {
   tab = m;
   $("rank").hidden = false;
@@ -118,10 +100,6 @@ function showRank(m, me) {
     l.append(li);
   });
 }
-$("entry").addEventListener("submit", (e) => {
-  e.preventDefault();
-  saveRank($("name").value.trim().slice(0, 8) || "プレイヤー");
-});
 function saveRank(n) {
   if (!pend) return;
   if (!isGuest(n)) players = [n, ...players.filter((name) => name !== n)];
@@ -130,11 +108,11 @@ function saveRank(n) {
   $("owner89").textContent=pend.place+"位　"+n+"　✎ 名前変更";
   try {
     localStorage.setItem("kirihodai-v1-rank", JSON.stringify({...ranks,pointScored:true}));
-    localStorage.setItem(playerKey, JSON.stringify(players));
+    if(!isGuest(n))localStorage.setItem(playerKey,JSON.stringify([...new Set([n,...JSON.parse(localStorage.getItem(playerKey)||"[]"),...players])]));
   } catch {}
-  $("name").blur();
+
   $("entry").hidden = true;
-  $("editRank").close();
+
 }
 MODES.forEach(([k, n]) => {if(k==="point")return;
   const b = document.createElement("button");

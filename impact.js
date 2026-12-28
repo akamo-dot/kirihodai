@@ -110,7 +110,8 @@ const impact = (() => {
     }
   }
 
-  function fracture(x, y, n, R0) {
+  function fracture(x, y, n, R0, intro=false) {
+    const fragments=intro?[]:shards;
     const count = 11 + n * 3,
       rays = [],
       fine = new Path2D(),
@@ -177,9 +178,9 @@ const impact = (() => {
         const c = [0, 1].map(
           (k) => p.reduce((sum, u) => sum + u[k], 0) / p.length,
         );
-        if (c[0] < -80 || c[0] > W + 80 || c[1] < -100 || c[1] > GY + 110)
+        if (!intro&&(c[0] < -80 || c[0] > W + 80 || c[1] < -100 || c[1] > GY + 110))
           continue;
-        shards.push({
+        fragments.push({
           c,
           p,
           x: c[0],
@@ -230,6 +231,7 @@ const impact = (() => {
         rnd(0.4, 2),
       );
     }
+    if(intro)return {surf,fragments};
     cracks.push({ surf, x, y, n, R0, t: 0 });
   }
   function glass() {

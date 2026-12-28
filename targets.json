@@ -240,7 +240,8 @@
       "interiors/layers/tv3.webp",
       "interiors/layers/tv4.webp",
       "interiors/layers/tv5.webp",
-      "interiors/layers/tv6.webp"
+      "interiors/layers/tv6.webp",
+      "art/desk_monitor_in.webp"
     ],
     "stars": 4,
     "air": 190,
@@ -558,7 +559,7 @@
     "type": "suite",
     "access": "free",
     "level": 1,
-    "card": "interiors/layers/museum-88.webp",
+    "card": "interiors/layers/museum-91.webp",
     "background": "interiors/layers/museum.webp",
     "parts": [],
     "extra": [
@@ -609,10 +610,10 @@
       ],
       [
         8,
-        512,
-        1292,
-        276,
-        176,
+        353,
+        1284,
+        284,
+        178,
         "rope"
       ],
       [
@@ -641,7 +642,7 @@
       ],
       [
         2,
-        353,
+        194,
         1430,
         132,
         370,
@@ -649,11 +650,27 @@
       ],
       [
         2,
-        671,
+        830,
         1430,
         132,
         370,
         "rightPole"
+      ],
+      [
+        2,
+        512,
+        1430,
+        132,
+        370,
+        "leftPole"
+      ],
+      [
+        8,
+        671,
+        1284,
+        284,
+        178,
+        "rope"
       ]
     ],
     "floors": [
@@ -665,6 +682,8 @@
       1165,
       1090,
       1066,
+      1430,
+      1430,
       1430,
       1430
     ]
@@ -914,7 +933,7 @@
     "type": "suite",
     "access": "free",
     "level": 1,
-    "card": "interiors/layers/china-card.webp",
+    "card": "interiors/layers/pantry-91.webp",
     "background": "interiors/layers/pantry.webp",
     "parts": [],
     "extra": [
@@ -929,7 +948,8 @@
       "interiors/layers/china3.webp",
       "interiors/layers/china4.webp",
       "interiors/layers/china5.webp",
-      "interiors/layers/china6.webp"
+      "interiors/layers/china6.webp",
+      "art/desk_board_in.webp"
     ],
     "stars": 5,
     "air": 105,

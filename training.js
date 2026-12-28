@@ -120,7 +120,7 @@ function trainScene(base,host,id){
      if(!ken&&count>seen){
        pathA.record(id==="maki"&&mode==="katana"?"katana":"practice",count-seen);seen=count;since=0
      }
-     if(!ken&&seen&&pathA.p.level===4&&id==="maki"&&(since+=dt)>1.65&&!base.locked){base.reset();setup()}
+
      return
    }
    s.age+=dt;s.t+=dt;

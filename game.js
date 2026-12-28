@@ -121,7 +121,7 @@ function start(m = "normal") {
   $("playHome").hidden = false;
   mode = m;
   if(m==="hard")recs.hard=arcade.hardRecord;
-  playStats.begin(m,gear.current?.name);
+  playStats.begin(m,gear.fixed(m)?(m==="sen"?"包丁":"日本刀"):gear.current?.name);
   arcadeMusic.play(m);if(m!=="setsuna")mix.start("kamae");
   pathA.resetRun();
   first = false;
@@ -576,6 +576,9 @@ function crack(x, y0) {
     y = n < 3 && y0 ? y0 : GY * [0.84, 0.52, 0.42][n - 1],
     R0 = [H * 0.42, H * 0.8, H * 1.2][n - 1];
   impact.fracture(x, y, n, R0);
+  brokenGlassSound();
+}
+function brokenGlassSound(){
   if(!mix.old){recording("crack",.95);recording("shatter",.85,.86,.035)}
   else if(mode==="normal"&&recording("shatter",.79,.89))nz("lowpass",950,100,1,.25,.86*GLASS_GAIN,0,false,.003,true);
   else {recording("glass",.77,.64);thickGlass(osc,nz,1)}

@@ -747,7 +747,7 @@ function closeTrial(v) {
   X.place = v > 0 ? placeOf(mode, v) : 0;
   ending(v);
   if(mode==="sen"||mode==="spot"){
-    $("retryGear").hidden=false;
+    $("retryGear").hidden=true;
     $("retryTarget").hidden=mode!=="spot";
     $("again").textContent="もう一回ズバる";
     $("em").textContent="ホームに戻る";

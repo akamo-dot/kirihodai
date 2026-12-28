@@ -1730,10 +1730,7 @@
       owner.textContent=who+"　✎ 名前変更";
       if(m===best)try{localStorage.setItem(key,who)}catch{}
     }
-    owner.onclick=()=>{
-      const next=prompt("今回の記録の名前",who);
-      if(next!==null){who=next.trim().slice(0,8)||"プレイヤー";show()}
-    };
+    owner.onclick=()=>arcade.rename(who,n=>{who=n;show()});
     show();mode = -1;
   }
   $("revive").onclick=()=>{
@@ -1939,7 +1936,7 @@
       return;
     }
     if (q.bullet) {
-      q.z -= dt * q.flySpeed;
+      q.z -= dt * q.flySpeed * [1,1.27,1.58][arcade.tier];
       const u = clamp(1 - q.z / q.range, 0, 1);
       q.X = q.source * (1 - u) + q.aim * u;
       q.y = -1.14 - 0.32 * Math.sin(Math.PI * u) + 0.085 * u;
@@ -1957,17 +1954,27 @@
     if((q.n==="copier"||q.n==="saucer")&&q.age0>rules.signal&&!q.fired){
       q.fired=true;shot(q,q.n==="copier"?"files":"wisp",-.6);
     }
+    const tier=arcade.tier;
+    const swing=Math.sin(Math.PI*u),wiggle=Math.sin(TAU*u)*swing;
+    if(tier&&!q.air&&!q.enemy&&!["fridge","bath","piano","fallpole","kotatsu","car","bike"].includes(q.n)&&d.h<2){
+      const dir=q.origin>0?-1:1;
+      q.X=q.origin+dir*wiggle*(tier===1?.36:.72);
+      q.y=-Math.abs(Math.sin(Math.PI*u*tier))*swing*(tier===1?.49:.93);
+      q.r=dir*wiggle*tier*.17;
+      q.z+=tier*1.25*swing*swing
+    }
     if (q.air) {
       // Ease into the centre before the close approach so perspective
       // magnification does not send the target sideways at the last moment.
       const drift = 1 - easeIn(u / 0.83);
-      q.X = q.origin + q.direction * rules.airDrift * drift;
-      q.y = -1.38 + d.h * 0.5 - rules.airArc * Math.sin(Math.PI * u) ** 2;
+      q.X = q.origin + q.direction * rules.airDrift * drift*(1+.18*tier)+q.direction*wiggle*tier*.32;
+      q.z+=tier*1.65*swing*swing;
+      q.y = -1.38 + d.h * 0.5 - rules.airArc * swing**2*(1+tier*.23)+tier*.18*wiggle;
       q.r =
         q.direction *
         (d.stick
           ? 0.26 * Math.sin(u * TAU)
-          : rules.airTurn * TAU * (easeIn(u) - 0.5));
+          : rules.airTurn * (1+tier*.35)* TAU * (easeIn(u) - 0.5));
     }
     if(q.n==="kotatsu"&&q.station>=2900){q.y=-.6-.29*Math.sin(5*u);q.r=.21*Math.cos(4*u)}
     if(q.n==="fruitCart"){

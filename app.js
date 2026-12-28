@@ -20,36 +20,17 @@ function size() {
 
   paintBg();
   // Resizing the backing store clears the previous frame before the next RAF.
-  if(state==="play"||state==="giant")render();
+  if(!document.body.classList.contains("opening")&&(state==="play"||state==="giant"))render();
 }
 addEventListener("resize", () => {
-  if (document.activeElement !== $("name")) size();
+  size();
 });
 function syncView() {
-  if (document.activeElement !== $("name")) size();
+  size();
 }
 if (window.ResizeObserver) new ResizeObserver(syncView).observe(cv);
 window.visualViewport?.addEventListener("resize", syncView);
 addEventListener("pageshow", syncView);
-function keepEntryVisible() {
-  const vv = window.visualViewport;
-  const focused = document.activeElement === $("name");
-  $("end").style.visibility =
-    focused && vv && innerHeight - vv.height > 80 ? "hidden" : "";
-  $("entry").style.bottom =
-    focused && vv && innerHeight - vv.height > 80
-      ? Math.max(10, innerHeight - vv.height - vv.offsetTop + 10) + "px"
-      : "";
-}
-window.visualViewport?.addEventListener("resize", keepEntryVisible);
-window.visualViewport?.addEventListener("scroll", keepEntryVisible);
-$("name").addEventListener("focus", keepEntryVisible);
-$("name").addEventListener("blur", () =>
-  requestAnimationFrame(() => {
-    keepEntryVisible();
-    size();
-  }),
-);
 $("snd").onclick = () => {
   audio();
   mute = !mute;

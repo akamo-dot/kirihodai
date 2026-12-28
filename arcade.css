@@ -127,3 +127,19 @@ body #menu #modes #maki:not([hidden]){background:linear-gradient(0deg,#030915e8,
 body #tiers:not([data-game=dash]) button[data-tier="2"]::after{background-size:auto 163%;background-position:center 5%}
 body.triumph #snow{z-index:4}body.triumph #medal{z-index:6}
 body.triumph #score87{font-size:clamp(34px,min(15vw,9svh),84px)}
+
+body.opening::after{content:"";position:fixed;inset:0;z-index:10001;background:#020711}
+body #armory #gearClose{display:grid;place-items:center;padding:0;line-height:1;min-width:44px;aspect-ratio:1}
+body #armory #gearClose svg{display:block;position:static;transform:none;margin:0}
+body #readyMode #chooseGear[hidden]{display:none!important}
+body #end:not([hidden]):has(#retryTarget:not([hidden])) #retryTarget{grid-column:1/-1;background:#233d55}
+dialog.namePicker{width:min(91vw,384px);border:1px solid #aa9666;border-radius:21px;background:#0c1828;color:#fff;padding:20px;max-height:86dvh;overflow:auto;touch-action:pan-y}
+.namePicker::backdrop{background:#020614c0}
+.namePicker h2{font:800 20px sans-serif;margin:0 0 18px}
+.nameOptions{display:flex;gap:8px;flex-wrap:wrap;max-height:24dvh;overflow:auto;touch-action:pan-y;margin:12px 0 20px}
+body .namePicker button,body #profileEdit .nameOptions button{border:1px solid #54718a;background:#21364a;color:white;border-radius:12px;min-height:44px;height:auto;margin:0;padding:9px 13px;box-shadow:none;font:700 15px sans-serif;width:auto;white-space:normal}
+body .nameOptions button[aria-pressed=true],body #profileEdit .nameOptions button[aria-pressed=true]{color:#ffe2a2;background:#3d3022;border-color:#efc172}
+.namePicker label{font:700 14px sans-serif;color:#bdc9d7}
+.namePicker input{display:block;width:100%;font:18px sans-serif;padding:12px;border-radius:10px;background:#020b16;border:1px solid #758aa0;color:white;margin:8px 0 18px}
+.nameActions{display:grid;grid-template-columns:1fr 2fr;gap:9px}
+body .nameActions button:last-child{background:#bf361e;border-color:#f08058}

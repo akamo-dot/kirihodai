@@ -26,6 +26,32 @@ const arcade=(()=>{
    });
    d.showModal()
  }
+ const knownKey="kirihodai-v1-players";
+ function recent(){
+   const old=get("kirihodai-v1-rank",{});
+   return [...new Set([player.name,...(Array.isArray(get(knownKey,[]))?get(knownKey,[]):[]),...Object.values(old||{}).flat().map(q=>q?.n)].filter(n=>typeof n==="string"&&n&&n!=="プレイヤー"&&n!=="名無し"))]
+ }
+ function remember(n){
+   if(n&&n!=="プレイヤー")save(knownKey,[n,...recent().filter(x=>x!==n)])
+ }
+ function options(row,current,select){
+   row.replaceChildren();
+   for(const n of [...new Set([current,player.name||"プレイヤー",...recent(),"プレイヤー"])]){
+     if(!n)continue;
+     const b=document.createElement("button");b.type="button";b.textContent=n;
+     b.setAttribute("aria-pressed",String(n===current));b.onclick=()=>select(n);row.append(b)
+   }
+ }
+ function rename(current,done){
+   const d=document.createElement("dialog");d.className="namePicker";
+   d.innerHTML='<form><h2>今回の記録の名前</h2><div class="nameOptions"></div><label>新しい名前<input maxlength="8" placeholder="8文字まで" enterkeyhint="done"></label><div class="nameActions"><button type="button">戻る</button><button>この名前で保存</button></div></form>';
+   document.body.append(d);
+   const submit=n=>{remember(n);done(n);d.close()};
+   options(d.querySelector(".nameOptions"),current,submit);
+   d.querySelector(".nameActions button").onclick=()=>d.close();
+   d.querySelector("form").onsubmit=e=>{e.preventDefault();submit(d.querySelector("input").value.trim()||"プレイヤー")};
+   d.onclose=()=>d.remove();d.showModal()
+ }
  function setup(){
    const menu=el("menu"),nav=menu.querySelector("nav");
    el("install").setAttribute("aria-label","ホーム画面に置く");el("m1").hidden=true;el("m1").disabled=true;
@@ -35,7 +61,10 @@ const arcade=(()=>{
    profile.append(el("journey"));menu.append(profile);
    const draw=()=>{el("avatar").src=player.photo||"./192.png";el("nick").textContent=player.name||"プレイヤー"};
    draw();
-   el("editMe").onclick=()=>{photo=player.photo;el("displayName").value=player.name||"";el("pic").src=photo||"./192.png";form.showModal()};
+   el("editMe").onclick=()=>{photo=player.photo;el("displayName").value=player.name||"";el("pic").src=photo||"./192.png";
+     const row=el("profileNames");
+     const choose=n=>{el("displayName").value=n==="プレイヤー"?"":n;options(row,n,choose)};
+     options(row,player.name||"プレイヤー",choose);form.showModal()};
    el("upload").onchange=async e=>{
      const file=e.target.files[0];if(!file)return;
      const url=URL.createObjectURL(file),im=new Image();im.src=url;
@@ -44,7 +73,7 @@ const arcade=(()=>{
      }catch{alert("別の画像を選んでください")}finally{URL.revokeObjectURL(url);e.target.value=""}
    };
    el("defaultPic").onclick=()=>{photo="";el("pic").src="./192.png"};
-   el("saveMe").onclick=()=>{player={name:el("displayName").value.trim(),photo};save("zubaban-profile",player);draw();form.close()};
+   el("saveMe").onclick=()=>{player={name:el("displayName").value.trim(),photo};remember(player.name);save("zubaban-profile",player);draw();form.close()};
    const url=encodeURIComponent(new URL("./",location.href).href);
    for(const [name,link] of [["LINE","https://social-plugins.line.me/lineit/share?url="],["X","https://twitter.com/intent/tweet?text=ズバババーン&url="],["Facebook","https://www.facebook.com/sharer/sharer.php?u="]]){
      const a=document.createElement("a");a.textContent=name;a.href=link+url;a.target="_blank";a.rel="noopener noreferrer";nav.append(a)
@@ -73,5 +102,5 @@ const arcade=(()=>{
    }
    document.body.append(snow)
  }
- return {setup,choose,win,get tier(){return level},get name(){return names[level]},get dashKey(){return dashKeys[level]},get profile(){return player.name||""},get sliceKey(){return sliceKeys[level]},get hardRecord(){return get(sliceKeys[level],{n:0,c:0,g:0})}}
+ return {setup,rename,choose,win,get tier(){return level},get name(){return names[level]},get dashKey(){return dashKeys[level]},get profile(){return player.name||""},get sliceKey(){return sliceKeys[level]},get hardRecord(){return get(sliceKeys[level],{n:0,c:0,g:0})}}
 })();

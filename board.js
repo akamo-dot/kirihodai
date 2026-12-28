@@ -3,16 +3,13 @@ function makeBoard(target,images,host){
  const cv=$("mat"),g=cv.getContext("2d"),root=target.id==="root",L=318,R=root?L*images[target.extra[0]].height/images[target.extra[0]].width/2:21;
  const skin=mk(512,1536),b=skin.getContext("2d"),face=images[target.extra[1]];
  b.translate(512,0);b.rotate(Math.PI/2);b.drawImage(images[target.extra[0]],0,0,1536,512);
- const inside=mk(128,768),f=inside.getContext("2d");
- f.drawImage(face,0,face.height*.44,face.width,face.height*.12,0,0,128,768);
- const art={skin,face,long:inside,veg:true};
- let pieces=[],ken=host.ken,sword=host.effect,W,H,k,t=0,ctx,pointer=null,last,phase,age,count,marks,trail=[],idle=0;
+ let pieces=[],ken=host.ken,sword=host.effect,W,H,k,t=0,unit,pointer=null,last,phase,age,count,marks,trail=[];
  const fx=practiceLight(g);let realTime=0;
  let velocity=0,stamp=0;
  const bind=(type,fn)=>bladeListener(cv,type,fn,{signal:host.signal});
  // Sample the actual silhouette along the length. The two ends have different radii.
  const outline=[];
- if(root){
+ {
    const data=b.getImageData(0,0,512,1536).data;
    for(let i=0;i<=80;i++){
      const y=Math.min(1535,Math.round(i*1535/80));
@@ -22,35 +19,36 @@ function makeBoard(target,images,host){
      outline.push([(lo/256-1)*R,(hi/256-1)*R]);
    }
  }
- function rootBake(q){
-   const unit=ctx.unit,w=Math.ceil((R*2+8)*unit);
+ function vegetableBake(q){
+   const w=Math.ceil((R*2+8)*unit);
    const ys=q.P.map(p=>p[1]),lo=Math.max(0,Math.min(...ys)-5);
    const h=Math.ceil((Math.min(L+2,Math.max(...ys)+5)-lo)*unit);
    const canvas=mk(w,h),c=canvas.getContext("2d");
    c.scale(unit,unit);c.translate(R+4,-lo);
    c.save();c.beginPath();for(const p of q.P)c.lineTo(...p);c.closePath();c.clip();
    c.drawImage(skin,-R,0,2*R,L);c.restore();
+   q.caps=[];
    for(let i=0;i<q.P.length;i++){
      const a=q.P[i],z=q.P[(i+1)%q.P.length],dx=z[0]-a[0],dy=z[1]-a[1],len=hyp(dx,dy);
      if(len<2||hullDist(rootHull,(a[0]+z[0])/2,(a[1]+z[1])/2)<.2)continue;
-     const thick=Math.min(len*.29,7);
-     c.save();c.translate((a[0]+z[0])/2,(a[1]+z[1])/2);c.rotate(Math.atan2(dy,dx));
-     c.drawImage(face,-len/2,-thick/2,len,thick);c.restore();
+     const thick=Math.min(len*.5,2*R*.57);
+     q.caps.push({x:(a[0]+z[0])/2,y:(a[1]+z[1])/2,angle:Math.atan2(dy,dx),len,thick,
+       burn:q.burns?.find(b=>hullDist([b.p,b.z],(a[0]+z[0])/2,(a[1]+z[1])/2)<.15)})
    }
    return {c:canvas,w,h,sx:0,sy:0,lo}
  }
  const rootHull=outline.map((a,i)=>[a[0],i*L/80]).concat(outline.map((a,i)=>[a[1],i*L/80]).reverse());
- function bake(q){q.cache=root?rootBake(q):ctx.bake({...q,tip:0});return q}
+ function bake(q){q.cache=vegetableBake(q);return q}
  function freeBoard(cache){
-   if(root&&cache?.c){cache.c.width=cache.c.height=1}
+   if(cache?.c){cache.c.width=cache.c.height=1}
    else release(cache)
  }
  function clean(){for(const p of pieces)freeBoard(p.cache);pieces=[]}
  function reset(){
    if(pointer!==null){if(cv.hasPointerCapture(pointer))cv.releasePointerCapture(pointer);blades.beamOff()}
    mix.setPhase("");last=null;insideBand=false;over=false;
-   fx.reset();fallTime=2;clean();pointer=null;count=0;marks=[];phase="idle";age=0;idle=0;trail=[];host.startSwings();
-   pieces=[bake({P:root?rootHull:[[-R,0],[R,0],[R,L],[-R,L]],T:[{y:0,a:0,b:0}],B:[{y:L,a:0,b:0}],x:0,y:0,dx:0,dy:0,angle:0,turn:0,at:0})];
+   fx.reset();fallTime=2;clean();pointer=null;count=0;marks=[];phase="idle";age=0;trail=[];host.startSwings();
+   pieces=[bake({P:rootHull,x:0,y:0,dx:0,dy:0,angle:0,turn:0,at:0})];
    $("read").textContent="0 太刀"
  }
  function resize(){
@@ -58,7 +56,8 @@ function makeBoard(target,images,host){
    if(!s)return;
    k=d*s;W=rect.width/s;H=rect.height/s;
    cv.width=rect.width*d;cv.height=rect.height*d;
-   ctx=cylinder({R,TOP:0,GY:L,H:500,S:s,dpr:d,images:art});reset()
+   unit=Math.min(2.5,k*1.15);
+   if(!phase)reset();else for(const q of pieces){freeBoard(q.cache);bake(q)}
  }
  function sound(){
    if(!mix.old&&sword!=="beam"&&phase!=="release")return materialCut("wet",88);
@@ -97,18 +96,18 @@ function makeBoard(target,images,host){
        if(edge.length>=2){
          const start=world(q,edge[0]),end=world(q,edge.at(-1));
          if(preview)fx.mark(start,end,sword==="beam");
-         else if(!root)fx.burn(start,end)
+         else fx.burn(start,end)
        }
        if(preview){hit=true;continue}
      }
      const slope=clamp(v/(Math.abs(u)<.001?.001:u),-28,28);
      const m=Math.abs(slope)>5?(A[1]+B[1]-slope*(A[0]+B[0]))/2:A[1]-slope*A[0];
-     const plane={y:m,a:slope,b:.31+Math.abs(slope)*.44};
      const next=[p1,p2].map(P=>{
        const c=cen(P),sign=c[1]>m+c[0]*slope?1:-1,thin=area(P)<4*R*R;
        const span=Math.max(...P.map(p=>p[1]))-Math.min(...P.map(p=>p[1]));
-       const round=(!root||sword!=="beam")&&thin&&span<2.25*R&&Math.abs(slope)<.7&&Math.max(...P.map(p=>p[0]))-Math.min(...P.map(p=>p[0]))>1.85*R;
-       const Q={...q,P,cache:null,T:q.T.slice(),B:q.B.slice(),at:t+delay,disc:round?c[1]:0,roll:sign};
+       const diameter=Math.max(...P.map(p=>p[0]))-Math.min(...P.map(p=>p[0]));
+       const round=thin&&span<diameter*.89&&Math.abs(slope)<.62&&diameter>R*.69&&Math.min(...P.map(p=>p[1]))>1&&Math.max(...P.map(p=>p[1]))<L-1;
+       const Q={...q,P,cache:null,at:t+delay,disc:round?c[1]:0,roll:sign};
 
        if(sword==="beam"){
          Q.burns=[];
@@ -126,7 +125,6 @@ function makeBoard(target,images,host){
            Q.burns.push({...b,p:a<0?mid:b.p,z:z<0?mid:b.z})
          }
        }
-       (sign>0?Q.T:Q.B).push({...plane,b:thin&&Math.abs(slope)<1?sign*.92:plane.b});
        Q.dx=clamp(q.x+sign*(thin?10:5),-40,40);Q.dy=clamp(q.y+(thin?rnd(22,46):rnd(-12,9)),-57,57);
        if(Math.abs(slope)>4)Q.dy=sign*R*.83;
        Q.turn=clamp(q.angle+sign*(thin?.15:.034),-.22,.22);
@@ -141,7 +139,7 @@ function makeBoard(target,images,host){
      freeBoard(chip.cache);pieces.splice(pieces.indexOf(chip),1)
    }
    if(hit){
-     count++;idle=0;host.noteSwing([a.x,a.y],[z.x,z.y]);$("read").textContent=count+" 太刀";
+     count++;host.noteSwing([a.x,a.y],[z.x,z.y]);$("read").textContent=count+" 太刀";
      sound();if(!ken)feedback.emit("cut",sword,dx,dy);
      if(!ken)pathA.record(sword==="kitchen"||root?target.id:"practice")
    }
@@ -202,13 +200,13 @@ function makeBoard(target,images,host){
    fx.step(dt,frozen);
    if(frozen)return;
    if(phase==="beat")fallTime=0;
-   fallTime+=dt;t+=dt*practiceFall(fallTime);idle+=dt;
+   fallTime+=dt;t+=dt*practiceFall(fallTime);
    if(phase==="beat"&&age>=mix.beat){phase="release";age=0;landed=count;blades.scatter(marks.length,"board");feedback.emit("release",sword)}
    if(phase==="release"&&age>=0){
      if(marks.length){cut(...marks.shift());age=-Math.min(.084,.95/(marks.length+1))}
      else if(age>.42){$("read").textContent=count+" 太刀";phase="idle";if(count>landed)pathA.complete(target.id,count-landed,true)}
    }
-   if(phase==="idle"&&idle>1.45&&pieces.length>=5)reset();
+
    for(const q of pieces){
      if(t<q.at)continue;const u=Math.min(1,dt*practiceFall(fallTime)*11);
      q.x+=(q.dx-q.x)*u;q.y+=(q.dy-q.y)*u;q.angle+=(q.turn-q.angle)*u
@@ -224,39 +222,45 @@ function makeBoard(target,images,host){
      const c=q.cache;if(!c)return;
      g.save();g.translate(q.x,q.y);g.rotate(q.angle-Math.PI/2);
      g.shadowColor=mask?"transparent":"#24150888";g.shadowOffsetX=-4*k;g.shadowBlur=5*k;
-     const u=clamp((t-q.at)/.26,0,1);
-     if(q.disc&&u>.12){
-       const open=.22+.78*Math.sin(u*1.57);
-       g.translate(0,q.disc-L/2);if(root){const [a,z]=outline[clamp(Math.round(80*q.disc/L),0,80)];g.translate((a+z)/2,0);g.scale((z-a)/(2*R),(z-a)/(2*R))}g.scale(1,open);g.rotate(q.turn);
+     const u=clamp((t-q.at)/.18,0,1);
+     if(q.disc){
+       const open=.5+.5*Math.sin(u*1.57);
+       g.translate(0,q.disc-L/2);{const [a,z]=outline[clamp(Math.round(80*q.disc/L),0,80)];g.translate((a+z)/2,0);g.scale((z-a)/(2*R),(z-a)/(2*R))}g.scale(1,open);g.rotate(q.turn);
        g.drawImage(face,-R-2,-R,2*R,2*R);
        g.shadowColor="transparent";g.drawImage(face,-R,-R,2*R,2*R);
        if(q.burns?.length){
          g.beginPath();g.arc(0,0,R*.94,0,Math.PI*2);
-         g.fillStyle="#40160388";g.fill();g.strokeStyle="#35180a";g.lineWidth=4;g.stroke();
+         g.fillStyle="#40160319";g.fill();g.strokeStyle="#35180a";g.lineWidth=4;g.stroke();
          g.globalAlpha=clamp(1-(t-q.burns[0].at)/2,0,1);
          g.strokeStyle="#ff3b09";g.lineWidth=3;g.stroke();
          g.strokeStyle="#ffdb79";g.lineWidth=1;g.stroke()
        }
      }else{
        if(q.roll)g.translate(Math.sin(u*Math.PI)*q.roll*4,0);
-       g.drawImage(c.c,c.sx,c.sy,c.w,c.h,-R-4,c.lo-L/2,c.w/ctx.unit,c.h/ctx.unit);
-       if(q.burns?.length){
-         g.shadowColor="transparent";g.translate(0,-L/2);
-         g.beginPath();for(const p of q.P)g.lineTo(...p);g.closePath();g.clip();
-         for(const {p,z,at} of q.burns){
-           const heat=clamp(1-(t-at)/2,0,1);
-           g.beginPath();g.moveTo(...p);g.lineTo(...z);
-           for(const [w,color,al] of [[7,"#67360f",.32],[4,"#3c1b0a",.87],[3,"#f53003",heat],[1.4,"#ffad32",heat],[.65,"#fff4cd",heat]]){
-             g.lineWidth=w;g.globalAlpha=al;g.strokeStyle=color;g.stroke()
+       g.drawImage(c.c,c.sx,c.sy,c.w,c.h,-R-4,c.lo-L/2,c.w/unit,c.h/unit);
+       g.shadowColor="transparent";
+       for(const edge of q.caps){
+         const {x,y,angle,len,thick,burn}=edge;
+         g.save();g.translate(x,y-L/2);g.rotate(angle);g.scale(len/2,thick/2);
+         g.beginPath();g.arc(0,0,1,0,TAU);g.clip();
+         g.drawImage(face,-1,-1,2,2);
+         const gloss=g.createLinearGradient(0,-1,0,1);
+         gloss.addColorStop(0,"#250e0545");gloss.addColorStop(.56,"#ffffed08");gloss.addColorStop(1,"#ffeaca3a");
+         g.fillStyle=gloss;g.fillRect(-1,-1,2,2);
+         if(burn){
+           const heat=clamp(1-(t-burn.at)/1.6,0,1);
+           for(const [r,width,color,alpha] of [[.94,.19,"#502b1a",1],[.91,.09,"#ff4306",heat],[.856,.04,"#ffc35d",heat]]){
+             g.globalAlpha=alpha;g.beginPath();g.arc(0,0,r,0,TAU);g.lineWidth=width;g.strokeStyle=color;g.stroke()
            }
          }
+         g.restore()
        }
      }
      g.restore()
    }
  function render(){
    g.setTransform(k,0,0,k,W*k/2,H*k/2);paintBase(g);
-   for(const q of pieces)paintPart(g,q);fx.paint();
+   for(const q of pieces.slice().sort((a,b)=>a.y-b.y))paintPart(g,q);fx.paint();
    if(sword==="beam"&&last&&pointer!==null)blades.tip(g,last.x,last.y);
    g.strokeStyle=sword==="beam"?"#eacaff":pathA.light;g.lineWidth=2;g.beginPath();
 
