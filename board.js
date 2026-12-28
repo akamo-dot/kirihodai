@@ -3,7 +3,7 @@ function makeBoard(target,images,host){
  const cv=$("mat"),g=cv.getContext("2d"),root=target.id==="root",L=318,R=root?L*images[target.extra[0]].height/images[target.extra[0]].width/2:21;
  const skin=mk(512,1536),b=skin.getContext("2d"),face=images[target.extra[1]];
  b.translate(512,0);b.rotate(Math.PI/2);b.drawImage(images[target.extra[0]],0,0,1536,512);
- let pieces=[],ken=host.ken,sword=host.effect,W,H,k,t=0,unit,pointer=null,last,phase,age,count,marks,glint,trail=[];
+ let pieces=[],ken=host.ken,sword=host.effect,W,H,k,t=0,pointer=null,last,phase,age,count,marks,glint,trail=[];
  const fx=practiceLight(g);let realTime=0;
  let velocity=0,stamp=0;
  const bind=(type,fn)=>bladeListener(cv,type,fn,{signal:host.signal});
@@ -19,64 +19,128 @@ function makeBoard(target,images,host){
      outline.push([(lo/256-1)*R,(hi/256-1)*R]);
    }
  }
- function vegetableBake(q){
-   const w=Math.ceil((R*2+8)*unit);
-   const ys=q.P.map(p=>p[1]),lo=Math.max(0,Math.min(...ys)-5);
-   const h=Math.ceil((Math.min(L+2,Math.max(...ys)+5)-lo)*unit);
-   const canvas=mk(w,h),c=canvas.getContext("2d");
-   c.scale(unit,unit);c.translate(R+4,-lo);
-   c.save();c.beginPath();for(const p of q.P)c.lineTo(...p);c.closePath();c.clip();
-   c.drawImage(skin,-R,0,2*R,L);c.restore();
-   q.caps=[];
-   for(let i=0;i<q.P.length;i++){
-     const a=q.P[i],z=q.P[(i+1)%q.P.length],dx=z[0]-a[0],dy=z[1]-a[1],len=hyp(dx,dy);
-     if(len<2||hullDist(rootHull,(a[0]+z[0])/2,(a[1]+z[1])/2)<.2)continue;
-     const x=(a[0]+z[0])/2,y=(a[1]+z[1])/2,angle=Math.atan2(dy,dx);
-     // Clockwise in local math coordinates. Positive depth points into the piece.
-     const span=Math.max(...q.P.map(([px,py])=>((px-x)*dy-(py-y)*dx)/len));
-     const [left,right]=outline[clamp(Math.round(y*80/L),0,80)];
-     const width=right-left,depth=Math.min(span*.46,len*.3,width*.29);
-     if(depth<.18)continue;
-     const burn=q.burns?.find(b=>hullDist([b.p,b.z],x,y)<.15&&Math.abs((b.z[0]-b.p[0])*dy-(b.z[1]-b.p[1])*dx)<.02*len);
-     q.caps.push({x,y,angle,len,depth,burn});
-     c.save();c.beginPath();for(const p of q.P)c.lineTo(...p);c.closePath();c.clip();
-     c.translate(x,y);c.rotate(angle);c.scale(1,-1);
-     c.beginPath();c.moveTo(-len/2,0);c.ellipse(0,0,len/2,depth,0,0,Math.PI);c.clip();
-     c.fillStyle=root?"#ece5cd":"#bed686";c.fillRect(-len/2,0,len,depth);
-     if(Math.abs(dy)<len*.63){
-       const size=Math.max(len,width);
-       c.drawImage(face,-size/2,-size/2+depth*.45,size,size);
-     }else{
-       const flesh=c.createLinearGradient(0,0,0,depth);
-       [root?"#dfd7bb":"#8ab24d",root?"#fffced":"#eef5b6",root?"#e8ddc0":"#b1c775"].forEach((v,i)=>flesh.addColorStop(i/2,v));
-       c.fillStyle=flesh;c.fillRect(-len/2,0,len,depth);
-       for(let j=0;j<len;j+=3.4){
-         const u=j-len/2,v=depth*(.48+.12*Math.sin(j*.7));
-         c.fillStyle=j%2<1?"#fffefbb3":"#97784149";
-         c.beginPath();c.ellipse(u,depth*(.5+.46*Math.cos(j*5)),8,.26,.02,0,TAU);c.fill();
-         if(!root&&depth>3){c.beginPath();c.ellipse(u,v,1.7,.78,.17,0,TAU);c.fillStyle="#99a44c";c.fill();c.fillStyle="#ffffdc";c.beginPath();c.ellipse(u,v-.32,1.54,.64,.17,0,TAU);c.fill()}
+ // Horizontal cylinder. Each visible patch keeps its own projected texture basis.
+ const rootHull=outline.map(([l],i)=>[i*L/80-L/2,-l]).concat(outline.map(([,r],i)=>[i*L/80-L/2,-r]).reverse());
+ const disk=Array.from({length:64},(_,i)=>[Math.cos(i*TAU/64),Math.sin(i*TAU/64)]);
+ const apply=([a,b,c,d,e,f],[x,y])=>[a*x+c*y+e,b*x+d*y+f];
+ const join=([a,b,c,d,e,f],[u,v,w,z,x,y])=>[a*u+c*v,b*u+d*v,a*w+c*z,b*w+d*z,a*x+c*y+e,b*x+d*y+f];
+ const init=[1,0,0,1,0,0];
+ const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ function bounds(P){
+   const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+   return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]
+ }
+ function clean(){pieces=[]}
+ // As a slice falls, its back arc can pass the receding skin.
+ function envelope(points){
+   const sorted=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+   function chain(list){
+     const out=[];
+     for(const p of list){
+       while(out.length>1){
+         const b=out.at(-1),a=out.at(-2);
+         if((b[0]-a[0])*(p[1]-a[1])>(b[1]-a[1])*(p[0]-a[0]))break;
+         out.pop()
        }
+       out.push(p)
      }
-     const shade=c.createLinearGradient(0,0,0,depth);
-     const colors=burn?["#0d0705fa","#47200bc9","#26140cd9","#0b0504ff"]:["#59452955","#ffffff22","#ffffff06","#51452777"];
-     colors.forEach((v,i)=>shade.addColorStop(i/3,v));c.fillStyle=shade;c.fillRect(-len/2,0,len,depth);
-     if(burn){c.strokeStyle="#190b06";c.lineWidth=1.9;c.stroke()}
-     c.restore();
+     out.pop();return out
    }
-   return {c:canvas,w,h,sx:0,sy:0,lo}
+   return chain(sorted).concat(chain(sorted.reverse()))
  }
- const rootHull=outline.map((a,i)=>[a[0],i*L/80]).concat(outline.map((a,i)=>[a[1],i*L/80]).reverse());
- function bake(q){q.cache=vegetableBake(q);return q}
- function freeBoard(cache){
-   if(cache?.c){cache.c.width=cache.c.height=1}
-   else release(cache)
+ function update(q){
+   if(!q.motion)return;
+   const m=q.motion,{tx,ty,nx,ny,x,y,r,h,thin,start,flat}=m;
+   const elapsed=Math.max(0,t-start),slide=smooth(elapsed/.18);
+   const u=clamp((elapsed-.04)/(thin?.39:.32),0,1);
+   const fall=smooth(u),tilt=fall*(thin?Math.PI/2:.79);
+   const bounce=elapsed<.43||elapsed>.61?0:Math.sin((elapsed-.43)*Math.PI/.18);
+   const depth=h*Math.sin(tilt)*(1-.08*bounce);
+   const squeeze=thin?Math.cos(tilt):1-.025*fall;
+   const turn=m.spin*fall,c=Math.cos(turn),s=Math.sin(turn);
+   // Slide parallel to the blade before rolling onto the board.
+   const advance=m.shift*slide+m.travel*fall;
+   const apart=depth+m.space*slide;
+   const X=x+tx*advance+nx*apart;
+   const Y=y+ty*advance+ny*apart+m.drop*fall-bounce*(thin?3:1.3);
+   const ax=c*tx-s*ty,ay=s*tx+c*ty,bx=c*nx-s*ny,by=s*nx+c*ny;
+   const a=ax*tx+bx*nx*squeeze,b=ay*tx+by*nx*squeeze,d=ay*ty+by*ny*squeeze,kx=ax*ty+bx*ny*squeeze;
+   const M=[a,b,kx,d,X-a*x-kx*y,Y-b*x-d*y];
+   q.layers=m.layers.map(o=>({...o,P:o.P.map(p=>apply(M,p)),M:join(M,o.M),alpha:o.alpha*(thin?1-smooth((u-.78)/.22):o.cap&&!flat&&!o.notched?1-fall:1)}));
+   q.P=m.P.map(p=>apply(M,p));
+   if(depth>.01){
+     const F=[ax*r,ay*r,bx*depth,by*depth,X,Y];
+     const faceP=disk.map(p=>apply(F,p));
+     q.layers.push({P:faceP,M:F,cap:true,born:m.born,alpha:1});
+     // The side ends on the far rim. The near arc extends beyond the old silhouette.
+     const j=m.edge;
+     const rev=(m.P[j][0]-x)*tx+(m.P[j][1]-y)*ty>0;
+     const arc=faceP.slice(33);
+     if(rev)arc.reverse();
+     q.P.splice(j+1,0,...arc);
+     if(thin&&u<1){
+       // An oblique slice has an overhanging heel. Retract its silhouette
+       // along with the vanishing side so neither shadow nor hit area snaps.
+       const heel=1-smooth((u-.68)/.32);
+       if(heel<1)for(const patch of q.layers.slice(0,-1)){
+         const retract=[heel,0,0,heel,X*(1-heel),Y*(1-heel)];
+         patch.M=join(retract,patch.M);patch.P=patch.P.map(p=>apply(retract,p))
+       }
+       q.P=envelope(faceP.concat(q.P.map(([px,py])=>[X+(px-X)*heel,Y+(py-Y)*heel])))
+     }
+     if(thin&&u>=1){q.P=faceP;q.layers=q.layers.slice(-1);q.flat=true}
+   }
+   q.lift=bounce*2+4*Math.sin(u*Math.PI);
+   q.box=bounds(q.P);
+   if(elapsed>.62){q.motion=null;q.layers=q.layers.filter(l=>l.alpha>.001)}
  }
- function clean(){for(const p of pieces)freeBoard(p.cache);pieces=[]}
+ function fragment(q,P,index,A,tx,ty,delay){
+   const side=index?-1:1,nx=-ty*side,ny=tx*side;
+   const signed=p=>(p[0]-A[0])*nx+(p[1]-A[1])*ny;
+   let edge=-1,r=0,x,y;
+   for(let i=0;i<P.length;i++){
+     const p=P[i],z=P[(i+1)%P.length];
+     if(Math.abs(signed(p))>.001||Math.abs(signed(z))>.001)continue;
+     const radius=hyp(z[0]-p[0],z[1]-p[1])/2;
+     if(radius>r){edge=i;r=radius;x=(p[0]+z[0])/2;y=(p[1]+z[1])/2}
+   }
+   if(edge<0||r<.3)return;
+   // As in cylinder.faceOf, keep only the part of each older face on this side.
+   const layers=[];
+   for(const patch of q.layers){
+     const half=split(patch.P,...A,nx,ny)[0];
+     if(half.length<3||area(half)<.001)continue;
+     layers.push({...patch,P:half,notched:patch.notched||patch.P.some(p=>signed(p)<-.001)})
+   }
+   const flat=q.flat||q.motion?.thin&&t>q.motion.start+.29;
+   const axial=q.layers.find(l=>!l.cap)?.M||init;
+   const cross=Math.abs(axial[0]*ty-axial[1]*tx)/(hyp(axial[0],axial[1])||1);
+   const [left,right]=outline[clamp(Math.round((x/L+.5)*80),0,80)];
+   const radius=cross>.34?r*cross:Math.min(r,(right-left)/2);
+   const width=Math.max(...P.map(signed));
+   const thin=!flat&&cross>.32&&width<=1.6*radius+.8;
+   const dir=ty<0?-1:1;
+   const push=sword==="kitchen"?2:sword==="claw"?2.6:5;
+   const slide=sword==="katana"?10:sword==="kitchen"?2:4;
+   const down=ty*dir,stagger=thin?Math.max(0,lastDrop+.068-t):0;
+   const start=t+delay+(sword==="katana"?.1:0)+Math.min(stagger,.32);
+   if(thin)lastDrop=start;
+   // Separate middle sections along the blade, away from the end pieces.
+   const old=q.motion;
+   const middle=!thin&&!flat&&old&&Math.abs(old.tx*tx+old.ty*ty)>.86&&signed([old.x,old.y])>1;
+   const m={P,layers,edge,x,y,r,tx,ty,nx,ny,flat,thin,start,
+     h:flat?Math.min(2.2,r*.17):radius,space:thin?push*.35:push,
+     born:sword==="beam"?realTime:null,spin:side*(thin?.17:.022),
+     shift:side*(slide+Math.abs(tx)*4),travel:thin?dir*18*down:0,
+     drop:thin?28+radius*.54+Math.sin(x*.123)*9+Math.abs(tx)*19:middle?(x<0?-1:1)*(2*radius+12):0};
+   return {P,layers,box:bounds(P),motion:m,flat,lift:0}
+ }
+ let lastDrop=-1;
  function reset(){
    if(pointer!==null){if(cv.hasPointerCapture(pointer))cv.releasePointerCapture(pointer);blades.beamOff()}
    mix.setPhase("");last=null;insideBand=false;over=false;
    glint=null;fx.reset();fallTime=2;clean();pointer=null;count=0;marks=[];phase="idle";age=0;trail=[];host.startSwings();
-   pieces=[bake({P:rootHull,x:0,y:0,dx:0,dy:0,angle:0,turn:0,at:0})];
+   lastDrop=-1;pieces=[{P:rootHull,box:bounds(rootHull),layers:[{P:rootHull,M:init,alpha:1}]}];
    $("read").textContent="0 太刀"
  }
  function resize(){
@@ -84,8 +148,8 @@ function makeBoard(target,images,host){
    if(!s)return;
    k=d*s;W=rect.width/s;H=rect.height/s;
    cv.width=rect.width*d;cv.height=rect.height*d;
-   unit=Math.min(2.5,k*1.15);
-   if(!phase)reset();else for(const q of pieces){freeBoard(q.cache);bake(q)}
+
+   if(!phase)reset();
  }
  function sound(){
    if(phase!=='release'&&practiceHit(sword,'wet'))return;
@@ -97,14 +161,6 @@ function makeBoard(target,images,host){
    nz("bandpass",870,335,3,.085,.8,.025,false,.001);
    osc("sine",root?305:430,136,.054,.25,.022)
  }
- function local(q,a){
-   const u=a.x-q.x,v=a.y-q.y,c=Math.cos(q.angle),s=Math.sin(q.angle);
-   return [-v*c+u*s,u*c+v*s+L/2]
- }
- function world(q,[x,y]){
-   const c=Math.cos(q.angle),s=Math.sin(q.angle);
-   return [q.x+(y-L/2)*c+x*s,q.y+(y-L/2)*s-x*c]
- }
  function queue(a,z,group){
    if(cut(a,z,0,true)){marks.push(Object.assign([a,z],{group}));if(!practiceHit(sword,"wet"))edgeSound(sword);feedback.emit("cut",sword==="kitchen"?"chop":sword,z.x-a.x,z.y-a.y);$("read").textContent=(count+marks.length)+" 太刀"}
  }
@@ -113,56 +169,23 @@ function makeBoard(target,images,host){
    if(!len)return false;
    let hit=false;
    for(const q of [...pieces]){
-
-     const A=local(q,a),B=local(q,z),u=B[0]-A[0],v=B[1]-A[1];
-     const [p1,p2]=split(q.P,...A,-v/len,u/len);
-     if([p1,p2].some(p=>p.length<3||area(p)<22))continue;
-     const along=p1.filter(p=>Math.abs((p[0]-A[0])*v-(p[1]-A[1])*u)<.01*len).map(p=>((p[0]-A[0])*u+(p[1]-A[1])*v)/(len*len));
-     if(!along.length||Math.min(...along)>1||Math.max(...along)<0)continue;
-     if(preview||sword==="beam"){
-       const edge=p1.filter(p=>Math.abs((p[0]-A[0])*v-(p[1]-A[1])*u)<.01*len)
-         .sort((p,r)=>(p[0]-r[0])*u+(p[1]-r[1])*v);
-       if(edge.length>=2){
-         const start=world(q,edge[0]),end=world(q,edge.at(-1));
-         if(preview)fx.mark(start,end,sword==="beam");
-         else fx.burn(start,end)
-       }
-       if(preview){hit=true;continue}
-     }
-     const next=[p1,p2].map((P,index)=>{
-       const c=cen(P),sign=index?-1:1,thin=area(P)<4*R*R;
-       const Q={...q,P,cache:null,at:t+delay,hold:realTime+(sword==="katana"?.1:0)};
-       if(sword==="beam"){
-         Q.burns=[];
-         for(let i=0;i<P.length;i++){
-           const p=P[i],z=P[(i+1)%P.length];
-           if(Math.abs((p[0]-A[0])*v-(p[1]-A[1])*u)<.01*len&&Math.abs((z[0]-A[0])*v-(z[1]-A[1])*u)<.01*len)
-             Q.burns.push({p,z,at:realTime});
-         }
-         // Keep only the portion of each old hot edge owned by this child.
-         for(const b of q.burns||[]){
-           const side=(p)=>((p[0]-A[0])*v-(p[1]-A[1])*u)*Math.sign((c[0]-A[0])*v-(c[1]-A[1])*u);
-           const a=side(b.p),z=side(b.z);
-           if(a<0&&z<0)continue;
-           const mid=b.p.map((x,i)=>x+(b.z[i]-x)*a/(a-z||1));
-           Q.burns.push({...b,p:a<0?mid:b.p,z:z<0?mid:b.z})
-         }
-       }
-       const push=sword==="kitchen"?3:sword==="claw"?2.8:6,slide=sword==="katana"?11:0;
-       const twist=sign*(sword==="claw"?.012:thin?.068:.019),target=clamp(q.angle+twist,-.22,.22);
-       const [wx,wy]=world(q,c),[rx,ry]=world({...q,angle:target},c);
-       Q.dx=clamp(q.dx+wx-rx+sign*(slide*dx-push*dy)/len,-42,42);
-       Q.dy=clamp(q.dy+wy-ry+sign*(slide*dy+push*dx)/len,-57,57);
-       Q.turn=target;
-       return bake(Q)
-     });
-     if(next.some(p=>!p.cache)){next.forEach(p=>freeBoard(p.cache));continue}
-     freeBoard(q.cache);pieces.splice(pieces.indexOf(q),1,...next);hit=true;
+     const A=[a.x,a.y],tx=dx/len,ty=dy/len;
+     const halves=split(q.P,...A,-ty,tx);
+     if(halves.some(p=>p.length<3||area(p)<22))continue;
+     const edge=halves[0].filter(([x,y])=>Math.abs((x-a.x)*ty-(y-a.y)*tx)<.001);
+     const dist=p=>(p[0]-a.x)*tx+(p[1]-a.y)*ty;
+     edge.sort((p,r)=>dist(p)-dist(r));
+     if(edge.length<2||dist(edge[0])>len||dist(edge.at(-1))<0)continue;
+     if(preview){fx.mark(edge[0],edge.at(-1),sword==="beam");hit=true;continue}
+     const next=halves.map((P,i)=>fragment(q,P,i,A,tx,ty,delay));
+     if(next.some(p=>!p))continue;
+     if(sword==="beam")fx.burn(edge[0],edge.at(-1));
+     pieces.splice(pieces.indexOf(q),1,...next);hit=true;
    }
    if(preview)return hit;
    while(pieces.length>40){
      const chip=pieces.reduce((a,b)=>area(a.P)<area(b.P)?a:b);
-     freeBoard(chip.cache);pieces.splice(pieces.indexOf(chip),1)
+     pieces.splice(pieces.indexOf(chip),1)
    }
    if(hit){
      count++;host.noteSwing([a.x,a.y],[z.x,z.y]);$("read").textContent=count+" 太刀";
@@ -179,10 +202,10 @@ function makeBoard(target,images,host){
    if(!last){anchor=z;last=z;insideBand=false;return}
    const now=performance.now();
    velocity=hyp(z.x-last.x,z.y-last.y)*1000/Math.max(4,now-stamp);stamp=now;
-   const near=pieces.some(q=>{const [x,y]=local(q,z);return y>=-3&&y<=L+3&&Math.abs(x)<R+11});
+   const near=pieces.some(q=>{const [l,u,r,b]=q.box;return z.x>=l-3&&z.x<=r+3&&z.y>=u-8&&z.y<=b+8});
    if(near)insideBand=true;
    if(!near&&insideBand){strike(anchor,z);insideBand=false;anchor=z;last=z;return}
-   if(!near&&!insideBand&&Math.abs(z.y-last.y)>R*2+15&&z.y*last.y<0)strike(last,z);
+   if(!near&&!insideBand&&hyp(z.x-last.x,z.y-last.y)>12&&pieces.some(({box:[l,u,r,b]})=>Math.min(z.x,last.x)<=r&&Math.max(z.x,last.x)>=l&&Math.min(z.y,last.y)<=b&&Math.max(z.y,last.y)>=u))strike(last,z);
    if(!near)anchor=z;
    last=z
  }
@@ -231,41 +254,53 @@ function makeBoard(target,images,host){
    fallTime+=dt;t+=dt*practiceFall(fallTime);
    if(phase==="beat"&&age>=mix.beat){phase="release";age=0;landed=count;blades.scatter(marks.length,"board");feedback.emit("release",sword)}
    if(phase==="release"&&age>=0){
-     if(marks.length){const group=marks[0].group;do{cut(...marks.shift())}while(group&&marks[0]?.group===group);age=-Math.min(.084,.95/(marks.length+1))}
+     if(marks.length){for(const mark of marks)cut(...mark);marks=[]}
      else if(age>.42){$("read").textContent=count+" 太刀";phase="idle";if(count>landed)pathA.complete(target.id,count-landed,true)}
    }
 
-   for(const q of pieces){
-     if(t<q.at||realTime<q.hold)continue;const u=Math.min(1,dt*practiceFall(fallTime)*11);
-     q.x+=(q.dx-q.x)*u;q.y+=(q.dy-q.y)*u;q.angle+=(q.turn-q.angle)*u
-   }
-
+   for(const q of pieces)update(q)
  }
  function paintBase(g){
    const bg=images[target.background],w=Math.min(W,H*.82),h=w*bg.height/bg.width;
    g.fillStyle="#181613";g.fillRect(-W/2,-H/2,W,H);if(W>w){g.save();g.globalAlpha=.54;for(let i=1;i*w<W/2+w*.5;i++){for(let side of [-1,1]){g.save();g.translate(side*w*i,0);g.scale(i%2?-1:1,1);g.drawImage(bg,-w/2,-h/2,w,h);g.restore()}}g.restore()}
    g.drawImage(bg,-w/2,-h/2,w,h);
  }
+ function path(g,P){
+   g.beginPath();for(const p of P)g.lineTo(...p);g.closePath()
+ }
  function paintPart(g,q,mask=false){
-     const c=q.cache;if(!c)return;
-     g.save();g.translate(q.x,q.y);g.rotate(q.angle-Math.PI/2);
-     g.shadowColor=mask?"transparent":"#24150888";g.shadowOffsetX=-4*k;g.shadowBlur=5*k;
-
-     g.drawImage(c.c,c.sx,c.sy,c.w,c.h,-R-4,c.lo-L/2,c.w/unit,c.h/unit);
-     g.shadowColor="transparent";g.translate(0,-L/2);
-     g.beginPath();for(const p of q.P)g.lineTo(...p);g.closePath();g.clip();
-     for(const {x,y,angle,len,depth,burn} of q.caps){
-       if(!burn||realTime-burn.at>=1.5)continue;
-       g.save();g.translate(x,y);g.rotate(angle);g.globalAlpha=clamp(1-(realTime-burn.at)/1.5,0,1);
-       g.beginPath();g.ellipse(0,0,len/2,depth,0,Math.PI,TAU);g.closePath();
-       for(const [w,color] of [[4,"#ff260688"],[2,"#ff4208"],[.72,"#ffdd80"]]){g.lineWidth=w;g.strokeStyle=color;g.stroke()}
-       g.restore()
+   if(!mask){
+     g.save();g.translate(-1.4,2.3+(q.lift||0));path(g,q.P);
+     g.fillStyle="#21110073";g.shadowColor="#251407ab";g.shadowBlur=4*k;g.fill();g.restore()
+   }
+   for(const layer of q.layers){
+     if(layer.alpha<=0)continue;
+     g.save();path(g,layer.P);g.clip();g.globalAlpha=layer.alpha;
+     g.transform(...layer.M);
+     if(!layer.cap)g.drawImage(images[target.extra[0]],-L/2,-R,L,R*2);
+     else{
+       g.fillStyle=root?"#e9dec7":"#4c7419";g.fillRect(-1,-1,2,2);
+       g.drawImage(face,-1.01,-1.01,2.02,2.02);
+       const burned=layer.born!==null;
+       const shade=g.createRadialGradient(0,0,.06,0,0,1);
+       shade.addColorStop(0,burned?"#4a210ba9":"#ffffe90d");
+       shade.addColorStop(.81,burned?"#210c05e5":"#fffdd510");
+       shade.addColorStop(1,burned?"#090404ff":"#36190770");
+       g.fillStyle=shade;g.fillRect(-1,-1,2,2);
+       const heat=burned?clamp(1-(realTime-layer.born)/1.5,0,1):0;
+       if(heat){
+         g.globalAlpha=heat*layer.alpha;
+         for(const [w,col] of [[.23,"#ff1a0798"],[.105,"#ff4506"],[.038,"#ffdf8e"]]){
+           g.beginPath();g.arc(0,0,.945,0,TAU);g.lineWidth=w;g.strokeStyle=col;g.stroke()
+         }
+       }
      }
      g.restore()
    }
+ }
  function render(){
    g.setTransform(k,0,0,k,W*k/2,H*k/2);paintBase(g);
-   for(const q of pieces.slice().sort((a,b)=>a.y-b.y))paintPart(g,q);fx.paint();
+   for(const q of pieces.slice().sort((a,b)=>a.box[3]-b.box[3]))paintPart(g,q);fx.paint();
    if(sword==="beam"&&last&&pointer!==null)blades.tip(g,last.x,last.y);
    g.strokeStyle=sword==="beam"?"#eacaff":pathA.light;g.lineWidth=2;g.beginPath();
 
@@ -279,5 +314,5 @@ function makeBoard(target,images,host){
    }else g.stroke()
  }
  resize();
- return {surface(){return {scale:k,parts:pieces,floor:H*.41,paintBase(g){g.translate(W/2,H/2);paintBase(g);g.translate(-W/2,-H/2)},paintPart(g,q){g.translate(W/2,H/2);paintPart(g,q,true)},polygon:q=>q.P.map(([x,y])=>[W/2+world(q,[x,y])[0],H/2+world(q,[x,y])[1]])}},step,render,reset,resize,cancel(){pointer=null;marks=[];trail=[];mix.setPhase('');clean()},interrupt:()=>end(),get locked(){return phase!=="idle"},switchBlade(id){sword=id;gear.preview(id)},ken(v){ken=v},get state(){return {count,parts:pieces,sword,phase}}}
+ return {surface(){return {scale:k,parts:pieces,floor:H*.41,paintBase(g){g.translate(W/2,H/2);paintBase(g);g.translate(-W/2,-H/2)},paintPart(g,q){g.translate(W/2,H/2);paintPart(g,q,true)},polygon:q=>q.P.map(([x,y])=>[W/2+x,H/2+y])}},step,render,reset,resize,cancel(){pointer=null;marks=[];trail=[];mix.setPhase('');clean()},interrupt:()=>end(),get locked(){return phase!=="idle"},switchBlade(id){sword=id;gear.preview(id)},ken(v){ken=v},get state(){return {count,parts:pieces,sword,phase}}}
 }
